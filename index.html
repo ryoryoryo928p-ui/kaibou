@@ -855,6 +855,149 @@ const MONSTERS = [
     { id:"B", client:"薬屋", text:"ミミックの舌と消化液（小さく開く側）", mats:["ミミックの舌","消化液"], minQ:null, rep:0, bonus:800 },
   ],
 },
+{ // ヴァンパイア（名店・まろ発案＋調整）：心臓がどこかのブロックに隠れている。観察で鼓動を探し、切り進めて露出させる。血抜きは2手で失効、血止めは失効しない。心臓を取れずに日が終わると蘇生ペナルティ（所持金半減＋持ち込み全ロスト。素材代金は払われる）
+  key:"vampire", tier:3, name:"ヴァンパイア", fresh:15,
+  vampire:{ heartName:"吸血鬼の心臓", heartPrice:2000 },
+  warn:"心臓を摘出しなければ、蘇生してしまう",
+  hint:"心臓が体のどこかに隠れている。観察すると鼓動の強さで当たりがつけられる（強い＝その部位、弱い＝隣の部位、ない＝遠い）。鼓動の強い部位を切り進めると心臓が露出する。血の巡りが異常で、血抜きの効果は2手で切れる（血が戻る）。血止めなら戻らない。日が終わるまでに心臓を摘出できないと蘇生し、所持金が半減して持ち込みアイテムを全部失う",
+  blocks:[
+    { id:"head", label:"頭", gauge:6, pos:[2,1], adj:["torso"], tags:{bite:true, splash:"self"}, gim:"観察なしで切ると噛まれる／心臓が隠れているかもしれない", counter:"観察で鼓動を確かめる。噛みつきは観察してから切るか、丁寧に切ると防げる",
+      mats:[{name:"吸血鬼の牙",price:900},{name:"目（吸血鬼）",price:400}] },
+    { id:"torso", label:"胴", gauge:11, pos:[2,2], adj:["head","armR","armL","legR","legL"], tags:{splash:"self"}, gim:"心臓が隠れているかもしれない", counter:"観察で鼓動を確かめる",
+      mats:[{name:"胴の肉（吸血鬼）",price:800},{name:"肋（吸血鬼）",price:300}] },
+    { id:"armR", label:"右手", gauge:6, pos:[3,2], adj:["torso"], tags:{splash:"self"}, gim:"心臓が隠れているかもしれない", counter:"観察で鼓動を確かめる",
+      mats:[{name:"右手の爪",price:500},{name:"右腕の肉",price:400}] },
+    { id:"armL", label:"左手", gauge:6, pos:[1,2], adj:["torso"], tags:{splash:"self"}, gim:"心臓が隠れているかもしれない", counter:"観察で鼓動を確かめる",
+      mats:[{name:"左手の爪",price:500},{name:"左腕の肉",price:400}] },
+    { id:"legR", label:"右足", gauge:7, pos:[3,3], adj:["torso"], tags:{splash:"self"}, gim:"心臓が隠れているかもしれない", counter:"観察で鼓動を確かめる",
+      mats:[{name:"右脚の肉",price:600},{name:"腱（右）",price:300}] },
+    { id:"legL", label:"左足", gauge:7, pos:[1,3], adj:["torso"], tags:{splash:"self"}, gim:"心臓が隠れているかもしれない", counter:"観察で鼓動を確かめる",
+      mats:[{name:"左脚の肉",price:600},{name:"腱（左）",price:300}] },
+  ],
+  orders:[
+    { id:"A", client:"退魔師", text:"吸血鬼の心臓", mats:["吸血鬼の心臓"], minQ:null, rep:1, bonus:1000 },
+    { id:"B", client:"収集家", text:"吸血鬼の牙と右手の爪", mats:["吸血鬼の牙","右手の爪"], minQ:null, rep:0, bonus:1100 },
+  ],
+},
+{ // ユニコーン（名店・まろ発案＋調整）：角と心臓、取る順番で片方が崩れる。角は帯電している
+  key:"unicorn", tier:3, name:"ユニコーン", fresh:16,
+  unicorn:{ hornBlock:"horn", heartName:"心臓（ユニコーン）" },
+  warn:"角と心臓、取る順番を間違えるな",
+  hint:"角はユニコーンの命そのもの。心臓を先に取ると角がボロボロになる（品質-2）。逆に角を先に取ると、残りの体が2手ごとに品質-1ずつ崩れていく。他の部位をほぼ捌き終えてから、最後に角→心臓と一気に詰めるのが理想。角は帯電している（血抜きか冷やす／氷結で放電）",
+  blocks:[
+    { id:"horn", label:"角", gauge:7, pos:[2,1], adj:["head"], tags:{charge:true}, gim:"帯電している／命そのもの", counter:"血抜きか冷やす／氷結で放電してから切る。取る順番に注意（ヒント参照）",
+      mats:[{name:"ユニコーンの角",price:2600,hornMat:true}] },
+    { id:"head", label:"頭", gauge:6, pos:[2,2], adj:["horn","torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"たてがみ",price:500},{name:"目（ユニコーン）",price:400}] },
+    { id:"torso", label:"胴", gauge:12, pos:[2,3], adj:["head","foreleg","hindleg"], tags:{splash:"self"}, gim:"心臓がある（8手まで鼓動）", counter:"鼓動中に取ると品質+1。心臓を先に取ると角が品質-2になる",
+      mats:[{name:"心臓（ユニコーン）",price:1400,heart:{deadline:8}},{name:"聖なる肉",price:900},{name:"肋（ユニコーン）",price:300}] },
+    { id:"foreleg", label:"両前脚", gauge:6, pos:[3,3], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"前脚の肉",price:600},{name:"蹄（前）",price:400}] },
+    { id:"hindleg", label:"両後脚", gauge:7, pos:[1,3], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"後脚の肉（ユニコーン）",price:600},{name:"蹄（後）",price:400}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"ユニコーンの角（品質A以上）", mats:["ユニコーンの角"], minQ:"A", rep:1, bonus:1200 },
+    { id:"B", client:"薬屋", text:"心臓（ユニコーン）と聖なる肉", mats:["心臓（ユニコーン）","聖なる肉"], minQ:null, rep:0, bonus:1300 },
+  ],
+},
+{ // マーマン（名店・まろ発案＋調整）：全身が毒のヌメヌメで刃が通りにくい（切る系の処理半分）。冷やして固めるか焼き払う。胴に毒袋、右手に寄生虫
+  key:"merman", tier:3, name:"マーマン", fresh:14, slime:true,
+  poison:{ block:"torso", every:3, max:3 }, parasites:["armR"],
+  warn:"全身がヌメヌメで刃が通りにくい",
+  hint:"全身が毒のヌメヌメに覆われていて、切る系の処理が半分しか進まない。冷やす／氷結で固めて剥がすか、焼き切るで焼き払える（焼き切るはその手から通常通り進む）。ヌメヌメが残ったまま部位を終えると、取れた素材の1つが毒で汚染される。胴には毒袋、右手には寄生虫もいる",
+  blocks:[
+    { id:"head", label:"頭", gauge:6, pos:[2,1], adj:["torso"], tags:{}, gim:"ヌメヌメに覆われている", counter:"冷やす／氷結で固めるか、焼き切るで焼き払ってから切る",
+      mats:[{name:"エラ",price:500},{name:"目（魚人）",price:400}] },
+    { id:"torso", label:"胴", gauge:10, pos:[2,2], adj:["head","armR","armL","legR","legL"], tags:{splash:"self"}, gim:"毒袋がある／ヌメヌメに覆われている", counter:"毒腺摘出で毒袋を止められる。ヌメヌメは冷やすか焼き切るで除去できる",
+      mats:[{name:"毒腺",price:1300,poisonGland:true},{name:"魚人の肉",price:800,poisonInternal:true},{name:"肝（魚人）",price:600,poisonInternal:true}] },
+    { id:"armR", label:"右手", gauge:5, pos:[3,2], adj:["torso"], tags:{}, gim:"寄生虫がいることがある／ヌメヌメに覆われている", counter:"寄生虫は焼き切るで焼ける。ヌメヌメは冷やすか焼き切るで除去できる",
+      mats:[{name:"水かき膜",price:500},{name:"右腕の肉（魚人）",price:400}] },
+    { id:"armL", label:"左手", gauge:5, pos:[1,2], adj:["torso"], tags:{}, gim:"ヌメヌメに覆われている", counter:"冷やす／氷結で固めるか、焼き切るで焼き払ってから切る",
+      mats:[{name:"左腕の肉（魚人）",price:400},{name:"爪（魚人）",price:300}] },
+    { id:"legR", label:"右足", gauge:6, pos:[3,3], adj:["torso"], tags:{}, gim:"ヌメヌメに覆われている", counter:"冷やす／氷結で固めるか、焼き切るで焼き払ってから切る",
+      mats:[{name:"ヒレ",price:600},{name:"右脚の肉（魚人）",price:500}] },
+    { id:"legL", label:"左足", gauge:6, pos:[1,3], adj:["torso"], tags:{}, gim:"ヌメヌメに覆われている", counter:"冷やす／氷結で固めるか、焼き切るで焼き払ってから切る",
+      mats:[{name:"左脚の肉（魚人）",price:500},{name:"尾ビレ（魚人）",price:500}] },
+  ],
+  orders:[
+    { id:"A", client:"薬屋", text:"毒腺とエラ", mats:["毒腺","エラ"], minQ:null, rep:1, bonus:900 },
+    { id:"B", client:"料理屋", text:"魚人の肉とヒレ", mats:["魚人の肉","ヒレ"], minQ:null, rep:0, bonus:1200 },
+  ],
+},
+{ // 屍術師の亡骸（伝説・Muse候補をまろが採用）：4手ごとに手札を呪縛する。頭を落とし切れば止まる
+  key:"necro", tier:4, name:"屍術師の亡骸", fresh:15, necro:{ headBlock:"head", every:4 },
+  warn:"手札を呪ってくる。源は頭にある",
+  hint:"死してなお術が残っていて、4手ごとに手札のランダム1枚を呪縛する（3手使えなくなる。包帯で解ける）。頭を落とし切れば呪いは止まる。頭には高価な呪いの宝石がある",
+  blocks:[
+    { id:"head", label:"頭", gauge:7, pos:[2,1], adj:["torso"], tags:{bite:true}, gim:"呪いの源／観察なしで切ると噛まれる", counter:"頭を落とし切れば呪いが止まる。噛みつきは観察してから切るか、丁寧に切ると防げる",
+      mats:[{name:"呪いの宝石",price:1500},{name:"屍術師の頭蓋",price:1200}] },
+    { id:"torso", label:"胴", gauge:11, pos:[2,2], adj:["head","armR","armL","legR","legL"], tags:{splash:"self"}, gim:"黒い心臓がある（10手まで鼓動）", counter:"鼓動中に取ると品質+1",
+      mats:[{name:"黒い心臓",price:1500,heart:{deadline:10}},{name:"死装束",price:700},{name:"肋（屍術師）",price:300}] },
+    { id:"armR", label:"右手", gauge:5, pos:[3,2], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"呪符",price:600},{name:"右腕の骨",price:300}] },
+    { id:"armL", label:"左手", gauge:5, pos:[1,2], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"左腕の骨",price:300},{name:"指輪（屍術師）",price:800}] },
+    { id:"legR", label:"右足", gauge:6, pos:[3,3], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"右脚の骨",price:300},{name:"死者の靴",price:500}] },
+    { id:"legL", label:"左足", gauge:6, pos:[1,3], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"左脚の骨",price:300},{name:"すね当て（屍術師）",price:400}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"呪いの宝石と屍術師の頭蓋", mats:["呪いの宝石","屍術師の頭蓋"], minQ:null, rep:1, bonus:1200 },
+    { id:"B", client:"薬屋", text:"黒い心臓", mats:["黒い心臓"], minQ:null, rep:0, bonus:1300 },
+  ],
+},
+{ // 双生の巨獣（伝説・Muse候補をまろが採用）：体が2つ、心臓も2つ。片方を取ると、もう片方の鼓動は残り2手で止まる（既存の pair 機構）
+  key:"twins", tier:4, name:"双生の巨獣", fresh:17,
+  warn:"心臓は2つある。片方を取ると、もう片方は長く持たない",
+  hint:"2つの体がくっついた巨獣。心臓が2つあり、両方とも10手まで鼓動する。片方の心臓を取ると、もう片方の鼓動は残り2手で止まる。両方の心臓を高品質で取るなら、両方の胴を並行して進めて、ほぼ同時に仕上げる必要がある",
+  blocks:[
+    { id:"headA", label:"頭（兄）", gauge:5, pos:[1,1], adj:["torsoA"], tags:{bite:true}, gim:"観察なしで切ると噛まれる", counter:"観察してから切るか、丁寧に切ると噛まれない",
+      mats:[{name:"角（兄）",price:700},{name:"目（兄）",price:300}] },
+    { id:"torsoA", label:"胴（兄）", gauge:9, pos:[1,2], adj:["headA","legA1","legA2"], tags:{splash:"self"}, gim:"心臓（兄）がある（10手まで鼓動）", counter:"鼓動中に取ると品質+1。取ると心臓（弟）の鼓動は残り2手になる",
+      mats:[{name:"心臓（兄）",price:1300,heart:{deadline:10,pair:"twin"}},{name:"巨獣の肉（兄）",price:800},{name:"肋（兄）",price:300}] },
+    { id:"legA1", label:"脚（兄・右）", gauge:5, pos:[1,3], adj:["torsoA"], tags:{}, gim:"", counter:"",
+      mats:[{name:"脚肉（兄・右）",price:500},{name:"蹄（兄）",price:350}] },
+    { id:"legA2", label:"脚（兄・左）", gauge:5, pos:[2,3], adj:["torsoA"], tags:{}, gim:"", counter:"",
+      mats:[{name:"脚肉（兄・左）",price:500}] },
+    { id:"headB", label:"頭（弟）", gauge:5, pos:[4,1], adj:["torsoB"], tags:{bite:true}, gim:"観察なしで切ると噛まれる", counter:"観察してから切るか、丁寧に切ると噛まれない",
+      mats:[{name:"角（弟）",price:700},{name:"目（弟）",price:300}] },
+    { id:"torsoB", label:"胴（弟）", gauge:9, pos:[4,2], adj:["headB","legB1","legB2"], tags:{splash:"self"}, gim:"心臓（弟）がある（10手まで鼓動）", counter:"鼓動中に取ると品質+1。取ると心臓（兄）の鼓動は残り2手になる",
+      mats:[{name:"心臓（弟）",price:1300,heart:{deadline:10,pair:"twin"}},{name:"巨獣の肉（弟）",price:800},{name:"肋（弟）",price:300}] },
+    { id:"legB1", label:"脚（弟・右）", gauge:5, pos:[3,3], adj:["torsoB"], tags:{}, gim:"", counter:"",
+      mats:[{name:"脚肉（弟・右）",price:500},{name:"蹄（弟）",price:350}] },
+    { id:"legB2", label:"脚（弟・左）", gauge:5, pos:[4,3], adj:["torsoB"], tags:{}, gim:"", counter:"",
+      mats:[{name:"脚肉（弟・左）",price:500}] },
+  ],
+  orders:[
+    { id:"A", client:"薬屋", text:"心臓（兄）と心臓（弟）", mats:["心臓（兄）","心臓（弟）"], minQ:null, rep:1, bonus:1600 },
+    { id:"B", client:"料理屋", text:"巨獣の肉（兄）と巨獣の肉（弟）", mats:["巨獣の肉（兄）","巨獣の肉（弟）"], minQ:null, rep:0, bonus:1400 },
+  ],
+},
+{ // 目覚める古像（伝説・Muse候補をまろが採用）：14手で目覚め、未完了ブロックの素材は全て失われる。取捨選択の怪物
+  key:"statue", tier:4, name:"目覚める古像", fresh:16, wake:{ at:14 },
+  warn:"眠っている。目覚める前に終わらせろ",
+  hint:"眠っている古像。14手経つと目覚めて、まだ解剖できていない部位の素材は全て失われる。全部は捌ききれない前提で、注文と高額素材から優先して拾う取捨選択が要る",
+  blocks:[
+    { id:"head", label:"頭", gauge:6, pos:[2,1], adj:["torso"], tags:{}, gim:"奥に核がある", counter:"高額な核がある。目覚める前に優先して取る",
+      mats:[{name:"古像の核",price:1800},{name:"石仮面",price:900}] },
+    { id:"torso", label:"胴", gauge:11, pos:[2,2], adj:["head","armR","armL","legR","legL"], tags:{}, gim:"石の心臓がある", counter:"心臓摘出の手つきで品質+1",
+      mats:[{name:"心臓（石）",price:1200,heart:{}},{name:"石材",price:400}] },
+    { id:"armR", label:"右手", gauge:5, pos:[3,2], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"石の腕輪",price:700},{name:"指（石）",price:300}] },
+    { id:"armL", label:"左手", gauge:5, pos:[1,2], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"腕の石材",price:400}] },
+    { id:"legR", label:"右足", gauge:6, pos:[3,3], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"石板",price:600},{name:"脚の石材",price:400}] },
+    { id:"legL", label:"左足", gauge:6, pos:[1,3], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"脚の石材（左）",price:400}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"古像の核と石仮面", mats:["古像の核","石仮面"], minQ:null, rep:1, bonus:1400 },
+    { id:"B", client:"骨董屋", text:"石の腕輪と石板", mats:["石の腕輪","石板"], minQ:null, rep:0, bonus:1100 },
+  ],
+},
 ];
 const FRESH_BY_DAY = [12,12,13,13,14,14,18]; // 仕様の鮮度表（データ側 fresh と一致させる）
 
@@ -866,12 +1009,12 @@ const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; //
 // 通常プールは店の格で段階的に広がる（最初から全部は出ない）
 // 通常プールは各モンスター定義の tier（店の格）から導出する。移動・追加はモンスター側の数値を変えるだけ
 // tier: 0=駆け出し 1=一人前 2=熟練 3=名店（名店は通常枠を追加予定。tierを持たない種は通常プール外）
-const POOL_TIERS = [0,1,2,3].map(t => MONSTERS.filter(m => m.tier === t).map(m => m.key));
+const POOL_TIERS = [0,1,2,3,4].map(t => MONSTERS.filter(m => m.tier === t).map(m => m.key));
 function availablePool(){
   const meta = loadMeta();
   const rank = rankOf(meta.totalScore || 0);
   let pool = [];
-  for (let i = 0; i <= Math.min(rank, 3); i++) pool = pool.concat(POOL_TIERS[i]);
+  for (let i = 0; i <= Math.min(rank, 4); i++) pool = pool.concat(POOL_TIERS[i]);
   if ((meta.ach || []).includes("sales100k")) pool.push("mimic");
   return pool;
 }
@@ -1186,7 +1329,7 @@ function blockRt(def){
     drained:false, boneBonusUsed:false, boneSafe:false, substituteUsed:false,
     firstTouched:false, bloodied:false, clawBroken:false, calmed:false,
     boldUsed:false, carefulUsed:false, smashed:false, preserved:false,
-    stopped:false, specimen:false, fragileBroken:false, eyelidFrozen:false, lastBiteCycle:-1, cooledBlock:false,
+    stopped:false, specimen:false, fragileBroken:false, slimy:false, drainTimer:0, eyelidFrozen:false, lastBiteCycle:-1, cooledBlock:false,
     charged: !!(def.tags && def.tags.charge), parasite:false, observed:false,
     specPoison:false, specHeart:false, scaleBonusUsed:false, scaledFirst:false,
     armor:0, frozen:0, cracks:0, chilledGate:false, inkSeen:false,
@@ -1253,6 +1396,15 @@ function startDay(){
     const ids = shuffle(mon.parasitesRandom.from.filter(id => blocks[id] && !blocks[id].missing).slice());
     for (const id of ids.slice(0, mon.parasitesRandom.count)) blocks[id].parasite = true;
   }
+  // ヌメヌメ（マーマン）：全ブロックが覆われた状態で始まる
+  if (mon.slime) for (const id in blocks) blocks[id].slimy = true;
+  // 心臓の隠し場所（ヴァンパイア）：欠損していないブロックからランダムに1つ（表示には出さない）
+  let vampBlock = null;
+  if (mon.vampire){
+    const cand = mon.blocks.map(d => d.id).filter(id => !blocks[id].missing);
+    vampBlock = cand[Math.floor(Math.random() * cand.length)];
+    blocks[vampBlock].extraMats = [{ name: mon.vampire.heartName, price: mon.vampire.heartPrice, heart:{}, vampHeart:true }];
+  }
   // 解剖図（永久所持）：その種は全ブロック最初から観察済み（墨袋の情報隠しも解ける）
   const hasChart = (loadMeta().charts || []).includes(mon.name);
   if (hasChart) for (const id in blocks){ blocks[id].observed = true; blocks[id].inkSeen = true; }
@@ -1268,6 +1420,7 @@ function startDay(){
     gazeOpen: mon.gaze ? Math.random() < 0.5 : false,
     gazeTimer: 3 + Math.floor(Math.random() * 3), gazeCycle:0, eyesExtracted:false, petrified:0,
     scaleSpoiled:false, hallucinateUntil:0, mandrake:null,
+    vampHeartBlock: vampBlock, vampRevealed:false, uniCollapse:false, awakened:false,
     infoHidden: !!mon.inkHide, carefulWarned:false, furnaceExploded:false, hatched:false,
     everPetrified:false, boldPlays:0,
     nameTagBlock,
@@ -1284,6 +1437,10 @@ function startDay(){
   if (mon.mandrake){ // マンドレイク：個体ごとの状態（凍結／首落ち）
     S.mandrake = {};
     for (const def of mon.blocks) if (def.grp && !S.mandrake[def.grp]) S.mandrake[def.grp] = { frozen:false, dead:false };
+  }
+  if (mon.vampire && hasChart && S.vampHeartBlock){
+    S.vampRevealed = true;
+    log(`解剖図の書き込みで、心臓は${S.blocks[S.vampHeartBlock].def.label}に隠れていると分かった。`, "good");
   }
   if (S.blocks[S.selected].missing)
     S.selected = mon.blocks.find(d => !S.blocks[d.id].missing).id;
@@ -1371,6 +1528,8 @@ function completeBlock(key){
     if (m.powderGland && S.powderExplosions > 0){ b.lost[mat] = "火薬爆発で喪失"; continue; }
     // ゴルゴーンの目：頭の完了で取れた場合も、以後は石化しない
     if (m.gazeEye) S.eyesExtracted = true;
+    // ユニコーンの角：心臓を先に取っていると命を失ってボロボロになる（品質-2）
+    if (m.hornMat && mon.unicorn && Object.values(S.blocks).some(x => x.obtained[mon.unicorn.heartName])){ b.obtained[mat] = { q: qualityName(score - 2), cont:false, price:0 }; continue; }
     // 逆鱗（シーサーペント）：他の部位を先に切っていると振動で傷んでいる
     if (m.reverseScale && S.scaleSpoiled){ b.obtained[mat] = { q: qualityName(score - 2), cont:false, price:0 }; continue; }
     // ゴーレムの核：ヒビ3で割れて品質C固定
@@ -1404,6 +1563,13 @@ function completeBlock(key){
     if (m.poisonGland && b.specPoison) score += 1; // 毒腺摘出の専用効果
     b.obtained[mat] = { q: qualityName(score), cont:false, price:0 };
   }
+  // ユニコーン：角を先に取ると、残りの体が崩れ始める
+  if (mon.unicorn && key === mon.unicorn.hornBlock && !Object.values(S.blocks).some(x => x.obtained[mon.unicorn.heartName])){
+    S.uniCollapse = true;
+    log("角をもぎ取った！ 命を失った体がみるみる崩れていく（未完了の部位は2手ごとに品質-1）", "bad");
+  }
+  // 屍術師：頭を落とし切れば呪いは止まる
+  if (mon.necro && key === mon.necro.headBlock) log("呪いの源を断った！ もう呪いは飛んでこない。", "good");
   // 老個体：品質は最大でAまで
   if (S.variant && S.variant.id === "old"){
     for (const name in b.obtained){
@@ -1415,6 +1581,12 @@ function completeBlock(key){
     const first = Object.keys(b.obtained)[0];
     if (first){ b.obtained[first].cont = true; b.obtained[first].price = 0; log(`${b.def.label}に寄生虫が残っていた！ ${first}が汚染した`, "bad"); }
     b.parasite = false;
+  }
+  // ヌメヌメ（マーマン）が残ったまま完了：取れた最初の素材が毒で汚染される
+  if (b.slimy){
+    const first = Object.keys(b.obtained)[0];
+    if (first){ b.obtained[first].cont = true; b.obtained[first].price = 0; log(`${b.def.label}のヌメヌメの毒で ${first}が汚染した`, "bad"); }
+    b.slimy = false;
   }
   if (mon.poison && key === poisonBlockId && b.obtained["毒腺"]) S.poisonResolved = true;
   // 墨袋を取り出せたら、他の部位の情報が見えるようになる
@@ -1524,10 +1696,17 @@ function playCard(handIdx){
     } else log("髪の蛇が噛みついてきたが、負傷する手札はなかった。", "bad");
   }
 
+  // --- ヴァンパイアの心臓：隠れている部位を切り進めると露出する ---
+  if (S.mon.vampire && key === S.vampHeartBlock && !S.vampRevealed && def.proc > 0){
+    S.vampRevealed = true;
+    log("切り進めると、奥で脈打つ心臓が見えた！ この部位を解剖し切れば摘出できる。", "good");
+  }
+
   // --- 鮮度を消費しない／進まない系 ---
   if (def.cat === "cool"){
     S.chilled = true; S.stasis = true;
     b.cooledBlock = true; // 冷やした部位はキノコの胞子を出さない
+    if (b.slimy){ b.slimy = false; log(`${b.def.label}のヌメヌメが固まって剥がれた（もう刃が通る）。`, "good"); }
     if (S.mon.chillGate && !b.chilledGate){ b.chilledGate = true; log(`${b.def.label}を冷やし固めた！ 刃が通るようになった。`, "good"); }
     else if (S.mon.mandrake && b.def.grp && S.mandrake && S.mandrake[b.def.grp] && !S.mandrake[b.def.grp].frozen && !S.mandrake[b.def.grp].dead){
       S.mandrake[b.def.grp].frozen = true; log(`${b.def.label}の個体を凍結させた。その個体はもう叫ばない。`, "good");
@@ -1551,6 +1730,13 @@ function playCard(handIdx){
       log(n ? "解剖図の写しで全ブロックの癖が分かった。" : "解剖図の写し：もう全部観察済みだ。", n ? "good" : "sys");
     } else if (!observeBlock(key)){
       log(`${b.def.label}は観察済みだ。`, "sys");
+    }
+    // ヴァンパイア：観察で鼓動の強さが分かる（強い＝その部位／弱い＝隣／ない＝遠い）
+    if (S.mon.vampire && !S.vampRevealed && S.vampHeartBlock){
+      const hb = S.blocks[S.vampHeartBlock];
+      if (key === S.vampHeartBlock) log("……鼓動が強い！ この部位の奥で心臓が脈打っている。切り進めれば露出するはずだ。", "good");
+      else if (hb && (hb.def.adj.includes(key) || S.blocks[key].def.adj.includes(S.vampHeartBlock))) log("……かすかな鼓動を感じる。心臓は隣の部位にありそうだ。", "sys");
+      else log("……鼓動は感じない。心臓はここではなさそうだ。", "sys");
     }
     // ゴルゴーン：頭以外の観察では、今の目の状態が「視線」で分かる
     if (S.mon.gaze && !S.eyesExtracted && key !== S.mon.gaze.block){
@@ -1620,6 +1806,7 @@ function playCard(handIdx){
   // --- 系統別の効果 ---
   if (def.cat === "drain"){
     b.drained = true;
+    if (S.mon.vampire && !b.stopped) b.drainTimer = 0; // ヴァンパイア：血止めがない部位は血が戻る
     if (b.charged){ b.charged = false; log(`${b.def.label}の血抜きで放電もした。`, "good"); }
     else log(`${b.def.label}の血抜きをした。`);
     if (card.name === "熟練の血抜き"){ b.boneSafe = true; log("次の骨切りは事故なしで綺麗に入る。", "good"); }
@@ -1689,6 +1876,7 @@ function playCard(handIdx){
     else { b.qScore -= 1; b.substituteUsed = true; log("押さえて切った（品質-1、上限B）", "sys"); }
   }
   if (card.name === "焼き切る"){
+    if (b.slimy){ b.slimy = false; log("焼き切ってヌメヌメを焼き払った（この部位はもう滑らない）。", "good"); }
     if (!hard) b.qScore -= 1;
     if (b.frozen > 0){ b.frozen = 0; log("焼き切って凍結を一気に溶かした！", "good"); }
     if (b.parasite){ b.parasite = false; log(hard ? "焼き切って寄生虫も焼いた（硬い身なので焦げの品質低下なし）" : "焼き切って寄生虫も焼いた（焦げ：品質-1）", "good"); }
@@ -1758,6 +1946,10 @@ function playCard(handIdx){
   if (S.mon.chillGate && !b.chilledGate && proc > 0){
     proc = 0;
     log("固まっていないので刃が通らない！ 先に冷やす／氷結で冷やし固める必要がある。", "bad");
+  }
+  if (b.slimy && KNIFE_CUT.includes(card.name) && proc > 0){
+    proc = Math.floor(proc / 2);
+    log("ヌメヌメで刃が滑り、あまり進まなかった（処理は半分）。冷やすか焼き切るで除去できる。", "bad");
   }
   if (b.armor > 0 && proc > 0){
     // 骸骨の鎧：処理はまず鎧を削り、溢れた分だけゲージが進む
@@ -1872,6 +2064,50 @@ function endAction(){
         if (db && !db.done){ db.qScore -= 1; hit = true; }
       }
       if (hit) log(main && main.drained ? "胴1を血抜きしたせいで血の巡りが止まり、下流の品質が落ちた（-1）" : "血が行き渡らず、下流の胴と尾の品質が落ちた（-1）", "bad");
+    }
+  }
+  // 血の復活（ヴァンパイア）：血抜きは2手で失効する（血止めした部位は戻らない）
+  if (mon.vampire){
+    for (const k in S.blocks){
+      const bb = S.blocks[k];
+      if (bb.drained && !bb.stopped && !bb.done){
+        bb.drainTimer += 1;
+        if (bb.drainTimer >= 3){ bb.drained = false; bb.drainTimer = 0; log(`${bb.def.label}の血の流れが戻った（血抜きの効果が切れた）。`, "bad"); }
+      }
+    }
+  }
+  // 体の崩壊（ユニコーン）：角を失った体は2手ごとに品質-1
+  if (S.uniCollapse && S.actions > 0 && S.actions % 2 === 0){
+    let hit = false;
+    for (const k in S.blocks){ const bb = S.blocks[k]; if (!bb.done){ bb.qScore -= 1; hit = true; } }
+    if (hit) log("角を失った体が崩れた（未完了の部位の品質-1）", "bad");
+  }
+  // 呪縛（屍術師の亡骸）：4手ごとに手札1枚を呪う。頭を落とせば止まる
+  if (mon.necro && S.actions > 0 && S.actions % mon.necro.every === 0){
+    const hb = S.blocks[mon.necro.headBlock];
+    if (hb && !hb.done){
+      const targets = S.hand.filter(c => c.injured === 0);
+      if (targets.length){
+        const t = targets[Math.floor(Math.random()*targets.length)];
+        t.injured = 3; t.injuredAt = S.actions;
+        log(`屍術師の呪いが手札の「${t.name}」を縛った（3手使えない。包帯で解ける）`, "bad");
+      }
+    }
+  }
+  // 目覚め（目覚める古像）：期限で未完了ブロックの素材が全て失われる
+  if (mon.wake && !S.awakened){
+    if (S.actions >= mon.wake.at){
+      S.awakened = true;
+      for (const def of mon.blocks){
+        const bb = S.blocks[def.id];
+        if (bb && !bb.done){
+          bb.done = true;
+          for (const m of def.mats.concat(bb.extraMats || [])) if (!bb.obtained[m.name]) bb.lost[m.name] = "目覚めて喪失";
+        }
+      }
+      log("古像が目覚めた！！ まだ解剖できていない部位は全て失われた。", "bad");
+    } else if (S.actions === mon.wake.at - 3){
+      firstWarn("ev:wake", "⚠ 目覚めが近い", "あと3手で目覚める。未完了の部位の素材は全て失われる。");
     }
   }
   // 自然解凍（氷漬けの亡骸）：3アクションごとに全ブロックの凍結-1
@@ -2124,6 +2360,14 @@ function finishDay(){
     for (const a of checkAchievements(meta))
       unlockNews.push(`実績「${a.name}」を達成！${a.reward ? " " + a.reward + "。" : ""}`);
     saveMeta(meta);
+  }
+  // 蘇生ペナルティ（ヴァンパイア）：心臓を摘出できなかった日は、蘇生して店を荒らしていく
+  if (mon.vampire && !Object.values(S.blocks).some(b => b.obtained[mon.vampire.heartName])){
+    const before = R.money;
+    R.money = Math.floor(R.money / 2);
+    R.items = {};
+    unlockNews.push(`吸血鬼が蘇生して逃げた！ 所持金が半減（${before}G→${R.money}G）し、持ち込みアイテムを全て失った。`);
+    log("心臓を摘出できなかった吸血鬼が蘇生し、店を荒らして逃げた……。", "bad");
   }
   // 夜ショップの準備（最終日・敗北時はなし）
   let shop = null;
@@ -2547,6 +2791,7 @@ function render(){
       if (S.mandrake[b.def.grp].frozen && !b.done) badges.push(`<span class="badge good">凍結中</span>`);
       if (S.mandrake[b.def.grp].dead && !b.done) badges.push(`<span class="badge">首なし</span>`);
     }
+    if (b.slimy && !b.done) badges.push(`<span class="badge bad">ヌメヌメ</span>`);
     if (b.drained) badges.push(`<span class="badge good">血抜き済</span>`);
     if (b.stopped && !b.drained) badges.push(`<span class="badge good">血止め済</span>`);
     if (b.specimen) badges.push(`<span class="badge good">標本+30%</span>`);
