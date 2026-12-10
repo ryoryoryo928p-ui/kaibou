@@ -1108,6 +1108,37 @@ const MONSTERS = [
     { id:"B", client:"料理屋", text:"胴肉（雷鳥）と雷鳥の肉（胴肉は小さく開く側）", mats:["胴肉（雷鳥）","雷鳥の肉"], minQ:null, rep:0, bonus:1800 },
   ],
 },
+{ // 悪魔（ボス・格「伝説」から・まろ発案）：部位ごとに既存ギミックがランダム配置される（重複なし、固有ギミックは最大2つ）
+  key:"demon", name:"悪魔", fresh:20, randomGimmicks:true,
+  warn:"部位ごとに違うギミックが潜んでいる。観察なしに切りかかるな",
+  hint:"ボス。部位ごとに違うギミックがランダムに潜んでいる（重複なし、モンスター固有のギミックも最大2つ混ざる）。観察で見極めないと事故る。心臓は胴で8手まで鼓動。胴は半分で開き方が分かれる",
+  route:{ block:"torso", at:6, options:[
+    { id:"big",   label:"大きく開く", desc:"処理値+1。心臓・悪魔の核が取れる。胴肉・悪魔の血は傷んで取れない。", procBonus:1, lost:["胴肉（悪魔）","悪魔の血"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"進みは通常。胴肉・悪魔の血が取れる。悪魔の核は潰れて取れない。心臓は品質上限B。", procBonus:0, lost:["悪魔の核"], caps:{ "悪魔の心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:6, pos:[2,1], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"悪魔のツノ",price:1500},{name:"悪魔の目",price:1200}] },
+    { id:"torso", label:"胴", gauge:11, pos:[2,2], adj:["head","armR","armL","legR","legL","wingR","wingL"], tags:{}, gim:"心臓は8手まで鼓動／半分で開き方分岐", counter:"心臓は8手まで鼓動し、鼓動中に取ると品質+1。開き方で悪魔の核（大きく）か胴肉・悪魔の血（小さく）かが分かれる",
+      mats:[{name:"悪魔の心臓",price:1800,heart:{deadline:8}},{name:"悪魔の核",price:2000},{name:"胴肉（悪魔）",price:1000},{name:"悪魔の血",price:900}] },
+    { id:"armR", label:"右腕", gauge:5, pos:[3,2], adj:["torso","wingR"], tags:{}, gim:"", counter:"",
+      mats:[{name:"腕肉（悪魔・右）",price:700},{name:"悪魔の爪（右）",price:600}] },
+    { id:"armL", label:"左腕", gauge:5, pos:[1,2], adj:["torso","wingL"], tags:{}, gim:"", counter:"",
+      mats:[{name:"腕肉（悪魔・左）",price:700},{name:"悪魔の爪（左）",price:600}] },
+    { id:"legR", label:"右足", gauge:6, pos:[3,3], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"脚肉（悪魔・右）",price:800},{name:"悪魔の蹄（右）",price:500}] },
+    { id:"legL", label:"左足", gauge:6, pos:[1,3], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"脚肉（悪魔・左）",price:800},{name:"悪魔の蹄（左）",price:500}] },
+    { id:"wingR", label:"右翼", gauge:6, pos:[3,1], adj:["torso","armR"], tags:{}, gim:"", counter:"",
+      mats:[{name:"悪魔の翼膜（右）",price:1100},{name:"翼肉（悪魔・右）",price:600}] },
+    { id:"wingL", label:"左翼", gauge:6, pos:[1,1], adj:["torso","armL"], tags:{}, gim:"", counter:"",
+      mats:[{name:"悪魔の翼膜（左）",price:1100},{name:"翼肉（悪魔・左）",price:600}] },
+  ],
+  orders:[
+    { id:"A", client:"退魔師", text:"悪魔の核（大きく開く側）", mats:["悪魔の核"], minQ:null, rep:1, bonus:1800 },
+    { id:"B", client:"収集家", text:"悪魔の翼膜（右）と悪魔のツノ", mats:["悪魔の翼膜（右）","悪魔のツノ"], minQ:null, rep:0, bonus:2000 },
+  ],
+},
 ];
 const FRESH_BY_DAY = [12,12,13,13,14,14,18]; // 仕様の鮮度表（データ側 fresh と一致させる）
 
@@ -1118,6 +1149,7 @@ for (const m of MONSTERS) MONSTER_BY_KEY[m.key] = m;
 const BOSS_POOL = [
   { key:"dragon", minRank:0 }, { key:"octopus", minRank:0 }, { key:"powderturtle", minRank:0 },
   { key:"cyclops", minRank:1 }, { key:"thunderbird", minRank:2 }, { key:"reddragon", minRank:3 },
+  { key:"demon", minRank:4 },
 ];
 const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; // 旧セーブ（固定編成時代）の互換用
 // 通常プールは店の格で段階的に広がる（最初から全部は出ない）
@@ -1190,10 +1222,12 @@ function continueRun(){
   R = d.R; S = d.S;
   R.items = R.items || {}; // 旧セーブ互換
   if (!Array.isArray(R.lineup)) R.lineup = OLD_LINEUP.slice(); // 固定編成時代のセーブ互換
-  S.mon = lineupMonster(R.day); // データ定義への参照を張り直す
-  for (const def of S.mon.blocks) if (S.blocks[def.id]){
-    S.blocks[def.id].def = def;
-    if (S.blocks[def.id].maxGauge == null) S.blocks[def.id].maxGauge = def.gauge; // 旧セーブ互換
+  if (!(S.mon && S.mon.randomGimmicks)){ // 悪魔はその日のギミック配置をセーブから引き継ぐ
+    S.mon = lineupMonster(R.day); // データ定義への参照を張り直す
+    for (const def of S.mon.blocks) if (S.blocks[def.id]){
+      S.blocks[def.id].def = def;
+      if (S.blocks[def.id].maxGauge == null) S.blocks[def.id].maxGauge = def.gauge; // 旧セーブ互換
+    }
   }
   document.getElementById("titleModal").classList.remove("show");
   document.getElementById("endModal").classList.remove("show");
@@ -1410,6 +1444,10 @@ function firstWarn(key, title, body){
 // 種ごとの初遭遇警告（その種のギミックをまとめて1枚）
 function maybeSpeciesWarn(mon){
   // 警告は「危険がある」まで。対処法と正確な数値は観察（と解剖図）の領分
+  if (mon.randomGimmicks){ // 悪魔：配置の中身は警告で明かさない
+    firstWarn("sp:" + mon.key, "⚠ " + mon.name, mon.warn);
+    return;
+  }
   const L = [];
   if (mon.poison) L.push("毒袋がある。放っておくと膨らんで破裂する");
   if (mon.blocks.some(d => d.mats.some(mm => mm.heart))) L.push("どこかの心臓がまだ鼓動している。止まる前に取らないと損をする");
@@ -1467,13 +1505,82 @@ function startRun(){
   if (expert) log("熟練ラン：鮮度-1／注文の品質条件+1段階／売却価格×1.3／スコア×2。", "sys");
   startDay();
 }
+// 悪魔：部位ごとに既存ギミックをランダム配置する（重複なし。固有ギミックは最大2つ、石化は頭のみ）
+const DEMON_BASIC = ["bite","grip","shell","plate","splash","thrash","charge","slimy","armor","poison","parasite"];
+const DEMON_SPECIAL = ["gaze","bloodRevive","spores","necro","wake","powder","inkHide","frozen"];
+const DEMON_GIM_TEXT = {
+  bite:    ["観察なしで切ると噛まれる", "観察してから切ると噛まれない。丁寧に切るでも噛みつきは起きない"],
+  grip:    ["最初が力任せだと素材が折れる", "最初の1枚を「丁寧に切る」にすると素材が無傷。大胆・代用で始めると折れて品質C"],
+  shell:   ["甲羅に覆われている。大胆に割ると砕ける", "丁寧に切るを混ぜて外すと砕けない。大胆だけで割ると素材は品質C、隣の品質も-1"],
+  plate:   ["甲の剥ぎ方に順番がある", "鱗剥ぎで先に甲を剥ぐと品質+1。皮剥ぎを先にすると品質-1"],
+  splash:  ["血が噴き出しそうだ", "血抜き（または血止め）してから骨切り系で切ると噴かない。丁寧に切るでも噴かない"],
+  thrash:  ["乱暴に切ると暴れて隣に被害", "最初は丁寧に切るか、先に冷やすと暴れない。大胆で始めると隣の品質-1"],
+  charge:  ["帯電している", "血抜きか冷やすで放電してから切る。帯電したまま切ると感電して手札が負傷し、隣にも伝わる"],
+  slimy:   ["ヌメヌメしている", "切る系の処理が半分になる。冷やすか焼き切るで除去できる。残したまま完了すると素材が毒汚染する"],
+  armor:   ["硬い層に覆われている（鎧1）", "鎧はカードの処理で先に削る"],
+  poison:  ["毒袋がある", "毒腺摘出で無力化できる。無い場合は膨張3回までにこの部位を終わらせる。冷やすで膨張を1回やり過ごせる"],
+  parasite:["寄生虫がいる", "焼き切るで焼ける。放っておくと隣の部位へ移る"],
+  gaze:    ["その目と合ってはいけない", "目が開いている時に頭へ行動すると石化する（3手）。他部位の観察で視線の有無が分かる。頭を半分まで進めれば目を先に摘出できる。冷やすとまぶたが凍って次の1回は安全"],
+  bloodRevive:["血の巡りが異常だ", "血抜きの効果は2手で切れる（血が戻る）。血止めなら戻らない"],
+  spores:  ["胞子が舞いそうだ", "冷やしていない部位を大胆・代用で切ると幻覚で手札が見えなくなる（2手）。先に冷やすと出ない"],
+  necro:   ["呪いの源がある", "4手ごとに手札1枚が呪縛される（3手使用不可、包帯で解ける）。この部位を落とし切れば止まる"],
+  wake:    ["目覚めそうな気配がする", "14手で目覚め、未完了の部位の素材は全て失われる"],
+  powder:  ["火薬の気配がする", "大胆・代用の衝撃4回で爆発する（全品質-1・鮮度-2）。この部位への大胆は2回分"],
+  inkHide: ["墨のようなもので覆われている", "他の部位の様子が見えない。3手経つか、各部位を観察すれば分かる"],
+  frozen:  ["全身が凍りついている", "凍ったまま取ると品質-1。焼き切るで一気に溶ける。自然解凍も進む"],
+};
+function assignDemonGimmicks(base){
+  const mon = { ...base, blocks: base.blocks.map(d => ({ ...d, tags:{}, mats: d.mats.slice() })) };
+  const specials = shuffle(DEMON_SPECIAL.slice()).slice(0, Math.floor(Math.random() * 3)); // 固有は0〜2個
+  const assign = {};
+  let slots = shuffle(mon.blocks.map(d => d.id));
+  if (specials.includes("gaze")){
+    assign.head = "gaze"; // 石化は頭のみ
+    slots = slots.filter(id => id !== "head");
+  }
+  for (const g of specials){
+    if (g === "gaze") continue;
+    assign[slots.pop()] = g;
+  }
+  const basics = shuffle(DEMON_BASIC.slice());
+  for (const id of slots) assign[id] = basics.pop();
+  for (const def of mon.blocks){
+    const g = assign[def.id];
+    const [gim, counter] = DEMON_GIM_TEXT[g];
+    def.gim = (def.id === "torso" ? def.gim + "／" : "") + gim;
+    def.counter = (def.id === "torso" ? def.counter + "。" : "") + counter;
+    if (g === "bite") def.tags.bite = true;
+    else if (g === "grip"){ def.tags.grip = true; def.mats[def.mats.length - 1] = { ...def.mats[def.mats.length - 1], grip:true }; }
+    else if (g === "shell") def.tags.shell = true;
+    else if (g === "plate") def.tags.plate = true;
+    else if (g === "splash") def.tags.splash = "self";
+    else if (g === "thrash") def.tags.thrash = { to: def.adj[0] };
+    else if (g === "charge"){ def.tags.charge = true; mon.charge = true; }
+    else if (g === "slimy") def.slimy = true;
+    else if (g === "armor") def.armor = 1;
+    else if (g === "poison"){ mon.poison = { block: def.id, max:3, every:3 }; def.mats.push({ name:"毒腺", price:800 }); }
+    else if (g === "parasite") mon.parasites = [def.id];
+    else if (g === "gaze") mon.gaze = { block:"head", eyeMat:"悪魔の目" };
+    else if (g === "bloodRevive") mon.bloodRevive = true;
+    else if (g === "spores") mon.spores = true;
+    else if (g === "necro") mon.necro = { every:4, headBlock: def.id };
+    else if (g === "wake") mon.wake = { at:14 };
+    else if (g === "powder") mon.powder = { threshold:4, hotBlock: def.id };
+    else if (g === "inkHide") mon.inkHide = def.id;
+    else if (g === "frozen") mon.frozenAll = 2;
+  }
+  mon.demonAssign = assign; // デバッグ・検証用
+  return mon;
+}
 function startDay(){
-  const mon = lineupMonster(R.day);
+  let mon = lineupMonster(R.day);
+  if (mon.randomGimmicks) mon = assignDemonGimmicks(mon); // 悪魔：その日のギミック配置を抽選
   recordZukan(mon);
   const blocks = {};
   for (const def of mon.blocks){
     blocks[def.id] = blockRt(def);
     if (def.armor) blocks[def.id].armor = def.armor; // 骸骨の鎧レイヤー
+    if (def.slimy) blocks[def.id].slimy = true; // 悪魔のヌメヌメ部位
   }
   if (mon.frozenAll) for (const id in blocks) blocks[id].frozen = mon.frozenAll; // 氷漬けの凍結レイヤー
   if (mon.parasites) for (const id of mon.parasites) if (blocks[id]) blocks[id].parasite = true;
@@ -1971,7 +2078,7 @@ function playCard(handIdx){
   // --- 系統別の効果 ---
   if (def.cat === "drain"){
     b.drained = true;
-    if (S.mon.vampire && !b.stopped) b.drainTimer = 0; // ヴァンパイア：血止めがない部位は血が戻る
+    if ((S.mon.vampire || S.mon.bloodRevive) && !b.stopped) b.drainTimer = 0; // 血の復活：血止めがない部位は血が戻る
     if (b.charged){ b.charged = false; log(`${b.def.label}の血抜きで放電もした。`, "good"); }
     else log(`${b.def.label}の血抜きをした。`);
     if (baseCard(card.name) === "熟練の血抜き"){ b.boneSafe = true; log("次の骨切りは事故なしで綺麗に入る。", "good"); }
@@ -2240,8 +2347,8 @@ function endAction(){
       if (hit) log(main && main.drained ? "胴1を血抜きしたせいで血の巡りが止まり、下流の品質が落ちた（-1）" : "血が行き渡らず、下流の胴と尾の品質が落ちた（-1）", "bad");
     }
   }
-  // 血の復活（ヴァンパイア）：血抜きは2手で失効する（血止めした部位は戻らない）
-  if (mon.vampire){
+  // 血の復活（ヴァンパイア／悪魔）：血抜きは2手で失効する（血止めした部位は戻らない）
+  if (mon.vampire || mon.bloodRevive){
     for (const k in S.blocks){
       const bb = S.blocks[k];
       if (bb.drained && !bb.stopped && !bb.done){
@@ -2544,6 +2651,7 @@ function finishDay(){
         if (newRank === 1) extra += "ボスの依頼に一つ目巨人が加わる。";
         if (newRank === 2) extra += "ボスの依頼にサンダーバードが加わる。";
         if (newRank === 3) extra += "ボスの依頼に赤龍が加わる。";
+        if (newRank === 4) extra += "ボスの依頼に悪魔が加わる。";
         unlockNews.push(`店の格が「${RANKS[newRank].name}」に上がった！${extra}`);
       }
       const saveAmt = Math.floor(R.totalSales * 0.2);
@@ -2699,7 +2807,7 @@ function renderTitle(){
       const [cur, tgt] = a.prog(meta.stats);
       return `<p class="${got ? "" : "notgot"}">${got ? "🏆" : "・"} <b>${a.name}</b>：${a.desc}（${Math.min(cur, tgt).toLocaleString()}/${tgt.toLocaleString()}）${a.reward ? `<br>報酬：${a.reward}` : ""}</p>`;
     }).join("") +
-    POOL_TIERS.map((t, i) => `<p class="${rankIdx >= i ? "" : "notgot"}">格「${RANKS[i].name}」からの依頼：${t.length ? t.map(k => MONSTER_BY_KEY[k].name).join("・") : "（通常枠は追加予定）"}${i === 1 ? "／ボスに一つ目巨人" : i === 2 ? "／ボスにサンダーバード" : i === 3 ? "／ボスに赤龍" : ""}</p>`).join("");
+    POOL_TIERS.map((t, i) => `<p class="${rankIdx >= i ? "" : "notgot"}">格「${RANKS[i].name}」からの依頼：${t.length ? t.map(k => MONSTER_BY_KEY[k].name).join("・") : "（通常枠は追加予定）"}${i === 1 ? "／ボスに一つ目巨人" : i === 2 ? "／ボスにサンダーバード" : i === 3 ? "／ボスに赤龍" : i === 4 ? "／ボスに悪魔" : ""}</p>`).join("");
   const renoHtml = `<p style="margin-top:14px">🏠 <b>店の改装</b>（貯金 <b>${(meta.savings || 0).toLocaleString()}G</b>）<br><span class="notgot">ラン終了時に、そのランの売上の2割が貯金に入る。改装は永久で、強さではなく選択肢が広がる</span></p>` +
     RENOVATIONS.map(r => {
       if ((meta.reno || []).includes(r.id))
