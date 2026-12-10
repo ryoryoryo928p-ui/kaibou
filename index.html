@@ -128,7 +128,7 @@
 </head>
 <body>
 <div id="wrap">
-  <h1>怪物解剖屋 <small id="subtitle"></small></h1>
+  <h1>怪物解剖屋 <small id="subtitle"></small> <button id="bgmBtn" style="float:right; background:var(--panel2); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:4px 10px; font-size:14px; cursor:pointer;">🔊</button></h1>
   <div id="dbgBar" style="display:none; gap:6px; margin:6px 0;">
     <span class="badge bad">DEBUG</span>
     <button id="dbgFresh">鮮度+5</button>
@@ -1844,6 +1844,7 @@ function loadSave(){
 }
 function clearSave(){ try { localStorage.removeItem(saveKey()); } catch(e){} }
 function continueRun(){
+  playBgm("play");
   const d = loadSave();
   if (!d) return;
   R = d.R; S = d.S;
@@ -2117,6 +2118,7 @@ function blockRt(def){
     obtained:{}, lost:{} };
 }
 function startRun(){
+  playBgm("play");
   document.getElementById("titleModal").classList.remove("show");
   document.getElementById("endModal").classList.remove("show");
   document.getElementById("routeModal").classList.remove("show");
@@ -2293,6 +2295,7 @@ function assignDemonGimmicks(base){
   return mon;
 }
 function startDay(){
+  playBgm(R.day === 6 ? "boss" : "play");
   let mon = lineupMonster(R.day);
   if (mon.randomGimmicks) mon = assignDemonGimmicks(mon); // 悪魔：その日のギミック配置を抽選
   recordZukan(mon);
@@ -3532,7 +3535,51 @@ function backToTitle(){
 }
 
 // ---------- 描画：タイトル／図鑑 ----------
+// ---------- BGM（場面ごと。ブラウザの制限で最初のタップから再生） ----------
+// 音源は bgm-<場面>.js に base64 で埋め込み（GitHubへバイナリを直接置けないため）
+const BGM_SCENES = { title: true }; // play / boss / shop / clear / gameover は素材が来たら追加
+let bgmAudio = null, bgmScene = null;
+let bgmMuted = false;
+try { bgmMuted = localStorage.getItem("kaibou-bgm-muted") === "1"; } catch(e){}
+function playBgm(scene){
+  if (bgmScene === scene) return;
+  bgmScene = scene;
+  if (!BGM_SCENES[scene] || typeof Audio === "undefined"){ if (bgmAudio) bgmAudio.pause(); return; }
+  const start = () => {
+    if (bgmScene !== scene) return;
+    const src = (window.BGM_DATA || {})[scene];
+    if (!src) return;
+    if (!bgmAudio){ bgmAudio = new Audio(); bgmAudio.loop = true; bgmAudio.volume = 0.45; }
+    if (bgmAudio.src !== src) bgmAudio.src = src;
+    if (!bgmMuted) bgmAudio.play().catch(() => {});
+  };
+  if ((window.BGM_DATA || {})[scene]) start();
+  else {
+    const s = document.createElement("script");
+    s.src = "bgm-" + scene + ".js";
+    s.onload = start;
+    document.head.appendChild(s);
+  }
+}
+function initBgm(){
+  const btn = document.getElementById("bgmBtn");
+  const sync = () => { if (btn) btn.textContent = bgmMuted ? "🔇" : "🔊"; };
+  sync();
+  if (btn) btn.addEventListener("click", () => {
+    bgmMuted = !bgmMuted;
+    try { localStorage.setItem("kaibou-bgm-muted", bgmMuted ? "1" : "0"); } catch(e){}
+    sync();
+    if (bgmAudio){ if (bgmMuted) bgmAudio.pause(); else bgmAudio.play().catch(() => {}); }
+  });
+  // 最初の操作で再生開始（自動再生制限対策）
+  if (!document.addEventListener) return;
+  document.addEventListener("pointerdown", function once(){
+    document.removeEventListener("pointerdown", once);
+    if (!bgmMuted && bgmAudio && bgmAudio.paused && BGM_SCENES[bgmScene]) bgmAudio.play().catch(() => {});
+  });
+}
 function renderTitle(){
+  playBgm("title");
   const z = loadZukan();
   const names = Object.keys(z);
   const chartsOwned = loadMeta().charts || [];
@@ -3629,7 +3676,7 @@ function renderTitle(){
       <p><b>引き継ぎ</b>：ランをまたいで残るのは図鑑・解剖図・称号だけ。強さは引き継がない。</p>
       <p><b>店の格と実績</b>：スコアは全ラン累計で「店の格」に積み上がる。格が上がると、格がないと任せてもらえない怪物が依頼に来るようになる（最初は素直な顔ぶれだけ）。最終日に稼いだ分も格に効くから、ボス相手でも金を取りに行く意味がある。実績を達成すると上位デッキや新しい怪物が解禁される（タイトルの「実績・店の格」タブで進捗が見られる）。ラン終了時に売上の2割が「店の貯金」に入り、改装（選択肢が広がる永久要素）に使える。</p>
       <p><b>クレジット</b><br>
-      <span class="notgot">BGM：（フリーBGM導入時にここへ記載）</span></p>
+      <span class="notgot">音楽：BGMer（https://bgmer.net）</span></p>
     </div>`;
   document.getElementById("titleModal").classList.add("show");
   document.getElementById("startBtn").addEventListener("click", startRun);
@@ -3691,6 +3738,7 @@ function renderRoute(){
 // ---------- 描画：精算／ショップ／結果 ----------
 function renderEnd(){
   const st = S.settlement;
+  playBgm(st.cleared ? "clear" : st.gameOver ? "gameover" : "shop");
   const sheet = document.getElementById("endSheet");
   const rowsHtml = st.rows.length
     ? st.rows.map(r => `<tr><td>${r.mat}${r.order ? "（注文）" : ""}</td><td>${r.q}</td><td class="r">${r.price}G</td></tr>`).join("")
@@ -4073,6 +4121,7 @@ document.getElementById("dbgRankBtn").addEventListener("click", () => {
   log(`【DEBUG】店の格を「${RANKS[i].name}」にした（抽選は次のランから）`, "sys");
   if (document.getElementById("titleModal").classList.contains("show")) renderTitle();
 });
+initBgm();
 renderTitle();
 </script>
 </body>
