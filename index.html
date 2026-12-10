@@ -131,6 +131,8 @@
     <button id="dbgVarBtn">個体差変更</button>
     <select id="dbgEvSel"></select>
     <button id="dbgEvBtn">イベント変更</button>
+    <select id="dbgCardSel"></select>
+    <button id="dbgCardBtn">カードを手札に加える</button>
   </div>
   <div id="stats"></div>
   <div id="orders"></div>
@@ -3377,6 +3379,16 @@ document.getElementById("dbgEvBtn").addEventListener("click", () => {
   dbgPreservedEvent = { event: ev };
   startDay();
   log(`【DEBUG】イベントを${ev ? ev.name : "なし"}に変更した`, "sys");
+});
+// デバッグ：好きなカードを手札に加える
+document.getElementById("dbgCardSel").innerHTML =
+  Object.keys(CARDS).map(n => `<option value="${n}">${n}</option>`).join("");
+document.getElementById("dbgCardBtn").addEventListener("click", () => {
+  if (!DEBUG || !S || S.phase !== "play") return;
+  const name = document.getElementById("dbgCardSel").value;
+  S.hand.push({ name, injured:0 });
+  log(`【DEBUG】「${name}」を手札に加えた`, "sys");
+  render();
 });
 renderTitle();
 </script>
