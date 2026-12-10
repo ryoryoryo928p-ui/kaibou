@@ -1332,7 +1332,7 @@ function seedDebugMeta(){
   const m = loadMeta();
   if (m.debugSeeded) return;
   saveMeta({ clears:5, bestScore:0, bestScoreExpert:0,
-             charts: MONSTERS.map(x => x.name), warns:[],
+             charts: MONSTERS.filter(x => !x.randomGimmicks).map(x => x.name), warns:[],
              totalScore:999999,
              stats:{ dissections:0, sCount:0, sales:0, bold:0, poisonCalm:0, gorgonClean:0, repClear:0 },
              ach: ACHIEVEMENTS.map(a => a.id), savings:999999,
@@ -1735,7 +1735,7 @@ function startDay(){
     blocks[vampBlock].extraMats = [{ name: mon.vampire.heartName, price: mon.vampire.heartPrice, heart:{}, vampHeart:true }];
   }
   // 解剖図（永久所持）：その種は全ブロック最初から観察済み（墨袋の情報隠しも解ける）
-  const hasChart = !dbgNoChart && (loadMeta().charts || []).includes(mon.name);
+  const hasChart = !dbgNoChart && !mon.randomGimmicks && (loadMeta().charts || []).includes(mon.name);
   if (hasChart) for (const id in blocks){ blocks[id].observed = true; blocks[id].inkSeen = true; }
   // 日替わりイベント（2日目以降、60%で発生。カード系はデッキ構築前に適用する）
   let dayEvent = null;
@@ -2797,7 +2797,8 @@ function finishDay(){
     // 消耗品棚：毎晩ランダムに2〜3種（改装で+1種）。解剖図：未所持の種からランダムに陳列（改装で2種）
     const itemShelf = shuffle(Object.keys(ITEMS).slice()).slice(0, (Math.random() < 0.5 ? 2 : 3) + (hasReno("showcase") ? 1 : 0));
     const ownedCharts = loadMeta().charts || [];
-    const unowned = MONSTERS.map(m => m.name).filter(n => !ownedCharts.includes(n));
+    // 悪魔は部位ごとのランダム配置が正体なので、解剖図は存在しない（陳列しない）
+    const unowned = MONSTERS.filter(m => !m.randomGimmicks).map(m => m.name).filter(n => !ownedCharts.includes(n));
     const chartOffers = shuffle(unowned.slice()).slice(0, hasReno("chartshelf") ? 2 : 1);
     shop = { choices: pool.slice(0, hasReno("route") ? 4 : 3), added:false, removed:false,
              toolBought:false, toolCount:0, itemShelf, chartOffer: chartOffers[0] || null, chartOffers };
