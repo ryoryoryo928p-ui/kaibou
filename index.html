@@ -1060,7 +1060,7 @@ const MONSTERS = [
 { // 一つ目巨人（ボス・格「一人前」から・まろ発案）：硬い肌で大胆が通り、体部分は大きな鼓動で震える
   key:"cyclops", name:"一つ目巨人", fresh:23, boldBoost:true, pulseBlocks:["chest","belly","waist","back"],
   warn:"体がとにかくでかい。鼓動が地響きのように響いている",
-  hint:"ボス。巨大な一つ目巨人。硬い肌で大胆・代用の処理+1。体部分（胸・腹・腰・背中）は大きな鼓動で全カード処理-1（丁寧に切るは通らない）。心臓は胸で8手まで鼓動。腹は半分で開き方が分かれる",
+  hint:"ボス。巨大な一つ目巨人。硬い肌で大胆・代用の処理+1。体部分（胸・腹・腰・背中）は大きな鼓動で全カード処理-1（丁寧に切るは通らず、品質も上がらない）。心臓は胸で8手まで鼓動。腹は半分で開き方が分かれる",
   route:{ block:"belly", at:4, options:[
     { id:"big",   label:"大きく開く", desc:"処理値+1。胃袋・内臓が取れる。腹肉は傷んで取れない。", procBonus:1, lost:["腹肉"], caps:{} },
     { id:"small", label:"小さく開く", desc:"進みは通常。腹肉が取れる。胃袋・内臓は潰れて取れない。", procBonus:0, lost:["巨人の胃袋","内臓（巨人）"], caps:{} },
@@ -2247,6 +2247,8 @@ function playCard(handIdx){
   if (careful){
     b.carefulUsed = true;
     if (hard) log("身が硬く、丁寧な刃は入らなかった（品質は上がらない）。", "bad");
+    else if (S.mon.pulseBlocks && S.mon.pulseBlocks.includes(key))
+      log("分厚い皮膚と鼓動で、丁寧に切っても品質は上がらない。", "bad");
     else { b.qScore += (def.qPlus || 1); log(`丁寧に切った（品質+${def.qPlus || 1}）`); }
   }
   if (def.bold) b.boldUsed = true;
