@@ -3631,6 +3631,7 @@ function initBgm(){
   if (!document.addEventListener) return;
   document.addEventListener("pointerdown", function once(){
     document.removeEventListener("pointerdown", once);
+    if (seCtx && seCtx.state === "suspended") seCtx.resume();
     if (!bgmMuted && bgmAudio && bgmAudio.paused && bgmScene) bgmAudio.play().catch(() => {});
   });
 }
