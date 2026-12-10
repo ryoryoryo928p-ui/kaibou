@@ -3537,26 +3537,33 @@ function backToTitle(){
 // ---------- 描画：タイトル／図鑑 ----------
 // ---------- BGM（場面ごと。ブラウザの制限で最初のタップから再生） ----------
 // 音源は bgm-<場面>.js に base64 で埋め込み（GitHubへバイナリを直接置けないため）
-const BGM_SCENES = { title: true, play: true }; // boss / shop / clear / gameover は素材が来たら追加
+const BGM_SCENES = { title: true, play: true }; // shop / clear / gameover は素材が来たら追加
+const BGM_BOSS_COUNT = 0; // ボス曲の数（bgm-boss1.js〜。ボス戦のたびにランダムで1曲）
 let bgmAudio = null, bgmScene = null;
 let bgmMuted = false;
 try { bgmMuted = localStorage.getItem("kaibou-bgm-muted") === "1"; } catch(e){}
 function playBgm(scene){
   if (bgmScene === scene) return;
   bgmScene = scene;
-  if (!BGM_SCENES[scene] || typeof Audio === "undefined"){ if (bgmAudio) bgmAudio.pause(); return; }
+  // ボス戦は複数曲からランダム
+  let key = scene;
+  if (scene === "boss"){
+    if (!BGM_BOSS_COUNT){ if (bgmAudio) bgmAudio.pause(); return; }
+    key = "boss" + (1 + Math.floor(Math.random() * BGM_BOSS_COUNT));
+  } else if (!BGM_SCENES[scene]){ if (bgmAudio) bgmAudio.pause(); return; }
+  if (typeof Audio === "undefined") return;
   const start = () => {
     if (bgmScene !== scene) return;
-    const src = (window.BGM_DATA || {})[scene];
+    const src = (window.BGM_DATA || {})[key];
     if (!src) return;
     if (!bgmAudio){ bgmAudio = new Audio(); bgmAudio.loop = true; bgmAudio.volume = 0.45; }
     if (bgmAudio.src !== src) bgmAudio.src = src;
     if (!bgmMuted) bgmAudio.play().catch(() => {});
   };
-  if ((window.BGM_DATA || {})[scene]) start();
+  if ((window.BGM_DATA || {})[key]) start();
   else {
     const s = document.createElement("script");
-    s.src = "bgm-" + scene + ".js";
+    s.src = "bgm-" + key + ".js";
     s.onload = start;
     document.head.appendChild(s);
   }
@@ -3575,7 +3582,7 @@ function initBgm(){
   if (!document.addEventListener) return;
   document.addEventListener("pointerdown", function once(){
     document.removeEventListener("pointerdown", once);
-    if (!bgmMuted && bgmAudio && bgmAudio.paused && BGM_SCENES[bgmScene]) bgmAudio.play().catch(() => {});
+    if (!bgmMuted && bgmAudio && bgmAudio.paused && bgmScene) bgmAudio.play().catch(() => {});
   });
 }
 function renderTitle(){
@@ -3676,7 +3683,8 @@ function renderTitle(){
       <p><b>引き継ぎ</b>：ランをまたいで残るのは図鑑・解剖図・称号だけ。強さは引き継がない。</p>
       <p><b>店の格と実績</b>：スコアは全ラン累計で「店の格」に積み上がる。格が上がると、格がないと任せてもらえない怪物が依頼に来るようになる（最初は素直な顔ぶれだけ）。最終日に稼いだ分も格に効くから、ボス相手でも金を取りに行く意味がある。実績を達成すると上位デッキや新しい怪物が解禁される（タイトルの「実績・店の格」タブで進捗が見られる）。ラン終了時に売上の2割が「店の貯金」に入り、改装（選択肢が広がる永久要素）に使える。</p>
       <p><b>クレジット</b><br>
-      <span class="notgot">音楽：BGMer（https://bgmer.net）</span></p>
+      <span class="notgot">音楽：BGMer（https://bgmer.net）<br>
+      音楽：創作堂さくら紅葉（https://yukizakura.net/）</span></p>
     </div>`;
   document.getElementById("titleModal").classList.add("show");
   document.getElementById("startBtn").addEventListener("click", startRun);
