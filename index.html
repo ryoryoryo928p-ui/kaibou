@@ -277,7 +277,7 @@ const MONSTERS = [
   ],
 },
 { // Day2 甲殻の大蟹：甲羅外し（大胆=速いが砕ける／丁寧=鮮度を食う）
-  key:"crab", name:"甲殻の大蟹", fresh:12, hint:"甲羅は叩き割ると砕け、丁寧に外すと高く売れる。腹は半分で開き方が分かれる",
+  key:"crab", tier:0, name:"甲殻の大蟹", fresh:12, hint:"甲羅は叩き割ると砕け、丁寧に外すと高く売れる。腹は半分で開き方が分かれる",
   route:{ block:"belly", at:4, options:[
     { id:"big",   label:"大きく開く", desc:"処理値+1。蟹肉・卵が取れる。腹甲は砕けて取れない。", procBonus:1, lost:["腹甲"], caps:{} },
     { id:"small", label:"小さく開く", desc:"進みは通常。腹甲が取れる。卵は潰れて取れない。", procBonus:0, lost:["卵"], caps:{} },
@@ -302,7 +302,7 @@ const MONSTERS = [
   ],
 },
 { // Day3 双頭の怪鳥：心臓が2つ、別々の鼓動タイマー。片方を取るともう片方の鼓動が短くなる
-  key:"bird", name:"双頭の怪鳥", fresh:13, hint:"心臓は2つ（胴と右翼）。片方を取ると、もう片方の鼓動は残り2手で止まる",
+  key:"bird", tier:0, name:"双頭の怪鳥", fresh:13, hint:"心臓は2つ（胴と右翼）。片方を取ると、もう片方の鼓動は残り2手で止まる",
   route:{ block:"torso", at:5, options:[
     { id:"big",   label:"大きく開く", desc:"処理値+1。心臓・胃が取れる。鳥肉は破損して取れない。", procBonus:1, lost:["鳥肉"], caps:{} },
     { id:"small", label:"小さく開く", desc:"進みは通常。鳥肉が取れる。心臓は止まってから取るので品質上限B、胃は取れない。", procBonus:0, lost:["胃"], caps:{ "心臓":"B" } },
@@ -329,7 +329,7 @@ const MONSTERS = [
   ],
 },
 { // Day4 雷鯰：3ブロック・重ゲージ。帯電したまま切ると感電（手札1枚がその日使用不可）。帯電は隣接へ伝わる
-  key:"catfish", name:"雷鯰", fresh:13, hint:"全ブロックが帯電。切る前に血抜き／冷やすで放電させる。帯電は4手ごとに隣へ伝わる",
+  key:"catfish", tier:1, name:"雷鯰", fresh:13, hint:"全ブロックが帯電。切る前に血抜き／冷やすで放電させる。帯電は4手ごとに隣へ伝わる",
   charge:true,
   route:{ block:"front", at:6, options:[
     { id:"big",   label:"大きく開く", desc:"処理値+1。発電器官が綺麗に取れる。鯰肉（前）と皮（前）は傷んで取れない。", procBonus:1, lost:["鯰肉（前）","皮（前）"], caps:{} },
@@ -349,7 +349,7 @@ const MONSTERS = [
   ],
 },
 { // Day5 寄生樹獣：寄生虫は焼くのが本命。放置すると4手ごとに隣接ブロックへ移る
-  key:"tree", name:"寄生樹獣", fresh:14, hint:"寄生虫は幹・右枝・根にいる。焼き切るで焼ける。放置すると4手ごとに隣へ移り、付いたまま取ると汚染する",
+  key:"tree", tier:1, name:"寄生樹獣", fresh:14, hint:"寄生虫は幹・右枝・根にいる。焼き切るで焼ける。放置すると4手ごとに隣へ移り、付いたまま取ると汚染する",
   parasites:["trunk","branchR","root"],
   route:{ block:"trunk", at:5, options:[
     { id:"big",   label:"大きく割り開く", desc:"処理値+1。心材が取れる。樹液は流れ出て取れない。", procBonus:1, lost:["樹液"], caps:{} },
@@ -373,7 +373,7 @@ const MONSTERS = [
   ],
 },
 { // Day6 甲冑猪：複合（甲の順番・骨切りの事故・噛みつき・排他ルート・鼓動）
-  key:"boar", name:"甲冑猪", fresh:14, hint:"背甲は鱗剥ぎ→皮剥ぎの順。順番を逆にすると品質が落ちる。胴は半分で開き方が分かれる",
+  key:"boar", tier:0, name:"甲冑猪", fresh:14, hint:"背甲は鱗剥ぎ→皮剥ぎの順。順番を逆にすると品質が落ちる。胴は半分で開き方が分かれる",
   route:{ block:"torso", at:5, options:[
     { id:"big",   label:"大きく開く", desc:"処理値+1。心臓・胃が取れる。猪肉と肋は破損して取れない。", procBonus:1, lost:["猪肉","肋（猪）"], caps:{} },
     { id:"small", label:"小さく開く", desc:"進みは通常。猪肉・肋が取れる。心臓は止まってから取るので品質上限B、胃は取れない。", procBonus:0, lost:["胃"], caps:{ "心臓":"B" } },
@@ -427,7 +427,7 @@ const MONSTERS = [
   ],
 },
 { // 身元不明の骸骨：全ブロックに鎧（レイヤー2）。血なし。右手は剣を握り、どこかに名札が隠れている
-  key:"skeleton", name:"身元不明の骸骨", fresh:12, nameTag:true,
+  key:"skeleton", tier:0, name:"身元不明の骸骨", fresh:12, nameTag:true,
   hint:"鎧を着た人型の骸骨。全ブロックに鎧（2）があり、先に削らないと中身に届かない。右手は剣を握っている。どこかのブロックに名札が隠れている——見つけると身元が判明し、遺族から謝礼（評判+1／+500G）",
   route:{ block:"torso", at:3, options:[
     { id:"big",   label:"大きく開く", desc:"処理値+1。背骨・肋骨が取れる。胸鎧は砕けて取れない。", procBonus:1, lost:["胸鎧"], caps:{} },
@@ -453,7 +453,7 @@ const MONSTERS = [
   ],
 },
 { // スライム：1ブロックだけ。冷やし固めないと刃が通らない。安い箸休め日（注文は両立できる例外）
-  key:"slime", name:"スライム", fresh:10, chillGate:true,
+  key:"slime", tier:0, name:"スライム", fresh:10, chillGate:true,
   hint:"体は1ブロックだけ。冷やして固めないと刃が通らない。安く売れる箸休め",
   blocks:[
     { id:"body", label:"体", gauge:8, pos:[2,2], adj:[], tags:{}, gim:"冷やさないと刃が通らない", counter:"冷やす／氷結で冷やし固めてから切る。それまではどう切っても処理が進まない",
@@ -477,7 +477,7 @@ const MONSTERS = [
   ],
 },
 { // 金剛鼠（通常プール・まろ発案）：1ブロックだけの小さい体。大胆・代用を一度でも使うと体が潰れ、金剛心臓は丁寧に取り出さないと砕ける
-  key:"diamondrat", name:"金剛鼠", fresh:10, fragile:true,
+  key:"diamondrat", tier:2, name:"金剛鼠", fresh:10, fragile:true,
   hint:"体は1ブロックだけの小さな鼠。大胆・代用を一度でも使うと体が潰れて品質が落ち、中の金剛心臓も砕ける。丁寧に切る（または心臓摘出の手つき）を混ぜて完了させると、金剛心臓が取り出せる",
   blocks:[
     { id:"body", label:"体", gauge:6, pos:[2,2], adj:[], tags:{}, gim:"大胆・代用で体が潰れる", counter:"大胆／代用は一度も使わない。完了前に「丁寧に切る」か「心臓摘出」を混ぜると金剛心臓が取り出せる",
@@ -489,7 +489,7 @@ const MONSTERS = [
   ],
 },
 { // ゴルゴーン（通常プール・まろ発案＋調整）：半人半蛇。目は数手周期で開閉し、開いている時に頭へ行動すると石化（3手ロック、タイマーは進まない）
-  key:"gorgon", name:"ゴルゴーン", fresh:14, gaze:{ block:"head", hairBlock:"hair", eyeMat:"ゴルゴーンの目" },
+  key:"gorgon", tier:2, name:"ゴルゴーン", fresh:14, gaze:{ block:"head", hairBlock:"hair", eyeMat:"ゴルゴーンの目" },
   hint:"半人半蛇。頭の目は3〜5手の周期で開閉する（状態は盤面に出ない）。開いている時に頭へ行動（観察も含む）すると石にされ、3手は様子見しかできない。ただし石化中は毒・鼓動などのタイマーも進まない。他の部位を観察すると「視線を感じる／感じない」で今の目の状態が分かる。冷やす／氷結を頭に使うとまぶたが凍り、次の頭への行動1回は安全。頭を半分まで進めると目だけ先に摘出でき、以後は安全（髪の蛇も大人しくなる）。目が開いている間に髪を切ると、髪の蛇が噛みつく",
   route:{ block:"torso", at:5, options:[
     { id:"big",   label:"大きく開く", desc:"処理値+1。心臓・石化の血が取れる。胴の肉は傷んで取れない。", procBonus:1, lost:["胴の肉"], caps:{} },
@@ -515,7 +515,7 @@ const MONSTERS = [
   ],
 },
 { // 氷漬けの亡骸：全ブロック凍結レイヤー2。凍ったまま取ると品質-1、氷結した心臓だけ逆に+1
-  key:"frozen", name:"氷漬けの亡骸", fresh:12, frozenAll:2,
+  key:"frozen", tier:1, name:"氷漬けの亡骸", fresh:12, frozenAll:2,
   hint:"全身が凍結（2）。焼き切るで即解凍、作業するたび氷が欠け、3手ごとに自然解凍もする。凍ったまま取ると品質-1だが、氷結した心臓だけは凍ったまま取る方が品質+1",
   route:{ block:"torso", at:5, options:[
     { id:"big",   label:"大きく開く（遺品側）", desc:"処理値+1。冒険者の遺品・心臓が取れる。凍った肉（胴）は砕けて取れない。", procBonus:1, lost:["凍った肉（胴）"], caps:{} },
@@ -541,7 +541,7 @@ const MONSTERS = [
   ],
 },
 { // 大繭：死体ではなく繭。10アクションで孵化して中の体が逃げる。糸は高級素材
-  key:"cocoon", name:"大繭", fresh:11, hatch:{ at:10, block:"body" },
+  key:"cocoon", tier:0, name:"大繭", fresh:11, hatch:{ at:10, block:"body" },
   hint:"死体ではなく繭。10アクションで孵化して中の体は全部喪失する。繭糸は高級素材。中の体の開き方が糸層にも影響する",
   route:{ block:"body", at:4, options:[
     { id:"big",   label:"大きく開く", desc:"処理値+1。翅・体液が取れる。ただし繭糸層が傷む（糸の品質-2）。", procBonus:1, lost:[], caps:{}, qPenalty:{ block:"silk", amount:2 } },
@@ -563,7 +563,7 @@ const MONSTERS = [
   ],
 },
 { // 鉱石ゴーレム：血なし。大胆な一撃の振動で隣接ゲージ+1、頭部の核はヒビ3で割れる
-  key:"golem", name:"鉱石ゴーレム", fresh:13, vibration:{ core:"core" },
+  key:"golem", tier:1, name:"鉱石ゴーレム", fresh:13, vibration:{ core:"core" },
   hint:"血のない鉱物の体。切る＝採掘で、品質は純度。大胆系の振動で隣接ブロックのゲージが+1進むが、頭部の核にヒビが入る（3つで割れて品質C）",
   route:{ block:"torso", at:4, options:[
     { id:"big",   label:"大きく開く（鉱脈側）", desc:"処理値+1。鉱脈石が取れる。核の欠片は砕けて取れない。", procBonus:1, lost:["核の欠片"], caps:{} },
@@ -589,7 +589,7 @@ const MONSTERS = [
   ],
 },
 { // キメラ：部位ごとに別種のギミックを流用した総集編（噛みつき／第二心臓／甲羅／毒袋+ルート／寄生／暴れる尻尾）
-  key:"chimera", name:"キメラ", fresh:14, poison:{ block:"torso", every:3, max:3 }, parasites:["legR"],
+  key:"chimera", tier:2, name:"キメラ", fresh:14, poison:{ block:"torso", every:3, max:3 }, parasites:["legR"],
   hint:"合成獣。部位ごとに別の怪物の癖を持つ総集編：頭は噛みつき、右翼に第二心臓、左半身は甲羅、胴に毒袋と開き方分岐、右脚に寄生虫、尻尾は暴れる",
   route:{ block:"torso", at:5, options:[
     { id:"big",   label:"大きく開く", desc:"処理値+1。毒腺・心臓・胃が取れる。キメラ肉は破損して取れない。", procBonus:1, lost:["キメラ肉"], caps:{} },
@@ -686,7 +686,7 @@ const MONSTERS = [
   ],
 },
 { // シーサーペント（通常プール・まろ発案＋調整）：長い蛇。胴2以降は血が行き渡らず劣化し、胴1を血抜きすると2倍速。逆鱗は頭から手をつけないと傷む
-  key:"seaserpent", name:"シーサーペント", fresh:14, serpent:{ mainBlock:"torso1", headBlock:"head", decayBlocks:["torso2","torso3","torso4","tail"], every:4, fastEvery:2 },
+  key:"seaserpent", tier:2, name:"シーサーペント", fresh:14, serpent:{ mainBlock:"torso1", headBlock:"head", decayBlocks:["torso2","torso3","torso4","tail"], every:4, fastEvery:2 },
   hint:"長い蛇。胴2・胴3・胴4・尾は血が行き渡らず、4手ごとに品質-1ずつ劣化する。胴1（本心臓のある部位）を血抜きすると劣化は2倍速（2手ごと）になる代わり、胴1は綺麗に捌ける。頭の逆鱗は、他の部位を先に切ると振動で傷む（品質-2）。逆鱗を取るなら頭から、各ポンプ心臓を取るなら劣化との競争",
   blocks:[
     { id:"head", label:"頭", gauge:5, pos:[1,1], adj:["torso1"], tags:{bite:true}, gim:"綺麗な逆鱗がある／観察なしで切ると噛まれる", counter:"逆鱗は他の部位を先に切ると振動で傷む（品質-2）。逆鱗狙いなら頭から手をつける。噛みつきは観察してから切ると防げる",
@@ -708,7 +708,7 @@ const MONSTERS = [
   ],
 },
 { // マンドレイク（通常プール・まろ発案＋調整）：3体セット。刺激すると叫んで連鎖する。凍結させるか、頭を一撃で落とす
-  key:"mandrake", name:"マンドレイク", fresh:11, mandrake:true,
+  key:"mandrake", tier:1, name:"マンドレイク", fresh:11, mandrake:true,
   hint:"木の根のような怪物が3体セットで、仮死状態で運ばれてくる。処理が進む行動（処理値1以上）は刺激になり、凍結も首落ちもしていない個体に刺激を与えると叫ぶ：活動中の個体1体につき1手、何もできなくなる（連鎖）。冷やす／氷結で個体ごと凍結させれば叫ばない。頭のゲージは3で、処理3のカード（骨切り等）なら一撃で首が落ちて叫ばない。丁寧に切る（処理1、研ぎ石でも2）では届かない。観察・冷やす・手際など処理0の行動は刺激にならない",
   blocks:[
     { id:"headA", label:"頭（大）", gauge:3, pos:[1,1], adj:["bodyA"], tags:{}, grp:"A", mandHead:true, gim:"一撃で落とさないと叫ぶ", counter:"冷やす／氷結で個体（大）を凍結させるか、処理3のカードで一撃で落とす",
@@ -730,7 +730,7 @@ const MONSTERS = [
   ],
 },
 { // 動くキノコ（通常プール・まろ発案＋調整）：大きな衝撃や焼く系で幻覚胞子。冷やした部位からは出ない
-  key:"mushroom", name:"動くキノコ", fresh:11, spores:true,
+  key:"mushroom", tier:1, name:"動くキノコ", fresh:11, spores:true,
   hint:"大きなキノコに足が生えた怪物。冷えていない部位に大きな衝撃（大胆・代用系）や焼く系の行動をすると、幻覚胞子を撒き散らす：2手の間、手札が何のカードか分からなくなる（幻覚中に追加で吸っても延長しない）。冷やす／氷結で冷やした部位からは胞子は出ない。胴は半分で開き方が分かれる",
   route:{ block:"torso", at:4, options:[
     { id:"big",   label:"大きく開く", desc:"処理値+1。菌核が取れる。キノコ肉は傷んで取れない。", procBonus:1, lost:["キノコ肉"], caps:{} },
@@ -782,7 +782,7 @@ const MONSTERS = [
   ],
 },
 { // 王家のミイラ：格「一人前」から依頼が来る。全ブロック包帯（鎧1）、どこかに王の宝玉
-  key:"mummy", name:"王家のミイラ", fresh:13, treasure:{ name:"王の宝玉", price:1800 },
+  key:"mummy", tier:1, name:"王家のミイラ", fresh:13, treasure:{ name:"王の宝玉", price:1800 },
   hint:"格の高い依頼。全ブロックが包帯（鎧1）に覆われている。どこかの部位に王の宝玉が隠れている",
   blocks:[
     { id:"head", label:"頭", gauge:5, pos:[2,1], adj:["torso"], armor:1, tags:{}, gim:"包帯に覆われている", counter:"包帯（鎧1）はカードの処理で先に削る",
@@ -804,7 +804,7 @@ const MONSTERS = [
   ],
 },
 { // 若竜：格「熟練」から。鼓動＋開き方分岐＋背鱗の順番＋噛みつきの複合・高額個体
-  key:"youngdragon", name:"若竜", fresh:17,
+  key:"youngdragon", tier:2, name:"若竜", fresh:17,
   hint:"格の高い依頼。まだ若い竜。心臓は7手まで鼓動、胴は半分で開き方が分かれ、背鱗には剥ぐ順番がある",
   route:{ block:"torso", at:5, options:[
     { id:"big",   label:"大きく開く", desc:"処理値+1。竜心臓（若）・胃が取れる。若肉と肋は破損して取れない。", procBonus:1, lost:["若肉","肋（若）"], caps:{} },
@@ -861,16 +861,12 @@ const FRESH_BY_DAY = [12,12,13,13,14,14,18]; // 仕様の鮮度表（データ�
 // ---------- ラインアップ（ラン開始時に抽選。1日目=トカゲ固定、2〜6日目=通常プールから重複なし、7日目=ボス） ----------
 const MONSTER_BY_KEY = {};
 for (const m of MONSTERS) MONSTER_BY_KEY[m.key] = m;
-const NORMAL_POOL = ["crab","bird","catfish","tree","boar","skeleton","slime","frozen","cocoon","golem","chimera","diamondrat","gorgon","seaserpent","mandrake","mushroom"];
 const BOSS_POOL_NORMAL = ["dragon","octopus","powderturtle"]; // 通常ランの7日目ボス抽選（熟練ランは赤龍固定）
 const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; // 旧セーブ（固定編成時代）の互換用
 // 通常プールは店の格で段階的に広がる（最初から全部は出ない）
-const POOL_TIERS = [
-  ["crab","bird","boar","slime","cocoon","skeleton"],                    // 駆け出し：素直な顔ぶれ
-  ["catfish","tree","frozen","golem","mummy","mandrake","mushroom"],     // 一人前（マンドレイク・動くキノコは名店から前倒し、2026-12-10 まろ判断）
-  ["chimera","diamondrat","gorgon","seaserpent","youngdragon"],          // 熟練
-  [],                                                                    // 名店：通常枠は別途追加予定（ボス枠に赤龍が入る）
-];
+// 通常プールは各モンスター定義の tier（店の格）から導出する。移動・追加はモンスター側の数値を変えるだけ
+// tier: 0=駆け出し 1=一人前 2=熟練 3=名店（名店は通常枠を追加予定。tierを持たない種は通常プール外）
+const POOL_TIERS = [0,1,2,3].map(t => MONSTERS.filter(m => m.tier === t).map(m => m.key));
 function availablePool(){
   const meta = loadMeta();
   const rank = rankOf(meta.totalScore || 0);
