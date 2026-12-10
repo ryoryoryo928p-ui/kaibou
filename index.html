@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>怪物解剖屋 — 1日目：沼棲みの大トカゲ</title>
+<style>
+  :root{
+    --bg:#17191c; --panel:#22252a; --panel2:#2b2f36; --line:#3a3f47;
+    --txt:#e8e6e1; --sub:#a7a49c; --acc:#d8a24a; --good:#7fc97f; --bad:#e06c5c;
+    --warn:#e0b45c; --cont:#b07fe0;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:var(--bg); color:var(--txt);
+    font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    font-size:14px; line-height:1.45;}
+  #wrap{max-width:560px; margin:0 auto; padding:8px 10px 20px;}
+  h1{font-size:16px; margin:2px 0 6px; letter-spacing:.05em;}
+  h1 small{color:var(--sub); font-size:11px; font-weight:normal;}
+
+  /* 上部ステータスバー：一目で分かることを優先 */
+  #stats{display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px;}
+  .stat{background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    padding:3px 8px; font-size:12px; white-space:nowrap;}
+  .stat b{font-size:14px;}
+  .stat.danger b{color:var(--bad);}
+  .stat.warn b{color:var(--warn);}
+
+  /* 注文 */
+  #orders{display:flex; gap:4px; margin-bottom:6px;}
+  .order{flex:1; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:4px 8px; font-size:12px;}
+  .order .ttl{color:var(--acc); font-weight:bold;}
+  .order.ok{border-color:var(--good);}
+  .order.ng{border-color:var(--bad); opacity:.75;}
+
+  /* 盤面：体の形にブロックを配置 */
+  #board{display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:5px; margin-bottom:6px;}
+  .block{background:var(--panel); border:2px solid var(--line); border-radius:10px;
+    padding:6px 7px; cursor:pointer; min-height:86px; position:relative;}
+  .block.sel{border-color:var(--acc);}
+  .block.done{opacity:.55; border-color:var(--good);}
+  .block .bname{font-weight:bold; font-size:14px;}
+  .block .gauge{height:8px; background:#111; border-radius:4px; overflow:hidden; margin:4px 0;}
+  .block .gauge i{display:block; height:100%; background:var(--acc); transition:width .2s;}
+  .block .gnum{font-size:11px; color:var(--sub);}
+  .block .mats{font-size:11px; margin-top:2px;}
+  .mat{display:inline-block; background:var(--panel2); border-radius:4px; padding:0 4px; margin:1px 1px 0 0;}
+  .mat.got{background:#2e4a2e;}
+  .mat.lost{text-decoration:line-through; opacity:.55;}
+  .mat.cont{background:#463058;}
+  .block .gim{font-size:11px; color:var(--warn); margin-top:3px;}
+  .block .badges{font-size:11px; margin-top:2px;}
+  .badge{display:inline-block; border:1px solid var(--line); border-radius:4px; padding:0 4px; margin-right:2px;}
+  .badge.bad{color:var(--bad); border-color:var(--bad);}
+  .badge.good{color:var(--good); border-color:var(--good);}
+  #b-head{grid-column:2;}
+  #b-torso{grid-column:2; grid-row:2;}
+  #b-front{grid-column:1; grid-row:2;}
+  #b-rear{grid-column:3; grid-row:2;}
+  #b-tail{grid-column:2; grid-row:3;}
+
+  /* 手札 */
+  #handHead{display:flex; justify-content:space-between; align-items:center; margin:4px 0;}
+  #handHead span{font-size:12px; color:var(--sub);}
+  #passBtn{background:var(--panel2); color:var(--txt); border:1px solid var(--line);
+    border-radius:8px; padding:5px 10px; font-size:12px;}
+  #hand{display:flex; gap:5px;}
+  .card{flex:1; background:var(--panel); border:2px solid var(--line); border-radius:10px;
+    padding:6px 5px; cursor:pointer; text-align:center; min-height:92px; position:relative;}
+  .card:active{border-color:var(--acc);}
+  .card .cname{font-weight:bold; font-size:13px;}
+  .card .cproc{color:var(--acc); font-size:12px; margin:2px 0;}
+  .card .cdesc{font-size:10.5px; color:var(--sub); line-height:1.35;}
+  .card.injured{opacity:.55; border-color:var(--bad);}
+  .card.injured .inj{position:absolute; inset:auto 0 4px; color:var(--bad); font-weight:bold; font-size:12px;}
+  .card:disabled{cursor:default;}
+
+  /* ログ */
+  #log{background:#101214; border:1px solid var(--line); border-radius:8px;
+    padding:6px 8px; height:118px; overflow-y:auto; font-size:12px; margin-top:8px;}
+  #log div{margin:1px 0;}
+  #log .bad{color:var(--bad);} #log .good{color:var(--good);} #log .sys{color:var(--sub);}
+
+  /* モーダル（ルート分岐・結果） */
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.72); display:none;
+    align-items:center; justify-content:center; padding:14px; z-index:10;}
+  .overlay.show{display:flex;}
+  .sheet{background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:14px; max-width:520px; width:100%; max-height:88vh; overflow-y:auto;}
+  .sheet h2{font-size:15px; margin:0 0 8px;}
+  .choice{display:block; width:100%; text-align:left; background:var(--panel2);
+    border:2px solid var(--line); border-radius:10px; color:var(--txt);
+    padding:10px; margin:6px 0; font-size:13px; cursor:pointer;}
+  .choice:active{border-color:var(--acc);}
+  .choice b{color:var(--acc);}
+  table.settle{width:100%; border-collapse:collapse; font-size:12.5px;}
+  table.settle td{padding:2px 4px; border-bottom:1px solid var(--line);}
+  table.settle td.r{text-align:right; white-space:nowrap;}
+  .sumline{font-size:14px; margin:8px 0;}
+  .notgot{font-size:12px; color:var(--sub);}
+  .bigbtn{display:block; width:100%; background:var(--acc); color:#191407; font-weight:bold;
+    border:none; border-radius:10px; padding:12px; font-size:15px; margin-top:10px; cursor:pointer;}
+  .subbtn{display:block; width:100%; background:var(--panel2); color:var(--sub);
+    border:1px solid var(--line); border-radius:10px; padding:9px; font-size:13px; margin-top:6px; cursor:pointer;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>怪物解剖屋 <small>1日目：沼棲みの大トカゲ</small></h1>
+
+  <div id="stats">
+    <span class="stat" id="st-fresh">鮮度 <b>12</b></span>
+    <span class="stat" id="st-poison">毒袋 <b>○○○</b></span>
+    <span class="stat" id="st-heart">鼓動 <b>残5</b></span>
+    <span class="stat" id="st-rep">評判 <b>5</b></span>
+    <span class="stat" id="st-deck">山札 <b>5</b> / 捨て <b>0</b></span>
+    <span class="stat" id="st-sel">対象 <b>胴</b></span>
+  </div>
+
+  <div id="orders">
+    <div class="order" id="ord-a"><span class="ttl">注文A 薬屋</span><br>毒腺を破らずに（品質B以上）</div>
+    <div class="order" id="ord-b"><span class="ttl">注文B 武器屋</span><br>牙と鱗を各1（品質不問）</div>
+  </div>
+
+  <div id="board"></div>
+
+  <div id="handHead">
+    <span>ブロックを選んでから、カードをタップで使う</span>
+    <button id="passBtn">様子見（鮮度-1）</button>
+  </div>
+  <div id="hand"></div>
+
+  <div id="log"></div>
+</div>
+
+<!-- 排他ルート分岐 -->
+<div class="overlay" id="routeModal">
+  <div class="sheet">
+    <h2>胴の開き方を選ぶ（排他・選び直し不可）</h2>
+    <button class="choice" id="routeBig"><b>大きく開く</b>（肋を折る）<br>
+      残りの処理が速くなる（処理値+1）。心臓・毒腺・胃が取れる。胴の肉と肋は破損して取れない。</button>
+    <button class="choice" id="routeSmall"><b>小さく開く</b>（肋の間から）<br>
+      進みは通常。胴の肉・肋が取れる。毒腺も取れる。心臓は鼓動が止まった状態でしか取れず品質上限A、胃は取れない。</button>
+  </div>
+</div>
+
+<!-- 精算・夜フェイズ -->
+<div class="overlay" id="endModal">
+  <div class="sheet" id="endSheet"></div>
+</div>
+
+<script>
+"use strict";
+/* =========================================================
+   怪物解剖屋 Day1 バーティカルスライス
+   仕様: ../spec-v1.md / ../day1-swamp-lizard.md
+   ========================================================= */
+
+// ---------- 素材の単価（B基準・市場価格） ----------
+const PRICE = { "牙":300, "目":200, "鱗":300, "爪":200,
+  "胴の肉":400, "前脚の肉":400, "後脚の肉":400, "尾の肉":400,
+  "心臓":600, "毒腺":800, "胃":100, "肋":200, "皮":300 };
+// 品質倍率（S/A/B/C）
+const QMULT = { S:1.5, A:1.0, B:0.7, C:0.4 };
+const QRANK = { C:0, B:1, A:2, S:3 };
+const QNAME = ["C","B","A","S"];
+// 品質スコア(0=B) → ランク名
+function qualityName(score){ return QNAME[Math.max(0, Math.min(3, score + 1))]; }
+
+// ---------- カード定義 ----------
+// proc: ゲージ処理値 / cut: 切る系か（頭の噛みつき判定）/ bold: 大胆・代用系か
+// freshCost: 鮮度コスト（原則1、冷やす・手際は0）
+const CARDS = {
+  "血抜き":     { proc:2, cut:false, bold:false, freshCost:1, desc:"血を抜く。後の骨切りが綺麗に入る" },
+  "皮剥ぎ":     { proc:2, cut:true,  bold:false, freshCost:1, desc:"皮・鱗を剥ぐ" },
+  "骨切り":     { proc:3, cut:true,  bold:true,  freshCost:1, desc:"速いが乱暴。血抜き前は噴く" },
+  "腹開き":     { proc:2, cut:true,  bold:false, freshCost:1, desc:"腹を開いて中身に届く" },
+  "丁寧に切る": { proc:1, cut:true,  bold:false, freshCost:1, desc:"遅いが品質+1、事故が起きない" },
+  "観察":       { proc:0, cut:false, bold:false, freshCost:1, desc:"個体を観察。頭の噛みつきを防ぐ" },
+  "冷やす":     { proc:0, cut:false, bold:false, freshCost:0, desc:"鮮度消費なし。毒袋の膨張を次で止め、尻尾を鎮める" },
+  "押さえて切る":{ proc:2, cut:true, bold:true,  freshCost:1, desc:"代用手技。品質-1、上限B" },
+  "焼き切る":   { proc:2, cut:true,  bold:true,  freshCost:1, desc:"代用手技。焦げて品質-1" },
+  // 夜の報酬プール（Day1では入手のみ。効果は7日拡張時に本実装）
+  "鱗剥ぎ":     { proc:2, cut:true,  bold:false, freshCost:1, desc:"鱗を綺麗に剥ぐ" },
+  "毒腺摘出":   { proc:2, cut:true,  bold:false, freshCost:1, desc:"毒腺を安全に取る" },
+  "心臓摘出":   { proc:2, cut:true,  bold:false, freshCost:1, desc:"心臓を取る" },
+  "叩き割る":   { proc:3, cut:true,  bold:true,  freshCost:1, desc:"代用手技。品質C固定寄り" },
+  "二度切り":   { proc:2, cut:true,  bold:true,  freshCost:1, desc:"2ブロック処理、品質-1" },
+  "手際":       { proc:0, cut:false, bold:false, freshCost:0, desc:"1枚引く。鮮度消費なし" },
+  "解剖図の写し":{ proc:0, cut:false, bold:false, freshCost:1, desc:"個体の癖を全部開示" },
+};
+const INITIAL_DECK = ["血抜き","血抜き","皮剥ぎ","骨切り","腹開き","丁寧に切る","観察","冷やす","押さえて切る","焼き切る"];
+const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","二度切り","手際","解剖図の写し"];
+
+// ---------- ブロック定義 ----------
+// contents: そのブロックで取れる素材 / gim: ギミック説明（短文）
+function blockDef(){
+  return {
+    head:  { name:"頭",   max:4,  contents:["牙","目"],           gim:"観察なしで切ると噛まれる" },
+    torso: { name:"胴",   max:10, contents:["心臓","毒腺","胃","胴の肉","肋"], gim:"毒袋が膨らむ／心臓は5手まで鼓動／半分で開き方分岐" },
+    front: { name:"前脚", max:5,  contents:["爪","前脚の肉"],     gim:"最初が力任せだと爪が折れる" },
+    rear:  { name:"後脚", max:5,  contents:["後脚の肉","皮"],     gim:"胴の血抜き前に切ると血まみれ" },
+    tail:  { name:"尻尾", max:6,  contents:["尾の肉","鱗"],       gim:"最初に乱暴に切ると暴れて後脚に被害" },
+  };
+}
+
+// ---------- ゲーム状態 ----------
+let S; // state
+function newState(extraDeck){
+  const blocks = {};
+  const defs = blockDef();
+  for (const k in defs){
+    blocks[k] = { ...defs[k], gauge:0, done:false,
+      qScore:0,            // 品質補正（0=B）
+      clawBroken:false,    // 前脚：爪が折れたか
+      calmed:false,        // 尻尾：冷やして鎮めたか
+      drained:false,       // このブロックに血抜き済みか
+      boneBonusUsed:false, // 血抜き→骨切りの+1を使ったか
+      substituteUsed:false,// 代用手技を使ったか（品質上限B）
+      firstTouched:false,  // ギミック判定用：最初に触れたか
+      bloodied:false,      // 血まみれになったか
+      obtained:{},         // 素材名 -> {q:品質名, cont:汚染, price:売値} / lost理由は lost に
+      lost:{} };           // 素材名 -> 取れなかった理由
+  }
+  const deckNames = INITIAL_DECK.concat(extraDeck || []);
+  S = {
+    blocks,
+    freshness:12,
+    rep:5, repStart:5,
+    actions:0,               // 鮮度を消費した行動数（毒袋・鼓動の時計）
+    poison:0, poisonBurst:false, poisonResolved:false, // 毒腺を取れば resolved
+    chilled:false,           // 冷やす効果：次の膨張を止める
+    observed:false,          // 観察済み（頭の噛みつき無効）
+    torsoDrained:false,
+    route:null, routePending:false, // "big" | "small"
+    heartBeating:true,
+    deck: shuffle(deckNames.map(n => ({ name:n, injured:0, injuredAt:-1 }))),
+    hand: [], discard: [],
+    selected:"torso",
+    phase:"play",            // play | route | end
+    extraDeck: (extraDeck || []).slice(), // 夜にもらった報酬カード（リスタートで引き継ぐ）
+    rewardChoices:null, rewardPicked:null,
+    settlement:null,
+  };
+  // 初期手札5枚
+  for (let i=0;i<5;i++) drawCard(true);
+}
+function shuffle(a){
+  for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+// ---------- ログ ----------
+const logEl = document.getElementById("log");
+function log(msg, cls){
+  const d = document.createElement("div");
+  if (cls) d.className = cls;
+  d.textContent = msg;
+  logEl.appendChild(d);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+// ---------- ドロー（山札切れ→混ぜ直しで鮮度-2） ----------
+function drawCard(silent){
+  if (S.deck.length === 0){
+    if (S.discard.length === 0) return; // 山札も捨て札も無い（手札に全てある）→引けない
+    S.deck = shuffle(S.discard); S.discard = [];
+    S.freshness -= 2;
+    if (!silent) log("山札が切れた。道具探しで時間が経ち、鮮度-2", "bad");
+  }
+  S.hand.push(S.deck.pop());
+}
+
+// ---------- ブロック完了時の素材確定 ----------
+// 品質はブロックの qScore を基本に、素材ごとの補正を足す
+function completeBlock(key){
+  const b = S.blocks[key];
+  b.done = true;
+  // 鮮度残り3以下で取ると腐りかけ -1
+  const rotPenalty = (S.freshness <= 3) ? -1 : 0;
+  let base = b.qScore + rotPenalty;
+  if (b.substituteUsed) base = Math.min(base, 0); // 代用手技は品質上限B
+  const torsoContaminated = (key === "torso" && S.poisonBurst);
+  for (const mat of b.contents){
+    // 排他ルートで取れない素材
+    if (key === "torso" && S.route === "big" && (mat === "胴の肉" || mat === "肋")){
+      b.lost[mat] = "大きく開いて破損"; continue;
+    }
+    if (key === "torso" && S.route === "small" && mat === "胃"){
+      b.lost[mat] = "小さく開いたので届かない"; continue;
+    }
+    // 毒袋破裂で汚染する胴の中身（毒腺そのものは破裂で失われる）
+    if (torsoContaminated){
+      if (mat === "毒腺"){ b.lost[mat] = "毒袋破裂で喪失"; continue; }
+      if (mat === "心臓" || mat === "胃" || mat === "胴の肉" || mat === "肋"){
+        b.obtained[mat] = { q: qualityName(base), cont:true, price:0 }; continue;
+      }
+    }
+    let score = base;
+    // 心臓：鼓動中に取ると +1（大きく開いた場合のみ）。小さく開くと上限A
+    if (mat === "心臓"){
+      if (S.route === "big" && S.actions <= 5) score += 1;
+      let q = qualityName(score);
+      if (S.route === "small" && QRANK[q] > QRANK["A"]) q = "A";
+      b.obtained[mat] = { q, cont:false, price:0 }; continue;
+    }
+    // 爪：前脚の最初が力任せだと折れてC固定
+    if (mat === "爪" && b.clawBroken){
+      b.obtained[mat] = { q:"C", cont:false, price:0 }; continue;
+    }
+    b.obtained[mat] = { q: qualityName(score), cont:false, price:0 };
+  }
+  if (key === "torso"){
+    // 毒腺が取れたら毒袋の膨張は止まる
+    if (b.obtained["毒腺"]) { S.poisonResolved = true; }
+    if (S.poisonBurst && b.lost["毒腺"]) { /* 注文Aは失敗確定 */ }
+  }
+  const got = Object.keys(b.obtained);
+  log(`■ ${b.name}の解剖完了：${got.length ? got.map(m=>`${m}(${b.obtained[m].q}${b.obtained[m].cont?"・汚染":""})`).join("、") : "取れる素材なし"}`,
+      got.length ? "good" : "sys");
+  if (Object.keys(b.lost).length)
+    log(`　取れなかった：${Object.entries(b.lost).map(([m,r])=>`${m}（${r}）`).join("、")}`, "sys");
+}
+
+// ---------- カード使用 ----------
+function playCard(handIdx){
+  if (S.phase !== "play") return;
+  const card = S.hand[handIdx];
+  if (!card || card.injured > 0) return;
+  const def = CARDS[card.name];
+  const key = S.selected;
+  const b = S.blocks[key];
+  if (b.done && def.proc > 0) { log("そのブロックは解剖済み。別のブロックを選んで。", "sys"); return; }
+  if (b.done && def.proc === 0 && card.name !== "冷やす") { /* 観察などは済みブロックでも可 */ }
+
+  // 手札から抜いて捨て札へ
+  S.hand.splice(handIdx, 1);
+  S.discard.push(card);
+
+  const isAction = def.freshCost > 0; // 鮮度を消費する行動か
+  if (isAction){ S.freshness -= def.freshCost; S.actions += 1; }
+
+  // --- 冷やす：鮮度消費なし・行動数も進めない。膨張ストップ＋尻尾鎮静 ---
+  if (card.name === "冷やす"){
+    S.chilled = true;
+    if (key === "tail" && !b.firstTouched){ b.firstTouched = true; b.calmed = true; log("尻尾を冷やして鎮めた。もう暴れない。", "good"); }
+    else log("冷やした。次の毒袋の膨張を止める。", "sys");
+    drawCard();
+    afterPlay();
+    return;
+  }
+  // --- 観察／解剖図の写し：頭の噛みつきを無効化 ---
+  if (card.name === "観察" || card.name === "解剖図の写し"){
+    if (!S.observed){ S.observed = true; log("観察した。頭の反射（噛みつき）を見切った。", "good"); }
+    else log("観察した。目立った変化はない。", "sys");
+    endAction();
+    drawCard();
+    afterPlay();
+    return;
+  }
+  // --- 手際（報酬カード）：鮮度消費なしで1枚引く。行動数も進めない ---
+  if (card.name === "手際"){
+    log("手際よく捌いた（1枚引く）。", "sys");
+    drawCard(); // 効果のドロー。通常の補充は行わず手札枚数を維持する
+    afterPlay();
+    return;
+  }
+
+  // --- ゲージを進める手技 ---
+  let proc = def.proc;
+  if (key === "torso" && S.route === "big") proc += 1; // 大きく開くと残りが速い
+
+  // 最初の接触ギミック（丁寧に切るは事故無効）
+  const careful = (card.name === "丁寧に切る");
+  if (!b.firstTouched){
+    b.firstTouched = true;
+    if (key === "head" && def.cut && !careful && !S.observed){
+      // 反射で噛む：手札のランダム1枚が2アクション負傷
+      const targets = S.hand.filter(c => c.injured === 0);
+      if (targets.length){
+        const t = targets[Math.floor(Math.random()*targets.length)];
+        t.injured = 2; t.injuredAt = S.actions;
+        log(`頭が反射で噛みついた！ 手札の「${t.name}」が負傷（2アクション使用不可）`, "bad");
+      } else log("頭が反射で噛んできたが、負傷する手札はなかった。", "bad");
+    }
+    if (key === "front"){
+      if (careful){ log("前脚の爪を丁寧に外した。爪は無傷。", "good"); }
+      else if (def.bold){ b.clawBroken = true; log("前脚の爪が力任せで折れた（爪は品質C固定）。", "bad"); }
+    }
+    if (key === "tail"){
+      if (careful || b.calmed){ log("尻尾は大人しくしている。", "sys"); }
+      else if (def.bold){
+        const rear = S.blocks.rear;
+        if (!rear.done){ rear.qScore -= 1; log("尻尾が暴れた！ 後脚にダメージ（後脚の品質-1）", "bad"); }
+        else log("尻尾が暴れたが、後脚は解剖済みで無事だった。", "sys");
+      }
+    }
+    if (key === "rear" && !S.torsoDrained && !careful && card.name !== "血抜き"){
+      // 胴の血抜き前に後脚を切ると血まみれ
+      b.bloodied = true; b.qScore -= 1;
+      log("後脚の血が噴いた（血まみれ：後脚の品質-1）", "bad");
+    }
+  }
+
+  // 血抜き：そのブロック（胴なら全体）の血抜き済みフラグ
+  if (card.name === "血抜き"){
+    b.drained = true;
+    if (key === "torso") S.torsoDrained = true;
+    log(`${b.name}の血抜きをした。`);
+  }
+  // 骨切り：血抜き済みなら品質+1、胴・後脚で血抜き前なら噴出事故
+  if (card.name === "骨切り"){
+    const drainedHere = b.drained || (key === "rear" && S.torsoDrained);
+    if (drainedHere){
+      if (!b.boneBonusUsed){ b.boneBonusUsed = true; b.qScore += 1; log("血抜き済みで骨切りが綺麗に入った（品質+1）", "good"); }
+    } else if (key === "torso" || key === "rear"){
+      if (!b.bloodied){ b.bloodied = true; b.qScore -= 1; }
+      S.freshness -= 1;
+      log("血抜き前に骨を切って血が噴いた（品質-1、鮮度追加-1）", "bad");
+    } else {
+      b.qScore -= 1; log("骨切りは乱暴に進んだ（品質-1）", "sys");
+    }
+  }
+  // 丁寧に切る：品質+1
+  if (careful){ b.qScore += 1; log("丁寧に切った（品質+1）"); }
+  // 代用手技：品質-1（押さえて切るは上限Bも付く）
+  if (card.name === "押さえて切る"){ b.qScore -= 1; b.substituteUsed = true; log("押さえて切った（品質-1、上限B）", "sys"); }
+  if (card.name === "焼き切る"){ b.qScore -= 1; log("焼き切った（焦げ：品質-1）", "sys"); }
+
+  // ゲージ進行と完了
+  b.gauge = Math.min(b.max, b.gauge + proc);
+  // 二度切り（報酬カード）：胴以外の未完了ブロックも1つ進める（品質-1）
+  if (card.name === "二度切り"){
+    const otherKey = BLOCK_ORDER.find(k => k !== key && k !== "torso" && !S.blocks[k].done);
+    if (otherKey){
+      const ob = S.blocks[otherKey];
+      ob.firstTouched = true; ob.qScore -= 1;
+      ob.gauge = Math.min(ob.max, ob.gauge + 2);
+      log(`二度切りで${ob.name}も進めた（品質-1）`, "sys");
+      if (ob.gauge >= ob.max) completeBlock(otherKey);
+    }
+  }
+  if (key === "torso" && !b.done && S.route === null && b.gauge >= 5 && b.gauge < b.max){
+    // 排他ルート分岐（完了前に必ず通る：最大処理値でも4→7止まり）
+    S.routePending = true; S.phase = "route";
+    document.getElementById("routeModal").classList.add("show");
+    log("胴が半分開いた。開き方を選ばないと進めない。", "sys");
+  }
+  if (!b.done && b.gauge >= b.max) completeBlock(key);
+
+  if (isAction) endAction(); // 鮮度を消費した行動だけ時計（毒袋・負傷）を進める
+  drawCard();
+  afterPlay();
+}
+
+// 行動終了時：毒袋の膨張・負傷タイマーの経過
+function endAction(){
+  // 毒袋：3アクションごとに膨張+1、3で破裂。毒腺取得済み・破裂済みなら止まる
+  if (!S.poisonResolved && !S.poisonBurst && S.actions % 3 === 0 && S.actions > 0){
+    if (S.chilled){ S.chilled = false; log("冷やしていたので毒袋は膨らまなかった。", "sys"); }
+    else {
+      S.poison += 1;
+      if (S.poison >= 3){
+        S.poisonBurst = true; S.rep -= 1;
+        log("毒袋が破裂した！ 胴の中身が汚染し、毒腺は失われた（評判-1）", "bad");
+        if (!S.blocks.torso.done){
+          // まだ取っていない胴の中身は、完了時に汚染として確定する
+        }
+      } else log(`毒袋が膨らんだ（${S.poison}/3）`, "bad");
+    }
+  } else if (S.chilled && S.actions % 3 !== 0){
+    // 膨張タイミング以外で冷やしが残っている場合は次回に持ち越す（仕様：次の膨張を止める）
+  }
+  // 心臓の鼓動：開始5アクションまで
+  S.heartBeating = S.actions < 5;
+  // 負傷タイマー：負傷した行動では減らさない（実質2アクション使えない）
+  for (const c of S.hand){
+    if (c.injured > 0 && c.injuredAt < S.actions){ c.injured -= 1; }
+  }
+}
+
+function afterPlay(){
+  render();
+  // 終了判定：鮮度0 or 全ブロック完了
+  const allDone = Object.values(S.blocks).every(b => b.done);
+  if (S.phase === "play" && (S.freshness <= 0 || allDone)){
+    if (allDone) log("全ブロック解剖完了。鮮度を残して切り上げる。", "good");
+    finishDay();
+  }
+}
+
+// 様子見（手詰まり回避：鮮度-1・1アクション消費、ドローなし）
+document.getElementById("passBtn").addEventListener("click", () => {
+  if (S.phase !== "play") return;
+  S.freshness -= 1; S.actions += 1;
+  log("様子を見た（鮮度-1）", "sys");
+  endAction();
+  afterPlay();
+});
+
+// ルート選択
+document.getElementById("routeBig").addEventListener("click", () => chooseRoute("big"));
+document.getElementById("routeSmall").addEventListener("click", () => chooseRoute("small"));
+function chooseRoute(r){
+  S.route = r; S.routePending = false; S.phase = "play";
+  document.getElementById("routeModal").classList.remove("show");
+  log(r === "big" ? "胴を大きく開いた。心臓・毒腺・胃に届くが、肉と肋は諦める。"
+                  : "胴を小さく開いた。肉と肋を残す。心臓は上限A、胃は届かない。", "sys");
+  render();
+  // 分岐に到達した行動で鮮度が尽きていた場合は、ここで終了判定を行う
+  const allDone = Object.values(S.blocks).every(b => b.done);
+  if (S.freshness <= 0 || allDone) finishDay();
+}
+
+// ---------- 精算 ----------
+function finishDay(){
+  S.phase = "end";
+  // まず注文の成否を確定させる（注文価格は注文が成立した素材にだけ付く）
+  const oPoison = S.blocks.torso.obtained["毒腺"];
+  const oFang = S.blocks.head.obtained["牙"];
+  const oScale = S.blocks.tail.obtained["鱗"];
+  const orderA = !!(oPoison && !oPoison.cont && QRANK[oPoison.q] >= QRANK["B"]);
+  const orderB = !!(oFang && !oFang.cont && oScale && !oScale.cont);
+  let total = 0;
+  const rows = [];
+  const notGot = [];
+  for (const key in S.blocks){
+    const b = S.blocks[key];
+    for (const mat of b.contents){
+      const o = b.obtained[mat];
+      if (!o){ notGot.push(`${mat}（${b.lost[mat] || "未解剖"}）`); continue; }
+      if (o.cont){ notGot.push(`${mat}（汚染・売れない）`); continue; }
+      const atOrderPrice = (mat === "毒腺" && orderA) || ((mat === "牙" || mat === "鱗") && orderB);
+      const price = Math.round(PRICE[mat] * QMULT[o.q] * (atOrderPrice ? 1.8 : 1.0));
+      o.price = price; total += price;
+      rows.push({ mat, q:o.q, price, order:atOrderPrice });
+    }
+  }
+  // 評判：A達成+1 / 両方未達-1（破裂の-1は endAction で適用済み。表示用に合算）
+  const burstDelta = S.poisonBurst ? -1 : 0;
+  S.rep += (orderA ? 1 : 0) + ((!orderA && !orderB) ? -1 : 0);
+  const shownDelta = (orderA ? 1 : 0) + ((!orderA && !orderB) ? -1 : 0) + burstDelta;
+
+  // 夜：報酬カード3択
+  const pool = shuffle(REWARD_POOL.slice());
+  S.rewardChoices = pool.slice(0, 3);
+  S.settlement = { total, rows, notGot, orderA, orderB, shownDelta };
+  renderEnd();
+}
+
+function renderEnd(){
+  const st = S.settlement;
+  const sheet = document.getElementById("endSheet");
+  const rowsHtml = st.rows.length
+    ? st.rows.map(r => `<tr><td>${r.mat}${r.order ? "（注文）" : ""}</td><td>${r.q}</td><td class="r">${r.price}G</td></tr>`).join("")
+    : `<tr><td colspan="3">売れた素材なし</td></tr>`;
+  const rewardHtml = S.rewardPicked
+    ? `<p class="sumline">報酬カード：<b>${S.rewardPicked}</b> をデッキに加えた</p>`
+    : `<h2>夜：報酬カードを1枚選ぶ</h2>` + S.rewardChoices.map(n =>
+        `<button class="choice" data-reward="${n}"><b>${n}</b> — ${CARDS[n].desc}</button>`).join("");
+  sheet.innerHTML = `
+    <h2>精算 — 1日目終了</h2>
+    <table class="settle">${rowsHtml}</table>
+    <p class="sumline">総売上 <b>${st.total}G</b></p>
+    <p>注文A（毒腺B以上）：${st.orderA ? "✅達成（評判+1）" : "❌未達"}<br>
+       注文B（牙＋鱗）：${st.orderB ? "✅達成" : "❌未達"}${(!st.orderA && !st.orderB) ? "（両方未達：評判-1）" : ""}<br>
+       評判 ${S.repStart} → <b>${S.rep}</b>（この日の増減 ${st.shownDelta >= 0 ? "+" : ""}${st.shownDelta}）</p>
+    <p class="notgot">取れなかった素材：${st.notGot.length ? st.notGot.join("、") : "なし（全部取れた）"}</p>
+    ${rewardHtml}
+    <button class="bigbtn" id="againBtn">このデッキでもう1日（Day1再挑戦）</button>
+    <button class="subbtn" id="resetBtn">デッキを初期に戻して最初から</button>`;
+  document.getElementById("endModal").classList.add("show");
+  sheet.querySelectorAll("[data-reward]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      S.rewardPicked = btn.dataset.reward;
+      S.extraDeck.push(S.rewardPicked);
+      log(`報酬カード「${S.rewardPicked}」をデッキに加えた。`, "good");
+      renderEnd();
+    });
+  });
+  document.getElementById("againBtn").addEventListener("click", () => startRun(S.extraDeck));
+  document.getElementById("resetBtn").addEventListener("click", () => startRun([]));
+}
+
+// ---------- 描画 ----------
+const boardEl = document.getElementById("board");
+const handEl = document.getElementById("hand");
+const BLOCK_ORDER = ["head","torso","front","rear","tail"];
+const BLOCK_EL = { head:"b-head", torso:"b-torso", front:"b-front", rear:"b-rear", tail:"b-tail" };
+
+function render(){
+  // ステータス
+  document.querySelector("#st-fresh b").textContent = Math.max(0, S.freshness);
+  document.getElementById("st-fresh").className = "stat" + (S.freshness <= 3 ? " danger" : "");
+  const poisonTxt = S.poisonResolved ? "毒腺取得済" : S.poisonBurst ? "破裂！" : "●".repeat(S.poison) + "○".repeat(3 - S.poison);
+  document.querySelector("#st-poison b").textContent = poisonTxt;
+  document.getElementById("st-poison").className = "stat" + (S.poison >= 2 && !S.poisonResolved && !S.poisonBurst ? " danger" : "");
+  document.querySelector("#st-heart b").textContent = S.heartBeating ? `残${5 - S.actions}` : "停止";
+  document.querySelector("#st-rep b").textContent = S.rep;
+  document.querySelector("#st-deck b").textContent = S.deck.length;
+  document.querySelectorAll("#st-deck b")[1].textContent = S.discard.length;
+  document.querySelector("#st-sel b").textContent = S.blocks[S.selected].name;
+
+  // 注文ステータス
+  const t = S.blocks.torso.obtained["毒腺"];
+  const fang = S.blocks.head.obtained["牙"], scale = S.blocks.tail.obtained["鱗"];
+  const ordA = document.getElementById("ord-a"), ordB = document.getElementById("ord-b");
+  ordA.className = "order" + (t && !t.cont && QRANK[t.q] >= QRANK["B"] ? " ok" : (S.poisonBurst ? " ng" : ""));
+  ordB.className = "order" + ((fang && scale) ? " ok" : "");
+
+  // ボード
+  boardEl.innerHTML = "";
+  for (const key of BLOCK_ORDER){
+    const b = S.blocks[key];
+    const div = document.createElement("div");
+    div.className = "block" + (S.selected === key ? " sel" : "") + (b.done ? " done" : "");
+    div.id = BLOCK_EL[key];
+    const mats = b.contents.map(m => {
+      if (b.obtained[m]) return `<span class="mat ${b.obtained[m].cont ? "cont" : "got"}">${m}${b.obtained[m].cont ? "・汚染" : "(" + b.obtained[m].q + ")"}</span>`;
+      if (b.lost[m]) return `<span class="mat lost">${m}</span>`;
+      return `<span class="mat">${m}</span>`;
+    }).join("");
+    const badges = [];
+    if (b.drained || (key === "rear" && S.torsoDrained)) badges.push(`<span class="badge good">血抜き済</span>`);
+    if (b.bloodied) badges.push(`<span class="badge bad">血まみれ</span>`);
+    if (b.qScore > 0) badges.push(`<span class="badge good">品質+${b.qScore}</span>`);
+    if (b.qScore < 0) badges.push(`<span class="badge bad">品質${b.qScore}</span>`);
+    if (key === "torso" && S.route) badges.push(`<span class="badge">${S.route === "big" ? "大きく開いた" : "小さく開いた"}</span>`);
+    if (b.done) badges.push(`<span class="badge good">解剖済</span>`);
+    div.innerHTML = `<span class="bname">${b.name}</span> <span class="gnum">${b.gauge}/${b.max}</span>
+      <div class="gauge"><i style="width:${Math.round(b.gauge / b.max * 100)}%"></i></div>
+      <div class="mats">${mats}</div>
+      <div class="gim">${b.done ? "" : b.gim}</div>
+      <div class="badges">${badges.join("")}</div>`;
+    div.addEventListener("click", () => { S.selected = key; render(); });
+    boardEl.appendChild(div);
+  }
+
+  // 手札
+  handEl.innerHTML = "";
+  S.hand.forEach((c, i) => {
+    const def = CARDS[c.name];
+    const btn = document.createElement("button");
+    btn.className = "card" + (c.injured > 0 ? " injured" : "");
+    btn.disabled = (c.injured > 0 || S.phase !== "play");
+    btn.innerHTML = `<div class="cname">${c.name}</div>
+      <div class="cproc">${def.proc > 0 ? "処理" + def.proc : "—"}${def.freshCost === 0 ? " / 鮮度0" : ""}</div>
+      <div class="cdesc">${def.desc}</div>
+      ${c.injured > 0 ? `<div class="inj">負傷 あと${c.injured}</div>` : ""}`;
+    btn.addEventListener("click", () => playCard(i));
+    handEl.appendChild(btn);
+  });
+  document.getElementById("passBtn").disabled = (S.phase !== "play");
+}
+
+// ---------- 開始 ----------
+function startRun(extraDeck){
+  document.getElementById("endModal").classList.remove("show");
+  document.getElementById("routeModal").classList.remove("show");
+  logEl.innerHTML = "";
+  newState(extraDeck);
+  log("沼棲みの大トカゲが運び込まれた。鮮度12。毒袋と心臓の鼓動に注意。", "sys");
+  log("注文A：毒腺B以上／注文B：牙と鱗。全部は取れない作りになっている。", "sys");
+  render();
+}
+startRun([]);
+</script>
+</body>
+</html>
