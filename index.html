@@ -3545,6 +3545,14 @@ const BGM_BOSS_COUNT = 3; // ボス曲の数（bgm-boss1.js〜。ボス戦のた
 let bgmAudio = null, bgmScene = null;
 let bgmMuted = false;
 try { bgmMuted = localStorage.getItem("kaibou-bgm-muted") === "1"; } catch(e){}
+// 音量設定（0〜1、タイトルのスライダーで調整・保存される）
+let bgmVol = 1, seVol = 1;
+try {
+  const v = JSON.parse(localStorage.getItem("kaibou-vol") || "null");
+  if (v){ bgmVol = Math.min(1, Math.max(0, v.bgm)); seVol = Math.min(1, Math.max(0, v.se)); }
+} catch(e){}
+function saveVol(){ try { localStorage.setItem("kaibou-vol", JSON.stringify({ bgm: bgmVol, se: seVol })); } catch(e){} }
+function applyBgmVol(){ if (bgmAudio) bgmAudio.volume = (bgmScene === "title" ? 0.07 : 0.16) * bgmVol; }
 function playBgm(scene){
   if (bgmScene === scene) return;
   bgmScene = scene;
@@ -3560,7 +3568,7 @@ function playBgm(scene){
     const src = (window.BGM_DATA || {})[key];
     if (!src) return;
     if (!bgmAudio) bgmAudio = new Audio();
-    bgmAudio.volume = scene === "title" ? 0.07 : 0.16;
+    bgmAudio.volume = (scene === "title" ? 0.07 : 0.16) * bgmVol;
     bgmAudio.loop = !(scene === "clear" || scene === "gameover"); // ジングルは1回だけ
     if (bgmAudio.src !== src) bgmAudio.src = src;
     if (!bgmMuted) bgmAudio.play().catch(() => {});
@@ -3608,7 +3616,7 @@ function se(name){
       o.type = type || "sine";
       o.frequency.setValueAtTime(freq, t + (delay || 0));
       if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + (delay || 0) + dur);
-      g.gain.setValueAtTime(vol || 0.12, t + (delay || 0));
+      g.gain.setValueAtTime((vol || 0.12) * seVol, t + (delay || 0));
       g.gain.exponentialRampToValueAtTime(0.001, t + (delay || 0) + dur);
       o.connect(g).connect(seCtx.destination);
       o.start(t + (delay || 0)); o.stop(t + (delay || 0) + dur + 0.02);
@@ -3620,11 +3628,11 @@ function se(name){
       for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
       const src = seCtx.createBufferSource(); src.buffer = buf;
       const f = seCtx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq || 1800;
-      const g = seCtx.createGain(); g.gain.value = vol || 0.15;
+      const g = seCtx.createGain(); g.gain.value = (vol || 0.15) * seVol;
       src.connect(f).connect(g).connect(seCtx.destination);
       src.start(t);
     };
-    if (name === "tap") tone(880, 0.06, "triangle", 0.06);
+    if (name === "tap") tone(880, 0.07, "triangle", 0.14);
     else if (name === "cut"){ noise(0.12, 0.18, 2400); tone(300, 0.08, "sawtooth", 0.04, 0, 120); }
     else if (name === "get"){ tone(660, 0.09, "triangle", 0.1); tone(990, 0.14, "triangle", 0.1, 0.07); }
     else if (name === "coin"){ tone(1320, 0.07, "square", 0.05); tone(1760, 0.16, "square", 0.05, 0.06); }
@@ -3704,6 +3712,7 @@ function renderTitle(){
       <button id="tabAch">実績・店の格</button>
     </div>
     <div id="paneShop">
+      <p class="notgot">🔊 音量　BGM <input type="range" id="bgmVol" min="0" max="100" value="${Math.round(bgmVol * 100)}" style="vertical-align:middle; width:110px;">　SE <input type="range" id="seVol" min="0" max="100" value="${Math.round(seVol * 100)}" style="vertical-align:middle; width:110px;"></p>
       ${deckHtml}
       ${expertHtml}
       ${sv ? `<button class="bigbtn" id="contBtn">つづきから（${sv.R.day+1}日目／評判${sv.R.rep}／${sv.R.money}G${sv.R.expert ? "／熟練ラン" : ""}）</button>` : ""}
@@ -3739,6 +3748,10 @@ function renderTitle(){
       配布元：創作堂さくら紅葉（https://yukizakura.net/）</span></p>
     </div>`;
   document.getElementById("titleModal").classList.add("show");
+  const bv = document.getElementById("bgmVol"), sv2 = document.getElementById("seVol");
+  if (bv) bv.addEventListener("input", () => { bgmVol = bv.value / 100; applyBgmVol(); saveVol(); });
+  if (sv2) sv2.addEventListener("input", () => { seVol = sv2.value / 100; saveVol(); });
+  if (sv2) sv2.addEventListener("change", () => se("tap"));
   document.getElementById("startBtn").addEventListener("click", startRun);
   const cb = document.getElementById("contBtn"); if (cb) cb.addEventListener("click", continueRun);
   document.querySelectorAll("#titleSheet [data-deck]").forEach(b =>
