@@ -3537,7 +3537,7 @@ function backToTitle(){
 // ---------- 描画：タイトル／図鑑 ----------
 // ---------- BGM（場面ごと。ブラウザの制限で最初のタップから再生） ----------
 // 音源は bgm-<場面>.js に base64 で埋め込み（GitHubへバイナリを直接置けないため）
-const BGM_SCENES = { title: true }; // play / boss / shop / clear / gameover は素材が来たら追加
+const BGM_SCENES = { title: true, play: true }; // boss / shop / clear / gameover は素材が来たら追加
 let bgmAudio = null, bgmScene = null;
 let bgmMuted = false;
 try { bgmMuted = localStorage.getItem("kaibou-bgm-muted") === "1"; } catch(e){}
