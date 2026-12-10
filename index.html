@@ -875,7 +875,10 @@ function rollLineup(expert){
   for (let i = 0; i < mid.length; i++){
     if (!goldUsed && Math.random() < 0.05){ mid[i] = "goldslime"; goldUsed = true; }
   }
-  const boss = expert ? "reddragon" : BOSS_POOL_NORMAL[Math.floor(Math.random() * BOSS_POOL_NORMAL.length)];
+  // 名店以上では通常ランにも赤龍が来る（熟練ランは従来通り赤龍固定）
+  const bossPool = (!expert && rankOf(loadMeta().totalScore || 0) >= 3)
+    ? BOSS_POOL_NORMAL.concat(["reddragon"]) : BOSS_POOL_NORMAL;
+  const boss = expert ? "reddragon" : bossPool[Math.floor(Math.random() * bossPool.length)];
   return ["lizard"].concat(mid, [boss]);
 }
 function lineupMonster(day){
