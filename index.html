@@ -133,6 +133,12 @@
     <button id="dbgEvBtn">イベント変更</button>
     <select id="dbgCardSel"></select>
     <button id="dbgCardBtn">カードを手札に加える</button>
+    <button id="dbgChartBtn">解剖図：あり</button>
+    <select id="dbgDaySel"></select>
+    <button id="dbgDayBtn">日付移動</button>
+    <button id="dbgShopBtn">精算・夜ショップへ</button>
+    <select id="dbgRankSel"></select>
+    <button id="dbgRankBtn">格変更</button>
   </div>
   <div id="stats"></div>
   <div id="orders"></div>
@@ -1729,7 +1735,7 @@ function startDay(){
     blocks[vampBlock].extraMats = [{ name: mon.vampire.heartName, price: mon.vampire.heartPrice, heart:{}, vampHeart:true }];
   }
   // 解剖図（永久所持）：その種は全ブロック最初から観察済み（墨袋の情報隠しも解ける）
-  const hasChart = (loadMeta().charts || []).includes(mon.name);
+  const hasChart = !dbgNoChart && (loadMeta().charts || []).includes(mon.name);
   if (hasChart) for (const id in blocks){ blocks[id].observed = true; blocks[id].inkSeen = true; }
   // 日替わりイベント（2日目以降、60%で発生。カード系はデッキ構築前に適用する）
   let dayEvent = null;
@@ -3320,6 +3326,7 @@ document.getElementById("dbgRep").addEventListener("click", () => { if (R){ R.re
 // デバッグ：今日のモンスターを変更して日をやり直す（出来事は引き継ぐ。使った持ち込みは戻らない）
 let dbgPreservedEvent = null;
 let dbgForcedVariant = undefined;
+let dbgNoChart = false;
 document.getElementById("dbgMonSel").innerHTML = MONSTERS.map(m => `<option value="${m.key}">${m.name}</option>`).join("");
 document.getElementById("dbgMonBtn").addEventListener("click", () => {
   if (!DEBUG || !S || S.phase !== "play") return;
@@ -3389,6 +3396,42 @@ document.getElementById("dbgCardBtn").addEventListener("click", () => {
   S.hand.push({ name, injured:0 });
   log(`【DEBUG】「${name}」を手札に加えた`, "sys");
   render();
+});
+// デバッグ：解剖図の有無切り替え（日をやり直す。出来事・個体差は引き継ぐ）
+document.getElementById("dbgChartBtn").addEventListener("click", () => {
+  if (!DEBUG || !S || S.phase !== "play") return;
+  dbgNoChart = !dbgNoChart;
+  document.getElementById("dbgChartBtn").textContent = dbgNoChart ? "解剖図：なし" : "解剖図：あり";
+  dbgForcedVariant = S.variant || null;
+  dbgPreservedEvent = { event: S.event || null };
+  startDay();
+  log(`【DEBUG】解剖図を${dbgNoChart ? "なし" : "あり"}にした`, "sys");
+});
+// デバッグ：日付移動／精算・夜ショップへ直行
+document.getElementById("dbgDaySel").innerHTML =
+  [1,2,3,4,5,6,7].map(d => `<option value="${d-1}">${d}日目</option>`).join("");
+document.getElementById("dbgDayBtn").addEventListener("click", () => {
+  if (!DEBUG || !S || S.phase !== "play") return;
+  if (R.testMode){ log("【DEBUG】単体テスト中は日付移動できない", "sys"); return; }
+  R.day = Number(document.getElementById("dbgDaySel").value);
+  startDay();
+  log(`【DEBUG】${R.day+1}日目へ移動した`, "sys");
+});
+document.getElementById("dbgShopBtn").addEventListener("click", () => {
+  if (!DEBUG || !S || S.phase !== "play") return;
+  finishDay();
+});
+// デバッグ：店の格を変更（累計スコアをその格の閾値に。抽選は次のランから反映）
+document.getElementById("dbgRankSel").innerHTML =
+  RANKS.map((r, i) => `<option value="${i}">${r.name}</option>`).join("");
+document.getElementById("dbgRankBtn").addEventListener("click", () => {
+  if (!DEBUG) return;
+  const i = Number(document.getElementById("dbgRankSel").value);
+  const meta = loadMeta();
+  meta.totalScore = RANKS[i].at;
+  saveMeta(meta);
+  log(`【DEBUG】店の格を「${RANKS[i].name}」にした（抽選は次のランから）`, "sys");
+  if (document.getElementById("titleModal").classList.contains("show")) renderTitle();
 });
 renderTitle();
 </script>
