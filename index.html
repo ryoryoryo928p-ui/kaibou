@@ -467,6 +467,32 @@ const MONSTERS = [
     { id:"B", client:"毛皮屋", text:"金剛毛皮と鼠肉", mats:["金剛毛皮","鼠肉"], minQ:null, rep:0, bonus:600 },
   ],
 },
+{ // ゴルゴーン（通常プール・まろ発案＋調整）：半人半蛇。目は数手周期で開閉し、開いている時に頭へ行動すると石化（3手ロック、タイマーは進まない）
+  key:"gorgon", name:"ゴルゴーン", fresh:14, gaze:{ block:"head", hairBlock:"hair", eyeMat:"ゴルゴーンの目" },
+  hint:"半人半蛇。頭の目は3〜5手の周期で開閉する（状態は盤面に出ない）。開いている時に頭へ行動（観察も含む）すると石にされ、3手は様子見しかできない。ただし石化中は毒・鼓動などのタイマーも進まない。他の部位を観察すると「視線を感じる／感じない」で今の目の状態が分かる。冷やす／氷結を頭に使うとまぶたが凍り、次の頭への行動1回は安全。頭を半分まで進めると目だけ先に摘出でき、以後は安全（髪の蛇も大人しくなる）。目が開いている間に髪を切ると、髪の蛇が噛みつく",
+  route:{ block:"torso", at:5, options:[
+    { id:"big",   label:"大きく開く", desc:"処理値+1。心臓・石化の血が取れる。胴の肉は傷んで取れない。", procBonus:1, lost:["胴の肉"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"進みは通常。胴の肉が取れる。心臓は品質上限B、石化の血は取れない。", procBonus:0, lost:["石化の血"], caps:{ "心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"hair", label:"髪の毛", gauge:6, pos:[2,1], adj:["head"], tags:{}, gim:"無数の蛇が髪になっている／目が開いている時に切ると噛みつく", counter:"目が閉じている時に切るか、目を摘出してから切ると大人しい。丁寧に切るなら噛まれない",
+      mats:[{name:"蛇髪",price:1000},{name:"小蛇の抜け殻",price:300}] },
+    { id:"head", label:"頭", gauge:8, pos:[2,2], adj:["hair","torso"], tags:{}, gim:"目が開閉している（状態は見えない）／半分で目を摘出できる", counter:"他の部位の観察で「視線を感じる／感じない」を確かめてから触る。冷やす／氷結でまぶたを凍らせると次の1回は安全。頭を半分（ゲージ4）まで進めると目だけ先に摘出でき、以後は石化しない",
+      mats:[{name:"ゴルゴーンの目",price:1500,gazeEye:true},{name:"牙（ゴルゴーン）",price:500},{name:"脳（ゴルゴーン）",price:700,carefulOnly:true}] },
+    { id:"torso", label:"胴", gauge:10, pos:[2,3], adj:["head","handR","handL","tail"], tags:{splash:"self"}, gim:"心臓は8手まで鼓動／半分で開き方分岐", counter:"心臓は8手まで鼓動し、鼓動中に取ると品質+1。開き方で石化の血・心臓（大きく）か胴の肉（小さく）かが分かれる",
+      mats:[{name:"心臓",price:1000,heart:{deadline:8}},{name:"石化の血",price:900},{name:"胴の肉",price:700}] },
+    { id:"handR", label:"右手", gauge:4, pos:[3,3], adj:["torso"], tags:{grip:true}, gim:"最初が力任せだと指輪が壊れる", counter:"最初の1枚を「丁寧に切る」にすると指輪が無傷。大胆・代用で始めると壊れて品質C",
+      mats:[{name:"石化した指輪",price:600,grip:true},{name:"蛇爪",price:300}] },
+    { id:"handL", label:"左手", gauge:4, pos:[1,3], adj:["torso"], tags:{grip:true}, gim:"最初が力任せだと腕輪が壊れる", counter:"最初の1枚を「丁寧に切る」にすると腕輪が無傷。大胆・代用で始めると壊れて品質C",
+      mats:[{name:"腕輪（ゴルゴーン）",price:400,grip:true},{name:"蛇爪（左）",price:300}] },
+    { id:"tail", label:"尾の部分", gauge:7, pos:[2,4], adj:["torso"], tags:{thrash:{to:"torso"}}, gim:"最初に乱暴に切ると暴れて胴に被害", counter:"最初は丁寧に切るか、先に冷やすと暴れない。大胆で始めると暴れて胴の品質-1",
+      mats:[{name:"尾肉",price:700},{name:"蛇皮",price:800},{name:"尾鱗",price:500}] },
+  ],
+  orders:[
+    { id:"A", client:"薬屋", text:"ゴルゴーンの目と石化の血（どちらも品質B以上、血は大きく開く側）", mats:["ゴルゴーンの目","石化の血"], minQ:"B", rep:1, bonus:900 },
+    { id:"B", client:"料理屋", text:"胴の肉と尾肉（胴の肉は小さく開く側）", mats:["胴の肉","尾肉"], minQ:null, rep:0, bonus:1400 },
+  ],
+},
 { // 氷漬けの亡骸：全ブロック凍結レイヤー2。凍ったまま取ると品質-1、氷結した心臓だけ逆に+1
   key:"frozen", name:"氷漬けの亡骸", fresh:12, frozenAll:2,
   hint:"全身が凍結（2）。焼き切るで即解凍、作業するたび氷が欠け、3手ごとに自然解凍もする。凍ったまま取ると品質-1だが、氷結した心臓だけは凍ったまま取る方が品質+1",
@@ -674,7 +700,7 @@ const FRESH_BY_DAY = [12,12,13,13,14,14,18]; // 仕様の鮮度表（データ�
 // ---------- ラインアップ（ラン開始時に抽選。1日目=トカゲ固定、2〜6日目=通常プールから重複なし、7日目=ボス） ----------
 const MONSTER_BY_KEY = {};
 for (const m of MONSTERS) MONSTER_BY_KEY[m.key] = m;
-const NORMAL_POOL = ["crab","bird","catfish","tree","boar","skeleton","slime","frozen","cocoon","golem","chimera","diamondrat"];
+const NORMAL_POOL = ["crab","bird","catfish","tree","boar","skeleton","slime","frozen","cocoon","golem","chimera","diamondrat","gorgon"];
 const BOSS_POOL_NORMAL = ["dragon","octopus","powderturtle"]; // 通常ランの7日目ボス抽選（熟練ランは赤龍固定）
 const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; // 旧セーブ（固定編成時代）の互換用
 function rollLineup(expert){
@@ -840,7 +866,7 @@ function blockRt(def){
     drained:false, boneBonusUsed:false, boneSafe:false, substituteUsed:false,
     firstTouched:false, bloodied:false, clawBroken:false, calmed:false,
     boldUsed:false, carefulUsed:false, smashed:false, preserved:false,
-    stopped:false, specimen:false, fragileBroken:false,
+    stopped:false, specimen:false, fragileBroken:false, eyelidFrozen:false, lastBiteCycle:-1,
     charged: !!(def.tags && def.tags.charge), parasite:false, observed:false,
     specPoison:false, specHeart:false, scaleBonusUsed:false, scaledFirst:false,
     armor:0, frozen:0, cracks:0, chilledGate:false, inkSeen:false,
@@ -914,6 +940,8 @@ function startDay(){
     observed:hasChart, route:null, mulliganUsed:false,
     variant, hasChart, knifeActive:false,
     powderShock:0, powderExplosions:0,
+    gazeOpen: mon.gaze ? Math.random() < 0.5 : false,
+    gazeTimer: 3 + Math.floor(Math.random() * 3), gazeCycle:0, eyesExtracted:false, petrified:0,
     infoHidden: !!mon.inkHide, carefulWarned:false, furnaceExploded:false, hatched:false,
     nameTagBlock,
     poisonEvery: variant && variant.id === "poisonBig" ? 2 : (mon.poison ? mon.poison.every : 0),
@@ -975,6 +1003,7 @@ function completeBlock(key){
   const allMats = b.def.mats.concat(b.extraMats || []); // 名札など隠し素材も含む
   for (const m of allMats){
     const mat = m.name;
+    if (b.obtained[mat]) continue; // 摘出済み（ゴルゴーンの目など）はそのまま
     // 排他ルートで取れない素材
     if (mon.route && key === mon.route.block && S.route){
       const opt = mon.route.options.find(o => o.id === S.route);
@@ -1001,6 +1030,8 @@ function completeBlock(key){
     }
     // 火薬腺（火薬亀）：爆発が起きていたら失われている
     if (m.powderGland && S.powderExplosions > 0){ b.lost[mat] = "火薬爆発で喪失"; continue; }
+    // ゴルゴーンの目：頭の完了で取れた場合も、以後は石化しない
+    if (m.gazeEye) S.eyesExtracted = true;
     // ゴーレムの核：ヒビ3で割れて品質C固定
     if (m.core && b.cracks >= 3){ b.obtained[mat] = { q:"C", cont:false, price:0 }; continue; }
     // 魔蛸の墨袋：丁寧に切るを混ぜずに頭を終えると破れる
@@ -1102,6 +1133,7 @@ function observeBlock(key){
 // ---------- カード使用 ----------
 function playCard(handIdx){
   if (!S || S.phase !== "play") return;
+  if (S.petrified > 0) return; // 石化中はカードを使えない（様子見のみ）
   const card = S.hand[handIdx];
   if (!card || card.injured > 0) return;
   const def = CARDS[card.name];
@@ -1116,10 +1148,36 @@ function playCard(handIdx){
   const careful = def.cat === "careful";
   const hard = !!S.mon.hardFlesh; // 巨大魔蛸：身が硬く、大胆・代用の品質低下が起きない
 
+  // --- ゴルゴーンの視線：目が開いている時に頭へ行動すると石化する（冷やす系だけは例外で、まぶたを凍らせる） ---
+  if (S.mon.gaze && key === S.mon.gaze.block && !S.eyesExtracted && def.cat !== "cool"){
+    if (b.eyelidFrozen){
+      b.eyelidFrozen = false;
+      log("凍らせておいたまぶたが視線を防いだ。", "good");
+    } else if (S.gazeOpen){
+      S.petrified = 3;
+      log("目が合ってしまった！！ 石にされた（3手、様子見しかできない。石化中は毒・鼓動などのタイマーも進まない）", "bad");
+      if (isAction) endAction();
+      drawCard(); afterPlay(); return;
+    }
+  }
+  // --- 髪の蛇（ゴルゴーン）：目が開いている間に髪を切ると噛みつく（開閉の周期ごとに1回まで。丁寧なら噛まれない） ---
+  if (S.mon.gaze && key === S.mon.gaze.hairBlock && def.cut && !careful && !S.eyesExtracted && S.gazeOpen && b.lastBiteCycle !== S.gazeCycle){
+    b.lastBiteCycle = S.gazeCycle;
+    const targets = S.hand.filter(c => c.injured === 0);
+    if (targets.length){
+      const t = targets[Math.floor(Math.random()*targets.length)];
+      t.injured = 2; t.injuredAt = S.actions;
+      log(`髪の蛇が噛みついた！ 手札の「${t.name}」が負傷（2アクション使用不可）`, "bad");
+    } else log("髪の蛇が噛みついてきたが、負傷する手札はなかった。", "bad");
+  }
+
   // --- 鮮度を消費しない／進まない系 ---
   if (def.cat === "cool"){
     S.chilled = true; S.stasis = true;
     if (S.mon.chillGate && !b.chilledGate){ b.chilledGate = true; log(`${b.def.label}を冷やし固めた！ 刃が通るようになった。`, "good"); }
+    else if (S.mon.gaze && key === S.mon.gaze.block && !S.eyesExtracted && !b.eyelidFrozen){
+      b.eyelidFrozen = true; log("まぶたを凍らせた（次の頭への行動1回は、目が開いていても石化しない）。", "good");
+    }
     else if (S.mon.furnace && key === S.mon.furnace.block && !b.furnaceChilled){
       b.furnaceChilled = true; log("火炎炉を冷やした（冷却済み）。この状態で最初の切断を「丁寧に切る」にすれば安全。", "good");
     }
@@ -1136,6 +1194,10 @@ function playCard(handIdx){
       log(n ? "解剖図の写しで全ブロックの癖が分かった。" : "解剖図の写し：もう全部観察済みだ。", n ? "good" : "sys");
     } else if (!observeBlock(key)){
       log(`${b.def.label}は観察済みだ。`, "sys");
+    }
+    // ゴルゴーン：頭以外の観察では、今の目の状態が「視線」で分かる
+    if (S.mon.gaze && !S.eyesExtracted && key !== S.mon.gaze.block){
+      log(S.gazeOpen ? "……視線を感じる。目は開いている。" : "……今は視線を感じない。目は閉じているようだ。", S.gazeOpen ? "bad" : "good");
     }
     if (isAction) endAction();
     drawCard(); afterPlay(); return;
@@ -1347,6 +1409,15 @@ function playCard(handIdx){
     log(`鎧が刃を受けた（${b.def.label}の鎧 残${b.armor}）。`, "sys");
   }
   b.gauge = Math.min(b.maxGauge, b.gauge + proc);
+  // --- ゴルゴーンの目：頭を半分まで進めたら、目だけ先に摘出できる ---
+  if (S.mon.gaze && key === S.mon.gaze.block && !S.eyesExtracted && b.gauge >= Math.ceil(b.maxGauge / 2)){
+    S.eyesExtracted = true;
+    let sc = b.qScore + ((S.freshness <= 3 && !b.preserved && !R.tools.includes("preserve")) ? -1 : 0);
+    if (b.substituteUsed) sc = Math.min(sc, 0);
+    const q = qualityName(sc + (b.specHeart ? 1 : 0));
+    b.obtained[S.mon.gaze.eyeMat] = { q, cont:false, price:0 };
+    log(`頭を半分まで開き、目だけを先に摘出した（${S.mon.gaze.eyeMat}：品質${q}）！ もう石化しない。髪の蛇も大人しくなった。`, "good");
+  }
   if (card.name === "二度切り"){
     const otherKey = S.mon.blocks.map(d => d.id).find(k => k !== key && !S.blocks[k].done);
     if (otherKey){
@@ -1390,6 +1461,15 @@ function playCard(handIdx){
 // 行動終了時：毒袋・寄生の移動・帯電の拡散・負傷タイマー
 function endAction(){
   const mon = S.mon;
+  // ゴルゴーンの目：3〜5手の周期で開閉する（状態は盤面に出ない。他部位の観察でのみ分かる）
+  if (mon.gaze && !S.eyesExtracted){
+    S.gazeTimer -= 1;
+    if (S.gazeTimer <= 0){
+      S.gazeOpen = !S.gazeOpen;
+      S.gazeCycle += 1;
+      S.gazeTimer = 3 + Math.floor(Math.random() * 3);
+    }
+  }
   // 墨袋（巨大魔蛸）：3アクション経つと墨が晴れて情報が見える
   if (S.infoHidden && S.actions >= 3){
     S.infoHidden = false;
@@ -1465,6 +1545,18 @@ function afterPlay(){
 // 様子見（手詰まり回避：鮮度-1・1アクション消費、ドローなし）
 document.getElementById("passBtn").addEventListener("click", () => {
   if (!S || S.phase !== "play") return;
+  // 石化中：様子見しかできない。鮮度は減るが、毒・鼓動・寄生などのタイマーは進まない
+  if (S.petrified > 0){
+    S.petrified -= 1;
+    S.freshness -= 1;
+    if (S.petrified > 0) log(`石化している…（あと${S.petrified}手）`, "bad");
+    else {
+      log("石化が解けた！ 目は閉じている。今のうちに頭を進めよう。", "good");
+      if (S.mon.gaze && !S.eyesExtracted){ S.gazeOpen = false; S.gazeTimer = 4; S.gazeCycle += 1; }
+    }
+    afterPlay();
+    return;
+  }
   S.freshness -= 1; S.actions += 1;
   log("様子を見た（鮮度-1）", "sys");
   endAction();
@@ -1485,6 +1577,7 @@ document.getElementById("prepBtn").addEventListener("click", () => {
 // ---------- 持ち込みアイテム使用（鮮度消費なし・行動数にも数えない） ----------
 function useItem(id){
   if (!S || S.phase !== "play") return;
+  if (S.petrified > 0) return; // 石化中はアイテムも使えない
   if (!R.items || !(R.items[id] > 0)) return;
   const b = S.blocks[S.selected];
   if (id === "knife"){
@@ -1874,6 +1967,9 @@ function render(){
   if (hs) statsHtml += `<span class="stat warn">${hs}</span>`;
   if (mon.charge) statsHtml += `<span class="stat warn">帯電 <b>${Object.values(S.blocks).filter(b => b.charged && !b.done).length}ブロック</b></span>`;
   if (mon.powder) statsHtml += `<span class="stat ${S.powderShock >= mon.powder.threshold - 1 ? "danger" : "warn"}">火薬衝撃 <b>${S.powderShock}/${mon.powder.threshold}</b>${S.powderExplosions ? ` 爆発${S.powderExplosions}回` : ""}</span>`;
+  if (mon.gaze) statsHtml += S.petrified > 0
+    ? `<span class="stat danger">石化 <b>あと${S.petrified}手</b></span>`
+    : (S.eyesExtracted ? `<span class="stat">目 <b>摘出済み</b></span>` : `<span class="stat warn">目 <b>開閉不明</b></span>`);
   if (mon.parasites || mon.parasitesRandom) statsHtml += `<span class="stat warn">寄生 <b>${Object.values(S.blocks).filter(b => b.parasite && !b.done).length}匹</b></span>`;
   if (mon.hatch) statsHtml += S.hatched
     ? `<span class="stat danger">孵化済み</span>`
@@ -1920,6 +2016,7 @@ function render(){
       else badges.push(`<span class="badge bad">火炎炉：熱い</span>`);
     }
     if (b.fragileBroken && !b.done) badges.push(`<span class="badge bad">体が潰れた</span>`);
+    if (b.eyelidFrozen && !b.done) badges.push(`<span class="badge good">まぶた凍結（次の行動は安全）</span>`);
     if (b.drained) badges.push(`<span class="badge good">血抜き済</span>`);
     if (b.stopped && !b.drained) badges.push(`<span class="badge good">血止め済</span>`);
     if (b.specimen) badges.push(`<span class="badge good">標本+30%</span>`);
@@ -1950,7 +2047,7 @@ function render(){
     const def = CARDS[c.name];
     const btn = document.createElement("button");
     btn.className = "card" + (c.injured > 0 ? " injured" : "");
-    btn.disabled = (c.injured > 0 || S.phase !== "play");
+    btn.disabled = (c.injured > 0 || S.phase !== "play" || S.petrified > 0);
     const proc = (S.mon.hardFlesh && c.name === "丁寧に切る") ? 0 : procOf(c.name); // 硬い身には丁寧な刃が入らない
     btn.innerHTML = `<div class="cname">${c.name}</div>
       <div class="cproc">${proc > 0 ? "処理" + proc : "—"}${def.freshCost === 0 ? " / 鮮度0" : ""}</div>
@@ -1966,7 +2063,7 @@ function render(){
     itemsEl.innerHTML = `<span class="ilabel">持ち込みアイテム：なし（夜のショップで買える）</span>`;
   } else {
     itemsEl.innerHTML = `<span class="ilabel">持ち込みアイテム：</span>` + ownedIds.map(id => {
-      let dis = (S.phase !== "play");
+      let dis = (S.phase !== "play" || S.petrified > 0);
       if (id === "knife" && S.knifeActive) dis = true;
       if (id === "bandage" && !S.hand.some(c => c.injured > 0)) dis = true;
       if (id === "spray" && (S.blocks[S.selected].done || S.blocks[S.selected].preserved)) dis = true;
@@ -1976,6 +2073,7 @@ function render(){
       b.addEventListener("click", () => useItem(b.dataset.useitem)));
   }
   document.getElementById("passBtn").disabled = (S.phase !== "play");
+  document.getElementById("passBtn").textContent = S.petrified > 0 ? `石化中（あと${S.petrified}手）：様子見でやり過ごす` : "様子見（鮮度-1）";
   const pb = document.getElementById("prepBtn");
   pb.disabled = !(S.phase === "play" && S.actions === 0 && !S.mulliganUsed);
   pb.textContent = S.mulliganUsed ? "解剖準備：使用済み" : "解剖準備：手札を引き直す";
