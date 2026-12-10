@@ -1044,13 +1044,81 @@ const MONSTERS = [
     { id:"B", client:"骨董屋", text:"石の腕輪と石板", mats:["石の腕輪","石板"], minQ:null, rep:0, bonus:1100 },
   ],
 },
+{ // 一つ目巨人（ボス・格「一人前」から・まろ発案）：硬い肌で大胆が通り、体部分は大きな鼓動で震える
+  key:"cyclops", name:"一つ目巨人", fresh:23, boldBoost:true, pulseBlocks:["chest","belly","waist","back"],
+  warn:"体がとにかくでかい。鼓動が地響きのように響いている",
+  hint:"ボス。巨大な一つ目巨人。硬い肌で大胆・代用の処理+1。体部分（胸・腹・腰・背中）は大きな鼓動で全カード処理-1（丁寧に切るは通らない）。心臓は胸で8手まで鼓動。腹は半分で開き方が分かれる",
+  route:{ block:"belly", at:4, options:[
+    { id:"big",   label:"大きく開く", desc:"処理値+1。胃袋・内臓が取れる。腹肉は傷んで取れない。", procBonus:1, lost:["腹肉"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"進みは通常。腹肉が取れる。胃袋・内臓は潰れて取れない。", procBonus:0, lost:["巨人の胃袋","内臓（巨人）"], caps:{} },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:5, pos:[2,1], adj:["neck"], tags:{bite:true}, gim:"硬い肌（大胆・代用は処理+1）／観察なしで切ると噛まれる", counter:"大胆・代用が速い。噛みつきは観察してから切るか、丁寧に切るで避けられる",
+      mats:[{name:"一つ目",price:2000},{name:"巨人のツノ",price:1500}] },
+    { id:"neck", label:"首", gauge:3, pos:[2,2], adj:["head","chest","back"], tags:{}, gim:"硬い肌（大胆・代用は処理+1）", counter:"大胆・代用が速い。品質ペナルティは通常通り",
+      mats:[{name:"首肉（巨人）",price:600},{name:"頸骨（巨人）",price:500}] },
+    { id:"chest", label:"胸", gauge:9, pos:[2,3], adj:["neck","belly","armR","armL"], tags:{splash:"self"}, gim:"大きな鼓動で体が震える（全カード処理-1）／心臓は8手まで鼓動／硬い肌（大胆・代用は処理+1）", counter:"大胆・代用なら鼓動と相殺して通常通り進む。丁寧に切るは処理0で通らない（研ぎ石があれば通る）。血抜き前は血が噴く",
+      mats:[{name:"巨人の心臓",price:1800,heart:{deadline:8}},{name:"胸肉",price:900}] },
+    { id:"belly", label:"腹", gauge:8, pos:[2,4], adj:["chest","waist","armR","armL"], tags:{splash:"self"}, gim:"大きな鼓動で体が震える（全カード処理-1）／半分で開き方分岐", counter:"大胆・代用なら鼓動と相殺。開き方で胃袋・内臓（大きく）か腹肉（小さく）かが分かれる。血抜き前は血が噴く",
+      mats:[{name:"巨人の胃袋",price:1000},{name:"内臓（巨人）",price:1100},{name:"腹肉",price:1000}] },
+    { id:"waist", label:"腰", gauge:6, pos:[2,5], adj:["belly","legR","legL"], tags:{}, gim:"大きな鼓動で体が震える（全カード処理-1）", counter:"大胆・代用なら鼓動と相殺して通常通り進む",
+      mats:[{name:"腰肉",price:800},{name:"腰骨",price:500}] },
+    { id:"back", label:"背中", gauge:6, pos:[3,2], adj:["neck","chest"], tags:{}, gim:"大きな鼓動で体が震える（全カード処理-1）", counter:"大胆・代用なら鼓動と相殺して通常通り進む",
+      mats:[{name:"背中の肉",price:800},{name:"肩甲骨",price:600}] },
+    { id:"armR", label:"右腕", gauge:5, pos:[3,4], adj:["chest","belly"], tags:{grip:true}, gim:"硬い肌（大胆・代用は処理+1）／最初が力任せだと爪が折れる", counter:"最初の1枚を「丁寧に切る」にすると爪が無傷。大胆・代用で始めると速いが爪は品質C",
+      mats:[{name:"腕肉（右）",price:700},{name:"巨人の爪（右）",price:500,grip:true}] },
+    { id:"armL", label:"左腕", gauge:5, pos:[1,4], adj:["chest","belly"], tags:{grip:true}, gim:"硬い肌（大胆・代用は処理+1）／最初が力任せだと爪が折れる", counter:"最初の1枚を「丁寧に切る」にすると爪が無傷。大胆・代用で始めると速いが爪は品質C",
+      mats:[{name:"腕肉（左）",price:700},{name:"巨人の爪（左）",price:500,grip:true}] },
+    { id:"legR", label:"右足", gauge:6, pos:[3,6], adj:["waist"], tags:{}, gim:"硬い肌（大胆・代用は処理+1）", counter:"大胆・代用が速い。品質ペナルティは通常通り",
+      mats:[{name:"脚肉（右）",price:800},{name:"足の骨（右）",price:400}] },
+    { id:"legL", label:"左足", gauge:6, pos:[1,6], adj:["waist"], tags:{}, gim:"硬い肌（大胆・代用は処理+1）", counter:"大胆・代用が速い。品質ペナルティは通常通り",
+      mats:[{name:"脚肉（左）",price:800},{name:"足の骨（左）",price:400}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"一つ目（品質B以上）", mats:["一つ目"], minQ:"B", rep:1, bonus:1600 },
+    { id:"B", client:"料理屋", text:"腹肉と腰肉（腹肉は小さく開く側）", mats:["腹肉","腰肉"], minQ:null, rep:0, bonus:2000 },
+  ],
+},
+{ // サンダーバード（ボス・格「熟練」から・まろ発案）：翼の放電器官が周期的に放電する。ブロックは少ないがシビア
+  key:"thunderbird", name:"サンダーバード", fresh:15, discharge:{ wings:["wingL1","wingR1","wingL2","wingR2"] },
+  warn:"翼からバチバチと放電の気配がする",
+  hint:"ボス。巨大な雷鳥。翼の放電器官が周期的に放電し、手札1枚が負傷する（翼4枚で2手ごと、減るほど周期が伸びる。翼を冷やすとタイマーがリセットされる）。心臓は胴で7手まで鼓動。胴は半分で開き方が分かれる",
+  route:{ block:"torso", at:5, options:[
+    { id:"big",   label:"大きく開く", desc:"処理値+1。心臓・雷の核が取れる。胴肉・羽毛は傷んで取れない。", procBonus:1, lost:["胴肉（雷鳥）","雷の羽毛"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"進みは通常。胴肉・羽毛が取れる。雷の核は潰れて取れない。心臓は品質上限B。", procBonus:0, lost:["雷の核"], caps:{ "心臓（雷鳥）":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:5, pos:[2,1], adj:["torso"], tags:{bite:true}, gim:"観察なしで切ると噛まれる", counter:"観察してから切ると噛まれない。丁寧に切るでも噛みつきは起きない",
+      mats:[{name:"雷鳥の嘴",price:700},{name:"雷鳥の目",price:400}] },
+    { id:"torso", label:"胴", gauge:10, pos:[2,2], adj:["head","wingL1","wingR1","legs"], tags:{splash:"self"}, gim:"心臓は7手まで鼓動／半分で開き方分岐", counter:"心臓は7手まで鼓動し、鼓動中に取ると品質+1。開き方で雷の核（大きく）か胴肉・羽毛（小さく）かが分かれる。血抜き前は血が噴く",
+      mats:[{name:"心臓（雷鳥）",price:1500,heart:{deadline:7}},{name:"雷の核",price:1700},{name:"胴肉（雷鳥）",price:900},{name:"雷の羽毛",price:800}] },
+    { id:"wingL1", label:"左翼1", gauge:6, pos:[1,2], adj:["torso","wingL2"], tags:{}, gim:"放電器官がある。翼が残っていると周期的に放電する", counter:"翼を完了させると放電周期が伸びる（4枚で2手ごと→1枚で4手ごと）。冷やすと放電タイマーがリセットされる",
+      mats:[{name:"放電器官（左1）",price:900},{name:"翼肉（左1）",price:600}] },
+    { id:"wingR1", label:"右翼1", gauge:6, pos:[3,2], adj:["torso","wingR2"], tags:{}, gim:"放電器官がある。翼が残っていると周期的に放電する", counter:"翼を完了させると放電周期が伸びる（4枚で2手ごと→1枚で4手ごと）。冷やすと放電タイマーがリセットされる",
+      mats:[{name:"放電器官（右1）",price:900},{name:"翼肉（右1）",price:600}] },
+    { id:"wingL2", label:"左翼2", gauge:5, pos:[1,3], adj:["wingL1"], tags:{}, gim:"放電器官がある。翼が残っていると周期的に放電する", counter:"翼を完了させると放電周期が伸びる。冷やすと放電タイマーがリセットされる",
+      mats:[{name:"放電器官（左2）",price:900},{name:"雷の羽根（左）",price:500}] },
+    { id:"wingR2", label:"右翼2", gauge:5, pos:[3,3], adj:["wingR1"], tags:{}, gim:"放電器官がある。翼が残っていると周期的に放電する", counter:"翼を完了させると放電周期が伸びる。冷やすと放電タイマーがリセットされる",
+      mats:[{name:"放電器官（右2）",price:900},{name:"雷の羽根（右）",price:500}] },
+    { id:"legs", label:"両足", gauge:5, pos:[2,3], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"雷鳥の肉",price:800},{name:"雷鳥の爪",price:500}] },
+  ],
+  orders:[
+    { id:"A", client:"薬屋", text:"放電器官（左1）と放電器官（右1）", mats:["放電器官（左1）","放電器官（右1）"], minQ:null, rep:1, bonus:1400 },
+    { id:"B", client:"料理屋", text:"胴肉（雷鳥）と雷鳥の肉（胴肉は小さく開く側）", mats:["胴肉（雷鳥）","雷鳥の肉"], minQ:null, rep:0, bonus:1800 },
+  ],
+},
 ];
 const FRESH_BY_DAY = [12,12,13,13,14,14,18]; // 仕様の鮮度表（データ側 fresh と一致させる）
 
 // ---------- ラインアップ（ラン開始時に抽選。1日目=トカゲ固定、2〜6日目=通常プールから重複なし、7日目=ボス） ----------
 const MONSTER_BY_KEY = {};
 for (const m of MONSTERS) MONSTER_BY_KEY[m.key] = m;
-const BOSS_POOL_NORMAL = ["dragon","octopus","powderturtle"]; // 通常ランの7日目ボス抽選（熟練ランは赤龍固定）
+// 通常ランの7日目ボス抽選（minRank=出現する店の格。熟練ランは赤龍固定）
+const BOSS_POOL = [
+  { key:"dragon", minRank:0 }, { key:"octopus", minRank:0 }, { key:"powderturtle", minRank:0 },
+  { key:"cyclops", minRank:1 }, { key:"thunderbird", minRank:2 }, { key:"reddragon", minRank:3 },
+];
 const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; // 旧セーブ（固定編成時代）の互換用
 // 通常プールは店の格で段階的に広がる（最初から全部は出ない）
 // 通常プールは各モンスター定義の tier（店の格）から導出する。移動・追加はモンスター側の数値を変えるだけ
@@ -1071,9 +1139,9 @@ function rollLineup(expert){
   for (let i = 0; i < mid.length; i++){
     if (!goldUsed && Math.random() < 0.05){ mid[i] = "goldslime"; goldUsed = true; }
   }
-  // 名店以上では通常ランにも赤龍が来る（熟練ランは従来通り赤龍固定）
-  const bossPool = (!expert && rankOf(loadMeta().totalScore || 0) >= 3)
-    ? BOSS_POOL_NORMAL.concat(["reddragon"]) : BOSS_POOL_NORMAL;
+  // ボスも店の格で段階的に増える（一人前で一つ目巨人、熟練でサンダーバード、名店で赤龍）
+  const rank = rankOf(loadMeta().totalScore || 0);
+  const bossPool = BOSS_POOL.filter(b => rank >= b.minRank).map(b => b.key);
   const boss = expert ? "reddragon" : bossPool[Math.floor(Math.random() * bossPool.length)];
   return ["lizard"].concat(mid, [boss]);
 }
@@ -1796,6 +1864,11 @@ function playCard(handIdx){
     else if (S.mon.furnace && key === S.mon.furnace.block && !b.furnaceChilled){
       b.furnaceChilled = true; log("火炎炉を冷やした（冷却済み）。この状態で最初の切断を「丁寧に切る」にすれば安全。", "good");
     }
+    else if (S.mon.discharge && S.mon.discharge.wings.includes(key)){
+      const remain = S.mon.discharge.wings.filter(id => { const wb = S.blocks[id]; return wb && !wb.done && !wb.missing; }).length;
+      S.dischargeTimer = dischargePeriod(Math.max(1, remain));
+      log(`${b.def.label}を冷やした。放電タイマーがリセットされた（次の放電まで${S.dischargeTimer}手）。`, "good");
+    }
     else if (b.charged){ b.charged = false; log(`${b.def.label}を冷やして放電した。`, "good"); }
     else if (!b.firstTouched && b.def.tags.thrash){ b.firstTouched = true; b.calmed = true; log(`${b.def.label}を冷やして鎮めた。もう暴れない。`, "good"); }
     else log("冷やした。毒・寄生・帯電の進行を次で止める。", "sys");
@@ -2028,6 +2101,14 @@ function playCard(handIdx){
     const opt = S.mon.route.options.find(o => o.id === S.route);
     if (opt) proc += opt.procBonus;
   }
+  if (S.mon.boldBoost && def.bold && proc > 0) proc += 1; // 硬い肌（一つ目巨人）：大胆・代用がよく通る
+  if (S.mon.pulseBlocks && S.mon.pulseBlocks.includes(key) && proc > 0){
+    proc -= 1; // 大きな鼓動（一つ目巨人）：体部分は震えて進みにくい
+    if (proc === 0 && !S.pulseWarned){
+      S.pulseWarned = true;
+      log("鼓動の震えで刃が進まない（処理0）。大胆・代用なら相殺できる。", "bad");
+    }
+  }
   if (hard && baseCard(card.name) === "丁寧に切る"){
     proc = 0; // 硬い身には丁寧な刃が入らない
     if (!S.carefulWarned){
@@ -2119,6 +2200,7 @@ function playCard(handIdx){
 }
 
 // 行動終了時：毒袋・寄生の移動・帯電の拡散・負傷タイマー
+function dischargePeriod(remain){ return remain >= 4 ? 2 : remain >= 2 ? 3 : 4; } // サンダーバードの放電周期
 function endAction(){
   const mon = S.mon;
   // ゴルゴーンの目：3〜5手の周期で開閉する（状態は盤面に出ない。他部位の観察でのみ分かる）
@@ -2183,6 +2265,22 @@ function endAction(){
         const t = targets[Math.floor(Math.random()*targets.length)];
         t.injured = 3; t.injuredAt = S.actions;
         log(`屍術師の呪いが手札の「${t.name}」を縛った（3手使えない。包帯で解ける）`, "bad");
+      }
+    }
+  }
+  // 放電（サンダーバード）：残っている翼の数で周期が変わる（4枚=2手ごと、2〜3枚=3手ごと、1枚=4手ごと）
+  if (mon.discharge){
+    const remain = mon.discharge.wings.filter(id => { const wb = S.blocks[id]; return wb && !wb.done && !wb.missing; }).length;
+    if (remain > 0){
+      S.dischargeTimer = (S.dischargeTimer === undefined ? dischargePeriod(remain) : S.dischargeTimer) - 1;
+      if (S.dischargeTimer <= 0){
+        S.dischargeTimer = dischargePeriod(remain);
+        const targets = S.hand.filter(c => c.injured === 0);
+        if (targets.length){
+          const t = targets[Math.floor(Math.random()*targets.length)];
+          t.injured = 3; t.injuredAt = S.actions;
+          log(`翼から放電した！ 手札の「${t.name}」が痺れて使えない（3手）。翼を落とすか冷やして止めよう。`, "bad");
+        } else log("翼から放電したが、痺れる手札がなかった。", "sys");
       }
     }
   }
@@ -2443,6 +2541,8 @@ function finishDay(){
       if (newRank > prevRank){
         const newOnes = (POOL_TIERS[newRank] || []).map(k => MONSTER_BY_KEY[k].name);
         let extra = newOnes.length ? ` 新しい依頼：${newOnes.join("・")}。` : "";
+        if (newRank === 1) extra += "ボスの依頼に一つ目巨人が加わる。";
+        if (newRank === 2) extra += "ボスの依頼にサンダーバードが加わる。";
         if (newRank === 3) extra += "ボスの依頼に赤龍が加わる。";
         unlockNews.push(`店の格が「${RANKS[newRank].name}」に上がった！${extra}`);
       }
@@ -2599,7 +2699,7 @@ function renderTitle(){
       const [cur, tgt] = a.prog(meta.stats);
       return `<p class="${got ? "" : "notgot"}">${got ? "🏆" : "・"} <b>${a.name}</b>：${a.desc}（${Math.min(cur, tgt).toLocaleString()}/${tgt.toLocaleString()}）${a.reward ? `<br>報酬：${a.reward}` : ""}</p>`;
     }).join("") +
-    POOL_TIERS.map((t, i) => `<p class="${rankIdx >= i ? "" : "notgot"}">格「${RANKS[i].name}」からの依頼：${t.length ? t.map(k => MONSTER_BY_KEY[k].name).join("・") : "（通常枠は追加予定）"}${i === 3 ? "／ボスに赤龍" : ""}</p>`).join("");
+    POOL_TIERS.map((t, i) => `<p class="${rankIdx >= i ? "" : "notgot"}">格「${RANKS[i].name}」からの依頼：${t.length ? t.map(k => MONSTER_BY_KEY[k].name).join("・") : "（通常枠は追加予定）"}${i === 1 ? "／ボスに一つ目巨人" : i === 2 ? "／ボスにサンダーバード" : i === 3 ? "／ボスに赤龍" : ""}</p>`).join("");
   const renoHtml = `<p style="margin-top:14px">🏠 <b>店の改装</b>（貯金 <b>${(meta.savings || 0).toLocaleString()}G</b>）<br><span class="notgot">ラン終了時に、そのランの売上の2割が貯金に入る。改装は永久で、強さではなく選択肢が広がる</span></p>` +
     RENOVATIONS.map(r => {
       if ((meta.reno || []).includes(r.id))
@@ -2840,6 +2940,11 @@ function render(){
   if (hs) statsHtml += `<span class="stat warn">${hs}</span>`;
   if (mon.charge) statsHtml += `<span class="stat warn">帯電 <b>${Object.values(S.blocks).filter(b => b.charged && !b.done).length}ブロック</b></span>`;
   if (mon.powder) statsHtml += `<span class="stat ${S.powderShock >= mon.powder.threshold - 1 ? "danger" : "warn"}">火薬衝撃 <b>${S.powderShock}/${mon.powder.threshold}</b>${S.powderExplosions ? ` 爆発${S.powderExplosions}回` : ""}</span>`;
+  if (mon.discharge){
+    const remain = mon.discharge.wings.filter(id => { const wb = S.blocks[id]; return wb && !wb.done && !wb.missing; }).length;
+    if (remain > 0) statsHtml += `<span class="stat ${(S.dischargeTimer !== undefined && S.dischargeTimer <= 1) ? "danger" : "warn"}">放電まで <b>残${S.dischargeTimer === undefined ? dischargePeriod(remain) : S.dischargeTimer}手</b>（翼${remain}枚）</span>`;
+    else statsHtml += `<span class="stat">放電 <b>停止</b></span>`;
+  }
   if (S.petrified > 0) statsHtml += `<span class="stat danger">${mon.gaze ? "石化" : "行動不能"} <b>あと${S.petrified}手</b></span>`;
   else if (mon.gaze) statsHtml += S.eyesExtracted ? `<span class="stat">目 <b>摘出済み</b></span>` : `<span class="stat warn">目 <b>開閉不明</b></span>`;
   if (mon.serpent){
