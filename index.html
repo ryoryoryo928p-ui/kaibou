@@ -299,8 +299,7 @@ const ITEMS = {
 };
 // 包丁が効く切る系カード
 const KNIFE_CUT = ["皮剥ぎ","骨切り","腹開き","丁寧に切る","押さえて切る","焼き切る","二度切り","二枚刃","鱗剥ぎ","大鉈"];
-// 解剖図（種ごと・永久所持）の価格。夜ショップの道具枠に並ぶ
-const CHART_PRICE = 800;
+// 解剖図は解剖回数で完成する（通常3回／ボス4回）。悪魔は図なし
 
 // ---------- 怪物データ ----------
 // blocks[]: id/label/gauge/pos[c,r]/adj[隣接id]/gim（表示短文）/tags
@@ -1312,10 +1311,10 @@ function deckUnlocked(key, meta){
 }
 // ---------- 店の改装（貯金で買う永久要素。強さではなく選択肢が広がる） ----------
 const RENOVATIONS = [
-  { id:"chartshelf", name:"陳列棚の拡張",     price:4000, desc:"夜ショップの解剖図の陳列が2種になる" },
+  { id:"chartshelf", name:"記録棚の拡張",     price:4000, desc:"解剖図の完成が1回早くなる（通常2回／ボス3回）" },
   { id:"showcase",   name:"冷蔵ショーケース", price:5000, desc:"夜ショップの持ち込みアイテム棚が+1種になる" },
   { id:"route",      name:"仕入れルート開拓", price:7000, desc:"夜ショップのカード追加の選択肢が4択になる" },
-  { id:"toolshelf",  name:"道具棚の拡張",     price:9000, desc:"夜ショップの道具・解剖図の購入枠が2枠になる" },
+  { id:"toolshelf",  name:"道具棚の拡張",     price:9000, desc:"夜ショップの道具の購入枠が2枠になる" },
 ];
 function hasReno(id){ return (loadMeta().reno || []).includes(id); }
 function buyReno(id){
@@ -2794,17 +2793,29 @@ function finishDay(){
   if (!gameOver && !cleared){
     const poolBase = loadMeta().clears >= 1 ? REWARD_POOL.concat(UNLOCK_POOL) : REWARD_POOL;
     const pool = shuffle(poolBase.slice());
-    // 消耗品棚：毎晩ランダムに2〜3種（改装で+1種）。解剖図：未所持の種からランダムに陳列（改装で2種）
+    // 消耗品棚：毎晩ランダムに2〜3種（改装で+1種）。解剖図は解剖回数で完成する（ショップでは売らない）
     const itemShelf = shuffle(Object.keys(ITEMS).slice()).slice(0, (Math.random() < 0.5 ? 2 : 3) + (hasReno("showcase") ? 1 : 0));
-    const ownedCharts = loadMeta().charts || [];
-    // 悪魔は部位ごとのランダム配置が正体なので、解剖図は存在しない（陳列しない）
-    const unowned = MONSTERS.filter(m => !m.randomGimmicks).map(m => m.name).filter(n => !ownedCharts.includes(n));
-    const chartOffers = shuffle(unowned.slice()).slice(0, hasReno("chartshelf") ? 2 : 1);
     shop = { choices: pool.slice(0, hasReno("route") ? 4 : 3), added:false, removed:false,
-             toolBought:false, toolCount:0, itemShelf, chartOffer: chartOffers[0] || null, chartOffers };
+             toolBought:false, toolCount:0, itemShelf };
+  }
+  // 解剖図の完成：同じ種を規定回数（通常3回／ボス4回、改装で-1）解剖すると図が貰える。悪魔は図なし
+  const chartNews = [];
+  {
+    const meta = loadMeta();
+    meta.charts = meta.charts || [];
+    const z = loadZukan();
+    for (const m of MONSTERS){
+      if (m.randomGimmicks || meta.charts.includes(m.name)) continue;
+      const need = chartNeed(m);
+      if (z[m.name] && z[m.name].count >= need){
+        meta.charts.push(m.name);
+        chartNews.push(`📖 ${m.name}の解剖図が完成した！（次から全ブロックのギミック・対処法が最初から分かる）`);
+      }
+    }
+    if (chartNews.length) saveMeta(meta);
   }
   // フレーバー：客の反応と親方の一言
-  const flavor = [];
+  const flavor = [...chartNews];
   for (const r of orderResults){
     const line = clientLine(r.order.client, r.ok ? "ok" : "ng");
     if (line) flavor.push(line);
@@ -2864,22 +2875,10 @@ function shopBuyItem(id){
   log(`夜：持ち込みアイテム「${it.name}」を ${it.price}G で買った（所持${R.items[id]}個）。`, "good");
   renderEnd();
 }
-function shopBuyChart(name){
-  const offers = S.shop.chartOffers || (S.shop.chartOffer ? [S.shop.chartOffer] : []);
-  const target = name || offers[0];
-  if (!S.shop || toolUsed() >= toolLimit() || !target || !offers.includes(target)) return;
-  if (R.money < CHART_PRICE) return;
-  const meta = loadMeta();
-  meta.charts = meta.charts || [];
-  if (meta.charts.includes(target)) return;
-  R.money -= CHART_PRICE;
-  meta.charts.push(target);
-  saveMeta(meta);
-  useToolSlot(); // 道具枠と共有
-  S.shop.chartOffers = offers.filter(n => n !== target);
-  S.shop.chartOffer = S.shop.chartOffers[0] || null;
-  log(`夜：「${target}の解剖図」を ${CHART_PRICE}G で買った（永久所持）。`, "good");
-  renderEnd();
+// 解剖図の完成に必要な解剖回数（通常3回／ボス4回、改装「記録棚の拡張」で-1）
+function chartNeed(mon){
+  const isBoss = BOSS_POOL.some(b => b.key === mon.key);
+  return (isBoss ? 4 : 3) - (hasReno("chartshelf") ? 1 : 0);
 }
 function shopEvolve(name){
   if (!S.shop || S.shop.evolved || R.money < EVOLVE_PRICE) return;
@@ -2909,7 +2908,12 @@ function renderTitle(){
   const names = Object.keys(z);
   const chartsOwned = loadMeta().charts || [];
   const zHtml = names.length
-    ? names.map(n => `<p class="notgot">📖 <b>${n}</b>（解剖 ${z[n].count} 回）${chartsOwned.includes(n) ? ' <span class="badge good">図あり</span>' : ""}<br>${z[n].hint}</p>`).join("")
+    ? names.map(n => {
+        const m = MONSTERS.find(x => x.name === n);
+        const prog = chartsOwned.includes(n) ? ' <span class="badge good">図あり</span>'
+          : (m && !m.randomGimmicks) ? ` <span class="badge">図まであと${Math.max(0, chartNeed(m) - z[n].count)}回</span>` : "";
+        return `<p class="notgot">📖 <b>${n}</b>（解剖 ${z[n].count} 回）${prog}<br>${z[n].hint}</p>`;
+      }).join("")
     : `<p class="notgot">まだ解剖した怪物はいない。</p>`;
   const sv = loadSave();
   const meta = loadMeta();
@@ -2983,7 +2987,8 @@ function renderTitle(){
       <p><b>注文</b>：毎朝2件の注文が来る。素材が揃い、品質条件を満たせばボーナスと評判が入る。2件は両立しないことが多い——胴の「開き方」が排他ルートになっていて、片方を選ぶともう片方の素材は取れない。どちらに絞るかがこのゲームの芯。</p>
       <p><b>観察</b>：『観察』カードで部位を調べると、ギミックと対処法が分かる。初見の怪物ほど観察が効く。危ないギミックは初遭遇時に警告ポップが出る（1回だけ）。</p>
       <p><b>解剖準備</b>：1日1回、最初の行動前だけ、手札を無料で引き直せる。</p>
-      <p><b>夜のお店</b>：稼いだ金でカードの追加・除去・進化（1晩1枚、進化先はカードごとに固定）、永久の道具、使い切りの持ち込みアイテム、その種の全ギミックが最初から分かる解剖図（永久）が買える。</p>
+      <p><b>夜のお店</b>：稼いだ金でカードの追加・除去・進化（1晩1枚、進化先はカードごとに固定）、永久の道具、使い切りの持ち込みアイテムが買える。</p>
+      <p><b>解剖図</b>：同じ種を3回（ボスは4回）解剖すると、その種の解剖図が完成する。持っている種は全ブロックのギミック・対処法が最初から分かる。悪魔だけは図が存在しない。</p>
       <p><b>日替わりイベント</b>：2日目以降、朝にその日の出来事が起きることがある（鮮度や価格の変動、カードの進化・紛失、お邪魔カードの混入など）。</p>
       <p><b>引き継ぎ</b>：ランをまたいで残るのは図鑑・解剖図・称号だけ。強さは引き継がない。</p>
       <p><b>店の格と実績</b>：スコアは全ラン累計で「店の格」に積み上がる。格が上がると、格がないと任せてもらえない怪物が依頼に来るようになる（最初は素直な顔ぶれだけ）。最終日に稼いだ分も格に効くから、ボス相手でも金を取りに行く意味がある。実績を達成すると上位デッキや新しい怪物が解禁される（タイトルの「実績・店の格」タブで進捗が見られる）。ラン終了時に売上の2割が「店の貯金」に入り、改装（選択肢が広がる永久要素）に使える。</p>
@@ -3105,13 +3110,10 @@ function renderEnd(){
     const tLim = hasReno("toolshelf") ? 2 : 1;
     const tUsed = sh.toolCount || (sh.toolBought ? 1 : 0);
     if (tUsed >= tLim){
-      html += `<p class="sumline">道具・解剖図の購入：済み</p>`;
+      html += `<p class="sumline">道具の購入：済み</p>`;
     } else {
-      html += `<p>道具・解剖図を買う（残り${tLim - tUsed}枠）</p>` + toolList.map(id =>
+      html += `<p>道具を買う（残り${tLim - tUsed}枠）</p>` + toolList.map(id =>
         `<button class="choice" data-tool="${id}" ${R.money < TOOLS[id].price ? "disabled" : ""}><b>${TOOLS[id].name}</b> ${TOOLS[id].price}G — ${TOOLS[id].desc}</button>`).join("");
-      const offers = sh.chartOffers || (sh.chartOffer ? [sh.chartOffer] : []);
-      for (const nm of offers)
-        html += `<button class="choice" data-chart="${nm}" ${R.money < CHART_PRICE ? "disabled" : ""}><b>${nm}の解剖図</b> ${CHART_PRICE}G — 永久所持。その種は最初から全ブロックのギミック・対処法が見える</button>`;
     }
     if (R.tools.length) html += `<p class="notgot">所持道具：${R.tools.map(id => TOOLS[id].name).join("、")}</p>`;
     // 持ち込みアイテム棚（消耗品。個数制限なしで何個でも買える）
@@ -3129,7 +3131,6 @@ function renderEnd(){
   sheet.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => shopRemove(b.dataset.remove)));
   sheet.querySelectorAll("[data-evolve]").forEach(b => b.addEventListener("click", () => shopEvolve(b.dataset.evolve)));
   sheet.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => shopTool(b.dataset.tool)));
-  sheet.querySelectorAll("[data-chart]").forEach(b => b.addEventListener("click", () => shopBuyChart(b.dataset.chart)));
   sheet.querySelectorAll("[data-buyitem]").forEach(b => b.addEventListener("click", () => shopBuyItem(b.dataset.buyitem)));
   const nb = document.getElementById("nextBtn"); if (nb) nb.addEventListener("click", proceedNext);
   const tb = document.getElementById("titleBtn"); if (tb) tb.addEventListener("click", backToTitle);
