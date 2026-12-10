@@ -664,6 +664,72 @@ const MONSTERS = [
     { id:"B", client:"料理屋", text:"腹肉と腹鱗（腹鱗は小さく開く側）", mats:["腹肉","腹鱗"], minQ:null, rep:0, bonus:2600 },
   ],
 },
+{ // シーサーペント（通常プール・まろ発案＋調整）：長い蛇。胴2以降は血が行き渡らず劣化し、胴1を血抜きすると2倍速。逆鱗は頭から手をつけないと傷む
+  key:"seaserpent", name:"シーサーペント", fresh:14, serpent:{ mainBlock:"torso1", headBlock:"head", decayBlocks:["torso2","torso3","torso4","tail"], every:4, fastEvery:2 },
+  hint:"長い蛇。胴2・胴3・胴4・尾は血が行き渡らず、4手ごとに品質-1ずつ劣化する。胴1（本心臓のある部位）を血抜きすると劣化は2倍速（2手ごと）になる代わり、胴1は綺麗に捌ける。頭の逆鱗は、他の部位を先に切ると振動で傷む（品質-2）。逆鱗を取るなら頭から、各ポンプ心臓を取るなら劣化との競争",
+  blocks:[
+    { id:"head", label:"頭", gauge:5, pos:[1,1], adj:["torso1"], tags:{bite:true}, gim:"綺麗な逆鱗がある／観察なしで切ると噛まれる", counter:"逆鱗は他の部位を先に切ると振動で傷む（品質-2）。逆鱗狙いなら頭から手をつける。噛みつきは観察してから切ると防げる",
+      mats:[{name:"逆鱗",price:1600,reverseScale:true},{name:"牙（蛇）",price:500},{name:"目（蛇）",price:300}] },
+    { id:"torso1", label:"胴1", gauge:9, pos:[2,1], adj:["head","torso2"], tags:{splash:"self"}, gim:"本心臓がある（8手まで鼓動）", counter:"本心臓は8手まで鼓動し、鼓動中に取ると品質+1。ただし胴1を血抜きすると下流（胴2〜尾）の劣化が2倍速になる",
+      mats:[{name:"本心臓",price:1400,heart:{deadline:8}},{name:"胴肉（1）",price:600},{name:"肋（1）",price:300}] },
+    { id:"torso2", label:"胴2", gauge:7, pos:[3,1], adj:["torso1","torso3"], tags:{}, gim:"ポンプ心臓がある／劣化する", counter:"4手ごとに品質-1（胴1を血抜きすると2手ごと）。劣化する前に取る",
+      mats:[{name:"ポンプ心臓（2）",price:800},{name:"胴肉（2）",price:600},{name:"皮（2）",price:300}] },
+    { id:"torso3", label:"胴3", gauge:7, pos:[3,2], adj:["torso2","torso4"], tags:{}, gim:"ポンプ心臓がある／劣化する", counter:"4手ごとに品質-1（胴1を血抜きすると2手ごと）。劣化する前に取る",
+      mats:[{name:"ポンプ心臓（3）",price:800},{name:"胴肉（3）",price:600},{name:"皮（3）",price:300}] },
+    { id:"torso4", label:"胴4", gauge:7, pos:[2,2], adj:["torso3","tail"], tags:{}, gim:"ポンプ心臓がある／劣化する", counter:"4手ごとに品質-1（胴1を血抜きすると2手ごと）。劣化する前に取る",
+      mats:[{name:"ポンプ心臓（4）",price:800},{name:"胴肉（4）",price:600},{name:"皮（4）",price:300}] },
+    { id:"tail", label:"尾", gauge:6, pos:[1,2], adj:["torso4"], tags:{}, gim:"劣化する", counter:"4手ごとに品質-1（胴1を血抜きすると2手ごと）",
+      mats:[{name:"尾肉（蛇）",price:600},{name:"尾ビレ",price:500},{name:"鱗（尾）",price:300}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"逆鱗（品質A以上）", mats:["逆鱗"], minQ:"A", rep:1, bonus:900 },
+    { id:"B", client:"薬屋", text:"ポンプ心臓（2）とポンプ心臓（4）", mats:["ポンプ心臓（2）","ポンプ心臓（4）"], minQ:null, rep:0, bonus:1500 },
+  ],
+},
+{ // マンドレイク（通常プール・まろ発案＋調整）：3体セット。刺激すると叫んで連鎖する。凍結させるか、頭を一撃で落とす
+  key:"mandrake", name:"マンドレイク", fresh:11, mandrake:true,
+  hint:"木の根のような怪物が3体セットで、仮死状態で運ばれてくる。処理が進む行動（処理値1以上）は刺激になり、凍結も首落ちもしていない個体に刺激を与えると叫ぶ：活動中の個体1体につき1手、何もできなくなる（連鎖）。冷やす／氷結で個体ごと凍結させれば叫ばない。頭のゲージは3で、処理3のカード（骨切り等）なら一撃で首が落ちて叫ばない。丁寧に切る（処理1、研ぎ石でも2）では届かない。観察・冷やす・手際など処理0の行動は刺激にならない",
+  blocks:[
+    { id:"headA", label:"頭（大）", gauge:3, pos:[1,1], adj:["bodyA"], tags:{}, grp:"A", mandHead:true, gim:"一撃で落とさないと叫ぶ", counter:"冷やす／氷結で個体（大）を凍結させるか、処理3のカードで一撃で落とす",
+      mats:[{name:"マンドレイクの頭（大）",price:700}] },
+    { id:"bodyA", label:"体（大）", gauge:6, pos:[1,2], adj:["headA"], tags:{}, grp:"A", gim:"刺激すると叫ぶ", counter:"先に凍結させるか、頭を落としてから捌く",
+      mats:[{name:"根（大）",price:800},{name:"葉（大）",price:300}] },
+    { id:"headB", label:"頭（中）", gauge:3, pos:[2,1], adj:["bodyB"], tags:{}, grp:"B", mandHead:true, gim:"一撃で落とさないと叫ぶ", counter:"冷やす／氷結で個体（中）を凍結させるか、処理3のカードで一撃で落とす",
+      mats:[{name:"マンドレイクの頭（中）",price:600}] },
+    { id:"bodyB", label:"体（中）", gauge:5, pos:[2,2], adj:["headB"], tags:{}, grp:"B", gim:"刺激すると叫ぶ", counter:"先に凍結させるか、頭を落としてから捌く",
+      mats:[{name:"根（中）",price:700},{name:"葉（中）",price:250}] },
+    { id:"headC", label:"頭（小）", gauge:3, pos:[3,1], adj:["bodyC"], tags:{}, grp:"C", mandHead:true, gim:"一撃で落とさないと叫ぶ", counter:"冷やす／氷結で個体（小）を凍結させるか、処理3のカードで一撃で落とす",
+      mats:[{name:"マンドレイクの頭（小）",price:500}] },
+    { id:"bodyC", label:"体（小）", gauge:4, pos:[3,2], adj:["headC"], tags:{}, grp:"C", gim:"刺激すると叫ぶ", counter:"先に凍結させるか、頭を落としてから捌く",
+      mats:[{name:"根（小）",price:600},{name:"葉（小）",price:200}] },
+  ],
+  orders:[
+    { id:"A", client:"薬屋", text:"マンドレイクの頭（大）と頭（中）", mats:["マンドレイクの頭（大）","マンドレイクの頭（中）"], minQ:null, rep:1, bonus:800 },
+    { id:"B", client:"料理屋", text:"根（中）と根（小）", mats:["根（中）","根（小）"], minQ:null, rep:0, bonus:1100 },
+  ],
+},
+{ // 動くキノコ（通常プール・まろ発案＋調整）：大きな衝撃や焼く系で幻覚胞子。冷やした部位からは出ない
+  key:"mushroom", name:"動くキノコ", fresh:11, spores:true,
+  hint:"大きなキノコに足が生えた怪物。冷えていない部位に大きな衝撃（大胆・代用系）や焼く系の行動をすると、幻覚胞子を撒き散らす：2手の間、手札が何のカードか分からなくなる（幻覚中に追加で吸っても延長しない）。冷やす／氷結で冷やした部位からは胞子は出ない。胴は半分で開き方が分かれる",
+  route:{ block:"torso", at:4, options:[
+    { id:"big",   label:"大きく開く", desc:"処理値+1。菌核が取れる。キノコ肉は傷んで取れない。", procBonus:1, lost:["キノコ肉"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"進みは通常。キノコ肉・菌糸が取れる。菌核には届かず取れない。", procBonus:0, lost:["菌核"], caps:{} },
+  ]},
+  blocks:[
+    { id:"umbrella", label:"傘", gauge:7, pos:[2,1], adj:["torso"], tags:{}, gim:"胞子袋がある", counter:"大胆・焼く系は冷やしてから。冷えていない部位で大胆をすると幻覚胞子が出る",
+      mats:[{name:"胞子袋",price:1000},{name:"傘肉",price:700},{name:"傘皮",price:400}] },
+    { id:"torso", label:"胴", gauge:8, pos:[2,2], adj:["umbrella","legR","legL"], tags:{}, gim:"半分で開き方分岐", counter:"開き方で菌核（大きく）かキノコ肉（小さく）かが分かれる",
+      mats:[{name:"菌核",price:900},{name:"キノコ肉",price:600},{name:"菌糸",price:300}] },
+    { id:"legR", label:"右足", gauge:4, pos:[3,3], adj:["torso"], tags:{}, gim:"", counter:"大胆・焼く系は冷やしてから",
+      mats:[{name:"足肉（右）",price:400},{name:"根っこ（右）",price:200}] },
+    { id:"legL", label:"左足", gauge:4, pos:[1,3], adj:["torso"], tags:{}, gim:"", counter:"大胆・焼く系は冷やしてから",
+      mats:[{name:"足肉（左）",price:400},{name:"根っこ（左）",price:200}] },
+  ],
+  orders:[
+    { id:"A", client:"薬屋", text:"胞子袋と菌核（どちらも品質B以上、菌核は大きく開く側）", mats:["胞子袋","菌核"], minQ:"B", rep:1, bonus:800 },
+    { id:"B", client:"料理屋", text:"キノコ肉と傘肉（キノコ肉は小さく開く側）", mats:["キノコ肉","傘肉"], minQ:null, rep:0, bonus:1200 },
+  ],
+},
 { // 火薬亀（通常ランのボス抽選枠・まろ発案）：大胆・代用の衝撃が体内の火薬に伝わる。甲羅への大胆は2回分
   key:"powderturtle", name:"火薬亀", fresh:21, powder:{ threshold:4, hotBlock:"shell" },
   hint:"ボス。体に火薬を溜め込んだ亀。大胆・代用の衝撃が全身に伝わり、4回（甲羅への大胆は2回分）で体内の火薬が爆発する（全品質-1・鮮度-2、まだ取っていない火薬腺は失われる）。腹は半分で開き方が分かれる",
@@ -700,7 +766,7 @@ const FRESH_BY_DAY = [12,12,13,13,14,14,18]; // 仕様の鮮度表（データ�
 // ---------- ラインアップ（ラン開始時に抽選。1日目=トカゲ固定、2〜6日目=通常プールから重複なし、7日目=ボス） ----------
 const MONSTER_BY_KEY = {};
 for (const m of MONSTERS) MONSTER_BY_KEY[m.key] = m;
-const NORMAL_POOL = ["crab","bird","catfish","tree","boar","skeleton","slime","frozen","cocoon","golem","chimera","diamondrat","gorgon"];
+const NORMAL_POOL = ["crab","bird","catfish","tree","boar","skeleton","slime","frozen","cocoon","golem","chimera","diamondrat","gorgon","seaserpent","mandrake","mushroom"];
 const BOSS_POOL_NORMAL = ["dragon","octopus","powderturtle"]; // 通常ランの7日目ボス抽選（熟練ランは赤龍固定）
 const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; // 旧セーブ（固定編成時代）の互換用
 function rollLineup(expert){
@@ -866,7 +932,7 @@ function blockRt(def){
     drained:false, boneBonusUsed:false, boneSafe:false, substituteUsed:false,
     firstTouched:false, bloodied:false, clawBroken:false, calmed:false,
     boldUsed:false, carefulUsed:false, smashed:false, preserved:false,
-    stopped:false, specimen:false, fragileBroken:false, eyelidFrozen:false, lastBiteCycle:-1,
+    stopped:false, specimen:false, fragileBroken:false, eyelidFrozen:false, lastBiteCycle:-1, cooledBlock:false,
     charged: !!(def.tags && def.tags.charge), parasite:false, observed:false,
     specPoison:false, specHeart:false, scaleBonusUsed:false, scaledFirst:false,
     armor:0, frozen:0, cracks:0, chilledGate:false, inkSeen:false,
@@ -942,6 +1008,7 @@ function startDay(){
     powderShock:0, powderExplosions:0,
     gazeOpen: mon.gaze ? Math.random() < 0.5 : false,
     gazeTimer: 3 + Math.floor(Math.random() * 3), gazeCycle:0, eyesExtracted:false, petrified:0,
+    scaleSpoiled:false, hallucinateUntil:0, mandrake:null,
     infoHidden: !!mon.inkHide, carefulWarned:false, furnaceExploded:false, hatched:false,
     nameTagBlock,
     poisonEvery: variant && variant.id === "poisonBig" ? 2 : (mon.poison ? mon.poison.every : 0),
@@ -954,6 +1021,10 @@ function startDay(){
     phase:"play",
     settlement:null, shop:null,
   };
+  if (mon.mandrake){ // マンドレイク：個体ごとの状態（凍結／首落ち）
+    S.mandrake = {};
+    for (const def of mon.blocks) if (def.grp && !S.mandrake[def.grp]) S.mandrake[def.grp] = { frozen:false, dead:false };
+  }
   if (S.blocks[S.selected].missing)
     S.selected = mon.blocks.find(d => !S.blocks[d.id].missing).id;
   for (let i=0;i<5;i++) drawCard(true);
@@ -989,6 +1060,11 @@ function completeBlock(key){
   if (b.done) return;
   b.done = true;
   const mon = S.mon;
+  // マンドレイク：頭が落ちた個体はもう叫ばない
+  if (mon.mandrake && b.def.mandHead && S.mandrake && S.mandrake[b.def.grp] && !S.mandrake[b.def.grp].dead){
+    S.mandrake[b.def.grp].dead = true;
+    log(`${b.def.label}の首が落ちた。その個体はもう叫ばない。`, "good");
+  }
   // 甲羅：大胆だけで割ると砕ける（殻はC、腹の肉に被害）
   if (b.def.tags.shell && b.boldUsed && !b.carefulUsed){
     b.smashed = true;
@@ -1032,6 +1108,8 @@ function completeBlock(key){
     if (m.powderGland && S.powderExplosions > 0){ b.lost[mat] = "火薬爆発で喪失"; continue; }
     // ゴルゴーンの目：頭の完了で取れた場合も、以後は石化しない
     if (m.gazeEye) S.eyesExtracted = true;
+    // 逆鱗（シーサーペント）：他の部位を先に切っていると振動で傷んでいる
+    if (m.reverseScale && S.scaleSpoiled){ b.obtained[mat] = { q: qualityName(score - 2), cont:false, price:0 }; continue; }
     // ゴーレムの核：ヒビ3で割れて品質C固定
     if (m.core && b.cracks >= 3){ b.obtained[mat] = { q:"C", cont:false, price:0 }; continue; }
     // 魔蛸の墨袋：丁寧に切るを混ぜずに頭を終えると破れる
@@ -1148,6 +1226,17 @@ function playCard(handIdx){
   const careful = def.cat === "careful";
   const hard = !!S.mon.hardFlesh; // 巨大魔蛸：身が硬く、大胆・代用の品質低下が起きない
 
+  // --- マンドレイク：活動中の個体への刺激（処理1以上）は絶叫の連鎖を招く。頭をこの一手で落とし切る場合だけ叫ばない ---
+  let screamRisk = 0;
+  if (S.mon.mandrake && b.def.grp && S.mandrake){
+    const st = S.mandrake[b.def.grp];
+    if (st && !st.frozen && !st.dead && def.proc > 0){
+      const willBehead = b.def.mandHead && (b.gauge + procOf(card.name) >= b.maxGauge);
+      if (!willBehead)
+        screamRisk = Object.values(S.mandrake).filter(x => !x.frozen && !x.dead).length;
+    }
+  }
+
   // --- ゴルゴーンの視線：目が開いている時に頭へ行動すると石化する（冷やす系だけは例外で、まぶたを凍らせる） ---
   if (S.mon.gaze && key === S.mon.gaze.block && !S.eyesExtracted && def.cat !== "cool"){
     if (b.eyelidFrozen){
@@ -1174,7 +1263,11 @@ function playCard(handIdx){
   // --- 鮮度を消費しない／進まない系 ---
   if (def.cat === "cool"){
     S.chilled = true; S.stasis = true;
+    b.cooledBlock = true; // 冷やした部位はキノコの胞子を出さない
     if (S.mon.chillGate && !b.chilledGate){ b.chilledGate = true; log(`${b.def.label}を冷やし固めた！ 刃が通るようになった。`, "good"); }
+    else if (S.mon.mandrake && b.def.grp && S.mandrake && S.mandrake[b.def.grp] && !S.mandrake[b.def.grp].frozen && !S.mandrake[b.def.grp].dead){
+      S.mandrake[b.def.grp].frozen = true; log(`${b.def.label}の個体を凍結させた。その個体はもう叫ばない。`, "good");
+    }
     else if (S.mon.gaze && key === S.mon.gaze.block && !S.eyesExtracted && !b.eyelidFrozen){
       b.eyelidFrozen = true; log("まぶたを凍らせた（次の頭への行動1回は、目が開いていても石化しない）。", "good");
     }
@@ -1418,6 +1511,14 @@ function playCard(handIdx){
     b.obtained[S.mon.gaze.eyeMat] = { q, cont:false, price:0 };
     log(`頭を半分まで開き、目だけを先に摘出した（${S.mon.gaze.eyeMat}：品質${q}）！ もう石化しない。髪の蛇も大人しくなった。`, "good");
   }
+  // --- 逆鱗（シーサーペント）：頭より先に他の部位を切ると、振動で逆鱗に傷が入る ---
+  if (S.mon.serpent && key !== S.mon.serpent.headBlock && proc > 0 && !S.scaleSpoiled){
+    const hb = S.blocks[S.mon.serpent.headBlock];
+    if (hb && hb.gauge === 0 && !hb.done){
+      S.scaleSpoiled = true;
+      log("他の部位を切った振動で、頭の逆鱗に傷が入った（逆鱗の品質-2）", "bad");
+    }
+  }
   if (card.name === "二度切り"){
     const otherKey = S.mon.blocks.map(d => d.id).find(k => k !== key && !S.blocks[k].done);
     if (otherKey){
@@ -1453,6 +1554,17 @@ function playCard(handIdx){
   // 凍結レイヤー：作業したブロックの氷が1欠ける（完了判定は欠ける前の凍結状態で見る）
   if (b.frozen > 0 && def.proc > 0 && card.name !== "焼き切る") b.frozen -= 1;
 
+  // --- マンドレイクの絶叫：刺激した個体がまだ活動中なら、活動中の個体数だけ行動不能になる ---
+  if (screamRisk > 0 && S.mandrake && b.def.grp && !S.mandrake[b.def.grp].dead && !S.mandrake[b.def.grp].frozen){
+    S.petrified = screamRisk;
+    log(`マンドレイクが叫んだ！！ 連鎖して${screamRisk}体分、${screamRisk}手は何もできなくなった（様子見しかできない）`, "bad");
+  }
+  // --- 幻覚胞子（動くキノコ）：冷えていない部位への大胆・焼く系で舞う。幻覚中の追加は延長しない ---
+  if (S.mon.spores && def.bold && def.proc > 0 && !b.cooledBlock && S.actions >= (S.hallucinateUntil || 0)){
+    S.hallucinateUntil = S.actions + 2;
+    log("大きな衝撃で幻覚胞子が舞った！ 2手の間、手札が何のカードか分からなくなる（冷やした部位からは出ない）。", "bad");
+  }
+
   if (isAction) endAction();
   drawCard();
   afterPlay();
@@ -1483,6 +1595,19 @@ function endAction(){
       hb.done = true;
       for (const m of hb.def.mats) hb.lost[m.name] = "孵化して喪失";
       log("繭が孵化した！ 中の体は成虫になって逃げた（繭糸層と殻だけが残った）。", "bad");
+    }
+  }
+  // 血流劣化（シーサーペント）：胴2〜尾は4手ごとに品質-1。胴1を血抜きしていると2倍速（2手ごと）
+  if (mon.serpent && S.actions > 0){
+    const main = S.blocks[mon.serpent.mainBlock];
+    const interval = (main && main.drained) ? mon.serpent.fastEvery : mon.serpent.every;
+    if (S.actions % interval === 0){
+      let hit = false;
+      for (const id of mon.serpent.decayBlocks){
+        const db = S.blocks[id];
+        if (db && !db.done){ db.qScore -= 1; hit = true; }
+      }
+      if (hit) log(main && main.drained ? "胴1を血抜きしたせいで血の巡りが止まり、下流の品質が落ちた（-1）" : "血が行き渡らず、下流の胴と尾の品質が落ちた（-1）", "bad");
     }
   }
   // 自然解凍（氷漬けの亡骸）：3アクションごとに全ブロックの凍結-1
@@ -1549,10 +1674,12 @@ document.getElementById("passBtn").addEventListener("click", () => {
   if (S.petrified > 0){
     S.petrified -= 1;
     S.freshness -= 1;
-    if (S.petrified > 0) log(`石化している…（あと${S.petrified}手）`, "bad");
-    else {
+    if (S.petrified > 0) log(S.mon.gaze ? `石化している…（あと${S.petrified}手）` : `動けない…（あと${S.petrified}手）`, "bad");
+    else if (S.mon.gaze && !S.eyesExtracted){
       log("石化が解けた！ 目は閉じている。今のうちに頭を進めよう。", "good");
-      if (S.mon.gaze && !S.eyesExtracted){ S.gazeOpen = false; S.gazeTimer = 4; S.gazeCycle += 1; }
+      S.gazeOpen = false; S.gazeTimer = 4; S.gazeCycle += 1;
+    } else {
+      log("動けるようになった！", "good");
     }
     afterPlay();
     return;
@@ -1967,9 +2094,21 @@ function render(){
   if (hs) statsHtml += `<span class="stat warn">${hs}</span>`;
   if (mon.charge) statsHtml += `<span class="stat warn">帯電 <b>${Object.values(S.blocks).filter(b => b.charged && !b.done).length}ブロック</b></span>`;
   if (mon.powder) statsHtml += `<span class="stat ${S.powderShock >= mon.powder.threshold - 1 ? "danger" : "warn"}">火薬衝撃 <b>${S.powderShock}/${mon.powder.threshold}</b>${S.powderExplosions ? ` 爆発${S.powderExplosions}回` : ""}</span>`;
-  if (mon.gaze) statsHtml += S.petrified > 0
-    ? `<span class="stat danger">石化 <b>あと${S.petrified}手</b></span>`
-    : (S.eyesExtracted ? `<span class="stat">目 <b>摘出済み</b></span>` : `<span class="stat warn">目 <b>開閉不明</b></span>`);
+  if (S.petrified > 0) statsHtml += `<span class="stat danger">${mon.gaze ? "石化" : "行動不能"} <b>あと${S.petrified}手</b></span>`;
+  else if (mon.gaze) statsHtml += S.eyesExtracted ? `<span class="stat">目 <b>摘出済み</b></span>` : `<span class="stat warn">目 <b>開閉不明</b></span>`;
+  if (mon.serpent){
+    const main = S.blocks[mon.serpent.mainBlock];
+    statsHtml += main && main.drained
+      ? `<span class="stat danger">血流 <b>劣化2倍速</b></span>`
+      : `<span class="stat warn">血流 <b>下流は4手ごと劣化</b></span>`;
+    if (S.scaleSpoiled) statsHtml += `<span class="stat danger">逆鱗 <b>傷あり</b></span>`;
+  }
+  if (mon.mandrake && S.mandrake){
+    const act = Object.values(S.mandrake).filter(x => !x.frozen && !x.dead).length;
+    statsHtml += `<span class="stat warn">活動中 <b>${act}体</b></span>`;
+  }
+  if (mon.spores && S.actions < (S.hallucinateUntil || 0))
+    statsHtml += `<span class="stat danger">幻覚 <b>あと${S.hallucinateUntil - S.actions}手</b></span>`;
   if (mon.parasites || mon.parasitesRandom) statsHtml += `<span class="stat warn">寄生 <b>${Object.values(S.blocks).filter(b => b.parasite && !b.done).length}匹</b></span>`;
   if (mon.hatch) statsHtml += S.hatched
     ? `<span class="stat danger">孵化済み</span>`
@@ -2017,6 +2156,11 @@ function render(){
     }
     if (b.fragileBroken && !b.done) badges.push(`<span class="badge bad">体が潰れた</span>`);
     if (b.eyelidFrozen && !b.done) badges.push(`<span class="badge good">まぶた凍結（次の行動は安全）</span>`);
+    if (mon.spores && b.cooledBlock && !b.done) badges.push(`<span class="badge good">冷えている（胞子なし）</span>`);
+    if (mon.mandrake && b.def.grp && S.mandrake && S.mandrake[b.def.grp]){
+      if (S.mandrake[b.def.grp].frozen && !b.done) badges.push(`<span class="badge good">凍結中</span>`);
+      if (S.mandrake[b.def.grp].dead && !b.done) badges.push(`<span class="badge">首なし</span>`);
+    }
     if (b.drained) badges.push(`<span class="badge good">血抜き済</span>`);
     if (b.stopped && !b.drained) badges.push(`<span class="badge good">血止め済</span>`);
     if (b.specimen) badges.push(`<span class="badge good">標本+30%</span>`);
@@ -2049,7 +2193,13 @@ function render(){
     btn.className = "card" + (c.injured > 0 ? " injured" : "");
     btn.disabled = (c.injured > 0 || S.phase !== "play" || S.petrified > 0);
     const proc = (S.mon.hardFlesh && c.name === "丁寧に切る") ? 0 : procOf(c.name); // 硬い身には丁寧な刃が入らない
-    btn.innerHTML = `<div class="cname">${c.name}</div>
+    const hallucinating = S.mon.spores && S.actions < (S.hallucinateUntil || 0); // 幻覚胞子：手札が見分けられない
+    btn.innerHTML = hallucinating
+      ? `<div class="cname">？？？</div>
+      <div class="cproc">？？？</div>
+      <div class="cdesc">幻覚で見分けがつかない</div>
+      ${c.injured > 0 ? `<div class="inj">？？？</div>` : ""}`
+      : `<div class="cname">${c.name}</div>
       <div class="cproc">${proc > 0 ? "処理" + proc : "—"}${def.freshCost === 0 ? " / 鮮度0" : ""}</div>
       <div class="cdesc">${def.desc}</div>
       ${c.injured > 0 ? `<div class="inj">${c.injured >= 100 ? "感電・使用不可" : "負傷 あと" + c.injured}</div>` : ""}`;
@@ -2073,7 +2223,7 @@ function render(){
       b.addEventListener("click", () => useItem(b.dataset.useitem)));
   }
   document.getElementById("passBtn").disabled = (S.phase !== "play");
-  document.getElementById("passBtn").textContent = S.petrified > 0 ? `石化中（あと${S.petrified}手）：様子見でやり過ごす` : "様子見（鮮度-1）";
+  document.getElementById("passBtn").textContent = S.petrified > 0 ? `${S.mon.gaze ? "石化" : "行動不能"}（あと${S.petrified}手）：様子見でやり過ごす` : "様子見（鮮度-1）";
   const pb = document.getElementById("prepBtn");
   pb.disabled = !(S.phase === "play" && S.actions === 0 && !S.mulliganUsed);
   pb.textContent = S.mulliganUsed ? "解剖準備：使用済み" : "解剖準備：手札を引き直す";
