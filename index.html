@@ -1781,6 +1781,7 @@ function startDay(){
   if (mon.vampire && hasChart && S.vampHeartBlock){
     S.vampRevealed = true;
     log(`解剖図の書き込みで、心臓は${S.blocks[S.vampHeartBlock].def.label}に隠れていると分かった。`, "good");
+    popupWarn("🫀 解剖図の書き込み", `心臓は<b>${S.blocks[S.vampHeartBlock].def.label}</b>に隠れている。`);
   }
   if (dayEvent){
     if (dayEvent.id === "rain") S.freshness += 1;
@@ -2100,7 +2101,9 @@ function playCard(handIdx){
       }
     }
     // ヴァンパイア：観察で鼓動の強さが分かる（強い＝その部位／弱い＝隣／ない＝遠い）
-    if (S.mon.vampire && !S.vampRevealed && S.vampHeartBlock){
+    if (S.mon.vampire && S.vampRevealed && S.vampHeartBlock && !S.blocks[S.vampHeartBlock].done){
+      log(`心臓は${S.blocks[S.vampHeartBlock].def.label}に隠れている。`, "sys");
+    } else if (S.mon.vampire && !S.vampRevealed && S.vampHeartBlock){
       const hb = S.blocks[S.vampHeartBlock];
       if (key === S.vampHeartBlock) log("……鼓動が強い！ この部位の奥で心臓が脈打っている。切り進めれば露出するはずだ。", "good");
       else if (hb && (hb.def.adj.includes(key) || S.blocks[key].def.adj.includes(S.vampHeartBlock))) log("……かすかな鼓動を感じる。心臓は隣の部位にありそうだ。", "sys");
