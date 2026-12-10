@@ -866,10 +866,10 @@ const BOSS_POOL_NORMAL = ["dragon","octopus","powderturtle"]; // 通常ランの
 const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; // 旧セーブ（固定編成時代）の互換用
 // 通常プールは店の格で段階的に広がる（最初から全部は出ない）
 const POOL_TIERS = [
-  ["crab","bird","boar","slime","cocoon","skeleton"],          // 駆け出し：素直な顔ぶれ
-  ["catfish","tree","frozen","golem","mummy"],                  // 一人前
-  ["chimera","diamondrat","gorgon","seaserpent","youngdragon"], // 熟練
-  ["mandrake","mushroom"],                                      // 名店：癖の強い2種
+  ["crab","bird","boar","slime","cocoon","skeleton"],                    // 駆け出し：素直な顔ぶれ
+  ["catfish","tree","frozen","golem","mummy","mandrake","mushroom"],     // 一人前（マンドレイク・動くキノコは名店から前倒し、2026-12-10 まろ判断）
+  ["chimera","diamondrat","gorgon","seaserpent","youngdragon"],          // 熟練
+  [],                                                                    // 名店：通常枠は別途追加予定（ボス枠に赤龍が入る）
 ];
 function availablePool(){
   const meta = loadMeta();
@@ -2255,7 +2255,7 @@ function renderTitle(){
       const [cur, tgt] = a.prog(meta.stats);
       return `<p class="${got ? "" : "notgot"}">${got ? "🏆" : "・"} <b>${a.name}</b>：${a.desc}（${Math.min(cur, tgt).toLocaleString()}/${tgt.toLocaleString()}）${a.reward ? `<br>報酬：${a.reward}` : ""}</p>`;
     }).join("") +
-    POOL_TIERS.map((t, i) => `<p class="${rankIdx >= i ? "" : "notgot"}">格「${RANKS[i].name}」からの依頼：${t.map(k => MONSTER_BY_KEY[k].name).join("・")}${i === 3 ? "／ボスに赤龍" : ""}</p>`).join("");
+    POOL_TIERS.map((t, i) => `<p class="${rankIdx >= i ? "" : "notgot"}">格「${RANKS[i].name}」からの依頼：${t.length ? t.map(k => MONSTER_BY_KEY[k].name).join("・") : "（通常枠は追加予定）"}${i === 3 ? "／ボスに赤龍" : ""}</p>`).join("");
   const renoHtml = `<p style="margin-top:14px">🏠 <b>店の改装</b>（貯金 <b>${(meta.savings || 0).toLocaleString()}G</b>）<br><span class="notgot">ラン終了時に、そのランの売上の2割が貯金に入る。改装は永久で、強さではなく選択肢が広がる</span></p>` +
     RENOVATIONS.map(r => {
       if ((meta.reno || []).includes(r.id))
