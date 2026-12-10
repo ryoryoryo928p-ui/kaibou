@@ -214,7 +214,7 @@ const UNLOCK_POOL = ["血止め","二枚刃","標本瓶"];
 Object.assign(CARDS, {
   "骨切り+":     { proc:4, cut:true,  bold:true,  cat:"bone",     freshCost:1, desc:"進化。処理4で一気に切る。血抜き前は噴く" },
   "丁寧に切る+": { proc:1, cut:true,  bold:false, cat:"careful",  freshCost:1, qPlus:2, desc:"進化。品質+2、事故が起きない" },
-  "観察+":       { proc:0, cut:false, bold:false, cat:"observe",  freshCost:0, desc:"進化。鮮度を消費せずに観察できる" },
+  "観察+":       { proc:0, cut:false, bold:false, cat:"observe",  freshCost:0, observeAdj:true, desc:"進化。鮮度を消費せず、対象と隣の部位1つを同時に観察できる" },
   "押さえて切る+":{ proc:2, cut:true,  bold:true,  cat:"sub",      freshCost:1, clean:true, desc:"進化。代用手技だが品質低下も上限もない" },
   "焼き切る+":   { proc:2, cut:true,  bold:true,  cat:"burn",     freshCost:1, clean:true, desc:"進化。焦げの品質低下なし。寄生虫を焼ける" },
   "皮剥ぎ+":     { proc:3, cut:true,  bold:false, cat:"peel",     freshCost:1, desc:"進化。処理3で皮・鱗を剥ぐ" },
@@ -1807,8 +1807,12 @@ function playCard(handIdx){
       for (const d2 of S.mon.blocks) if (observeBlock(d2.id)) n++;
       S.observed = true;
       log(n ? "解剖図の写しで全ブロックの癖が分かった。" : "解剖図の写し：もう全部観察済みだ。", n ? "good" : "sys");
-    } else if (!observeBlock(key)){
-      log(`${b.def.label}は観察済みだ。`, "sys");
+    } else {
+      if (!observeBlock(key)) log(`${b.def.label}は観察済みだ。`, "sys");
+      if (def.observeAdj){ // 観察+：隣の部位1つも同時に見る
+        const nb = (b.def.adj || []).find(id => { const x = S.blocks[id]; return x && !x.done && !x.missing && !x.observed; });
+        if (nb) observeBlock(nb);
+      }
     }
     // ヴァンパイア：観察で鼓動の強さが分かる（強い＝その部位／弱い＝隣／ない＝遠い）
     if (S.mon.vampire && !S.vampRevealed && S.vampHeartBlock){
