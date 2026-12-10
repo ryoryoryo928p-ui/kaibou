@@ -155,6 +155,7 @@
   <div id="handHead">
     <span>ブロックを選んでから、カードをタップで使う</span>
     <button id="prepBtn">解剖準備：手札を引き直す</button>
+    <button id="apprenticeBtn" style="display:none">弟子の観察（無料・1日1回）</button>
     <button id="passBtn">様子見（鮮度-1）</button>
   </div>
   <div id="hand"></div>
@@ -1927,11 +1928,17 @@ function deckUnlocked(key, meta){
 }
 // ---------- 店の改装（貯金で買う永久要素。強さではなく選択肢が広がる） ----------
 const RENOVATIONS = [
-  { id:"chartshelf", name:"記録棚の拡張",     price:4000, desc:"解剖図の完成が1回早くなる（通常2回／ボス3回）" },
-  { id:"showcase",   name:"冷蔵ショーケース", price:5000, desc:"夜ショップの持ち込みアイテム棚が+1種になる" },
-  { id:"route",      name:"仕入れルート開拓", price:7000, desc:"夜ショップのカード追加の選択肢が4択になる" },
-  { id:"toolshelf",  name:"道具棚の拡張",     price:9000, desc:"夜ショップの道具の購入枠が2枠になる" },
+  { id:"chartshelf", name:"記録棚の拡張",     price:6000,  icon:"📚", desc:"解剖図の完成が1回早くなる（通常2回／ボス3回）" },
+  { id:"showcase",   name:"冷蔵ショーケース", price:8000,  icon:"🧊", desc:"夜ショップの持ち込みアイテム棚が+1種になる" },
+  { id:"workshop",   name:"作業場の拡張",     price:8000,  icon:"🔨", desc:"カード進化が300G安くなる（1200G→900G）" },
+  { id:"signboard",  name:"看板の新調",       price:10000, icon:"🪧", desc:"ラン開始時の評判+1" },
+  { id:"route",      name:"仕入れルート開拓", price:10000, icon:"🛒", desc:"夜ショップのカード追加の選択肢が4択になる" },
+  { id:"toolshelf",  name:"道具棚の拡張",     price:14000, icon:"🧰", desc:"夜ショップの道具の購入枠が2枠になる" },
+  { id:"workbench",  name:"解剖台の拡張",     price:15000, icon:"🔪", desc:"手札が6枚になる" },
+  { id:"apprentice", name:"弟子の雇用",       price:20000, icon:"🧑‍🎓", desc:"1日1回、弟子が無料で1部位を観察してくれる" },
 ];
+function evolvePrice(){ return hasReno("workshop") ? EVOLVE_PRICE - 300 : EVOLVE_PRICE; }
+function handSize(){ return hasReno("workbench") ? 6 : 5; }
 function hasReno(id){ return (loadMeta().reno || []).includes(id); }
 function buyReno(id){
   const meta = loadMeta();
@@ -1940,7 +1947,8 @@ function buyReno(id){
   meta.savings -= r.price;
   meta.reno.push(id);
   saveMeta(meta);
-  renderTitle();
+  se("coin");
+  renderTitle("tabAch");
 }
 // ---------- デバッグモード（タイトルの看板を5回タップ→コード 928） ----------
 function seedDebugMeta(){
@@ -2128,7 +2136,7 @@ function startRun(){
   const meta = loadMeta();
   const deckKey = (START_DECKS[selDeck] && deckUnlocked(selDeck, meta)) ? selDeck : "standard";
   const expert = meta.clears >= 1 && selExpert;
-  R = { day:0, money:SHOP.startMoney, rep:5, totalSales:0, boldPlays:0,
+  R = { day:0, money:SHOP.startMoney, rep:5 + (hasReno("signboard") ? 1 : 0), totalSales:0, boldPlays:0,
         deckNames: START_DECKS[deckKey].cards.slice(), tools:[], items:{},
         deckType: deckKey, expert, lineup: rollLineup(expert) };
   log("怪物解剖屋、開店。7日間を生き残れ。評判が0で店は潰れる。", "sys");
@@ -2425,7 +2433,7 @@ function startDay(){
   }
   if (S.blocks[S.selected].missing)
     S.selected = mon.blocks.find(d => !S.blocks[d.id].missing).id;
-  for (let i=0;i<5;i++) drawCard(true);
+  for (let i=0;i<handSize();i++) drawCard(true);
   document.getElementById("subtitle").textContent =
     `${R.day+1}日目：${mon.name}${variant ? "（" + variant.label + "）" : ""}${dayEvent ? "／" + dayEvent.name : ""}`;
   log(`■ ${R.day+1}日目：${mon.name}が運び込まれた。鮮度${S.freshness}。`, "sys");
@@ -3248,8 +3256,16 @@ document.getElementById("prepBtn").addEventListener("click", () => {
   if (!DEBUG) S.mulliganUsed = true;
   S.deck = shuffle(S.deck.concat(S.hand)); // 手札を山札に戻して混ぜ直す
   S.hand = [];
-  for (let i=0;i<5;i++) drawCard(true);
+  for (let i=0;i<handSize();i++) drawCard(true);
   log(DEBUG ? "【DEBUG】手札をシャッフルした。" : "解剖準備：手札を引き直した（この怪物ではもう使えない）。", "sys");
+  render();
+});
+document.getElementById("apprenticeBtn").addEventListener("click", () => {
+  if (!S || S.phase !== "play" || S.apprenticeUsed || !hasReno("apprentice")) return;
+  if (S.blocks[S.selected].observed){ log("弟子「その部位はもう分かってますよ」", "sys"); return; }
+  S.apprenticeUsed = true;
+  observeBlock(S.selected);
+  log("弟子が観察してくれた（無料）。", "good");
   render();
 });
 
@@ -3516,14 +3532,14 @@ function chartNeed(mon){
   return (isBoss ? 4 : 3) - (hasReno("chartshelf") ? 1 : 0);
 }
 function shopEvolve(name){
-  if (!S.shop || S.shop.evolved || R.money < EVOLVE_PRICE) return;
+  if (!S.shop || S.shop.evolved || R.money < evolvePrice()) return;
   const to = EVOLVE[name];
   const i = R.deckNames.indexOf(name);
   if (!to || i < 0) return;
-  R.money -= EVOLVE_PRICE;
+  R.money -= evolvePrice();
   R.deckNames[i] = to;
   S.shop.evolved = true;
-  se("evolve"); log(`夜：カード「${name}」が「${to}」に進化した（${EVOLVE_PRICE}G）。`, "good");
+  se("evolve"); log(`夜：カード「${name}」が「${to}」に進化した（${evolvePrice()}G）。`, "good");
   renderEnd();
 }
 function proceedNext(){
@@ -3546,13 +3562,13 @@ let bgmAudio = null, bgmScene = null;
 let bgmMuted = false;
 try { bgmMuted = localStorage.getItem("kaibou-bgm-muted") === "1"; } catch(e){}
 // 音量設定（0〜1、タイトルのスライダーで調整・保存される）
-let bgmVol = 1, seVol = 1;
+let bgmVol = 0.5, seVol = 0.5;
 try {
   const v = JSON.parse(localStorage.getItem("kaibou-vol") || "null");
   if (v){ bgmVol = Math.min(1, Math.max(0, v.bgm)); seVol = Math.min(1, Math.max(0, v.se)); }
 } catch(e){}
 function saveVol(){ try { localStorage.setItem("kaibou-vol", JSON.stringify({ bgm: bgmVol, se: seVol })); } catch(e){} }
-function applyBgmVol(){ if (bgmAudio) bgmAudio.volume = (bgmScene === "title" ? 0.07 : 0.16) * bgmVol; }
+function applyBgmVol(){ if (bgmAudio) bgmAudio.volume = (bgmScene === "title" ? 0.14 : 0.32) * bgmVol; }
 function playBgm(scene){
   if (bgmScene === scene) return;
   bgmScene = scene;
@@ -3568,7 +3584,7 @@ function playBgm(scene){
     const src = (window.BGM_DATA || {})[key];
     if (!src) return;
     if (!bgmAudio) bgmAudio = new Audio();
-    bgmAudio.volume = (scene === "title" ? 0.07 : 0.16) * bgmVol;
+    bgmAudio.volume = (scene === "title" ? 0.14 : 0.32) * bgmVol;
     bgmAudio.loop = !(scene === "clear" || scene === "gameover"); // ジングルは1回だけ
     if (bgmAudio.src !== src) bgmAudio.src = src;
     if (!bgmMuted) bgmAudio.play().catch(() => {});
@@ -3616,7 +3632,7 @@ function se(name){
       o.type = type || "sine";
       o.frequency.setValueAtTime(freq, t + (delay || 0));
       if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + (delay || 0) + dur);
-      g.gain.setValueAtTime((vol || 0.12) * seVol, t + (delay || 0));
+      g.gain.setValueAtTime((vol || 0.12) * seVol * 2, t + (delay || 0));
       g.gain.exponentialRampToValueAtTime(0.001, t + (delay || 0) + dur);
       o.connect(g).connect(seCtx.destination);
       o.start(t + (delay || 0)); o.stop(t + (delay || 0) + dur + 0.02);
@@ -3628,7 +3644,7 @@ function se(name){
       for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
       const src = seCtx.createBufferSource(); src.buffer = buf;
       const f = seCtx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq || 1800;
-      const g = seCtx.createGain(); g.gain.value = (vol || 0.15) * seVol;
+      const g = seCtx.createGain(); g.gain.value = (vol || 0.15) * seVol * 2;
       src.connect(f).connect(g).connect(seCtx.destination);
       src.start(t);
     };
@@ -3640,7 +3656,7 @@ function se(name){
     else if (name === "evolve"){ [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.14, "triangle", 0.09, i * 0.08)); }
   } catch(e){}
 }
-function renderTitle(){
+function renderTitle(activeTab){
   playBgm("title");
   const z = loadZukan();
   const names = Object.keys(z);
@@ -3699,6 +3715,7 @@ function renderTitle(){
     <div class="signboard">
       <h2 id="titleLogo">怪物解剖屋${DEBUG ? ' <span class="badge bad">DEBUG</span>' : ""}</h2>
       <div class="parade">${parade}</div>
+      ${(meta.reno || []).length ? `<p class="oyakata">${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
       <p class="rankline">称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
@@ -3706,12 +3723,12 @@ function renderTitle(){
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
     評判が0になると店は潰れる。怪物は毎回抽選で変わり、7日目には巨大なボスが来る。</p>
     <div class="tabs">
-      <button id="tabShop" class="on">お店</button>
+      <button id="tabShop" class="${activeTab === "tabAch" ? "" : "on"}">お店</button>
       <button id="tabZukan">解剖図鑑（${names.length}）</button>
       <button id="tabHow">遊び方</button>
-      <button id="tabAch">実績・店の格</button>
+      <button id="tabAch" class="${activeTab === "tabAch" ? "on" : ""}">実績・店の格</button>
     </div>
-    <div id="paneShop">
+    <div id="paneShop" style="display:${activeTab === "tabAch" ? "none" : ""}">
       <p class="notgot">🔊 音量　BGM <input type="range" id="bgmVol" min="0" max="100" value="${Math.round(bgmVol * 100)}" style="vertical-align:middle; width:110px;">　SE <input type="range" id="seVol" min="0" max="100" value="${Math.round(seVol * 100)}" style="vertical-align:middle; width:110px;"></p>
       ${deckHtml}
       ${expertHtml}
@@ -3722,7 +3739,7 @@ function renderTitle(){
     <div id="paneZukan" style="display:none">
       ${zHtml}
     </div>
-    <div id="paneAch" style="display:none">
+    <div id="paneAch" style="display:${activeTab === "tabAch" ? "" : "none"}">
       ${achHtml}
       ${renoHtml}
     </div>
@@ -3861,8 +3878,8 @@ function renderEnd(){
       for (const n of R.deckNames) if (EVOLVE[n]) evCounts[n] = (evCounts[n] || 0) + 1;
       const evNames = Object.keys(evCounts).sort();
       html += evNames.length
-        ? `<p>カードを1枚進化させる（${EVOLVE_PRICE}G）</p><div class="decklist">` + evNames.map(n =>
-            `<button data-evolve="${n}" ${R.money < EVOLVE_PRICE ? "disabled" : ""}>${n}×${evCounts[n]} → ${EVOLVE[n]}</button>`).join("") + `</div>`
+        ? `<p>カードを1枚進化させる（${evolvePrice()}G）</p><div class="decklist">` + evNames.map(n =>
+            `<button data-evolve="${n}" ${R.money < evolvePrice() ? "disabled" : ""}>${n}×${evCounts[n]} → ${EVOLVE[n]}</button>`).join("") + `</div>`
         : `<p class="notgot">進化できるカードがない</p>`;
     } else html += `<p class="sumline">カード進化：済み</p>`;
     const toolList = Object.keys(TOOLS).filter(id => !R.tools.includes(id));
@@ -4077,6 +4094,12 @@ function render(){
   const pb = document.getElementById("prepBtn");
   pb.disabled = !(S.phase === "play" && (DEBUG || (S.actions === 0 && !S.mulliganUsed)));
   pb.textContent = DEBUG ? "手札シャッフル（DEBUG・何度でも）" : S.mulliganUsed ? "解剖準備：使用済み" : "解剖準備：手札を引き直す";
+  const ab = document.getElementById("apprenticeBtn");
+  if (ab){
+    ab.style.display = hasReno("apprentice") ? "" : "none";
+    ab.disabled = !!S.apprenticeUsed;
+    ab.textContent = S.apprenticeUsed ? "弟子の観察：使用済み" : "弟子の観察（無料・1日1回）";
+  }
   saveGame();
 }
 
