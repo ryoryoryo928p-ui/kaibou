@@ -1262,6 +1262,7 @@ function loadMeta(){
     if (d && typeof d.clears === "number")
       return { clears: d.clears|0, bestScore: d.bestScore||0, bestScoreExpert: d.bestScoreExpert||0,
                charts: Array.isArray(d.charts) ? d.charts.slice() : [],
+               observed: (d.observed && typeof d.observed === "object") ? d.observed : {},
                warns: Array.isArray(d.warns) ? d.warns.slice() : [],
                totalScore: d.totalScore || 0,
                stats: Object.assign({ dissections:0, sCount:0, sales:0, bold:0, poisonCalm:0, gorgonClean:0, repClear:0 }, d.stats || {}),
@@ -1270,7 +1271,7 @@ function loadMeta(){
                reno: Array.isArray(d.reno) ? d.reno.slice() : [],
                debugSeeded: !!d.debugSeeded };
   } catch(e){}
-  return { clears:0, bestScore:0, bestScoreExpert:0, charts:[], warns:[], totalScore:0,
+  return { clears:0, bestScore:0, bestScoreExpert:0, charts:[], observed:{}, warns:[], totalScore:0,
            stats:{ dissections:0, sCount:0, sales:0, bold:0, poisonCalm:0, gorgonClean:0, repClear:0 }, ach:[], savings:0, reno:[], debugSeeded:false };
 }
 function saveMeta(m){ try { localStorage.setItem(metaKey(), JSON.stringify(m)); } catch(e){} }
@@ -1736,6 +1737,11 @@ function startDay(){
   // 解剖図（永久所持）：その種は全ブロック最初から観察済み（墨袋の情報隠しも解ける）
   const hasChart = !dbgNoChart && !mon.randomGimmicks && (loadMeta().charts || []).includes(mon.name);
   if (hasChart) for (const id in blocks){ blocks[id].observed = true; blocks[id].inkSeen = true; }
+  // 部位ごとの観察記憶（デバッグの解剖図なしモードでは無効）
+  if (!hasChart && !dbgNoChart && !mon.randomGimmicks){
+    const mem = (loadMeta().observed || {})[mon.name] || [];
+    for (const id of mem) if (blocks[id]){ blocks[id].observed = true; blocks[id].inkSeen = true; }
+  }
   // 日替わりイベント（2日目以降、60%で発生。カード系はデッキ構築前に適用する）
   let dayEvent = null;
   if (dbgPreservedEvent){ dayEvent = dbgPreservedEvent.event; dbgPreservedEvent = null; } // デバッグのモンスター変更時は出来事を引き継ぐ
@@ -2009,6 +2015,13 @@ function observeBlock(key){
   b.observed = true;
   b.inkSeen = true; // 墨で隠れていても、観察した部位だけは様子が分かる
   log(`観察【${b.def.label}】${b.def.gim || "目立ったギミックはない"}／対処：${b.def.counter || "特になし"}`, "good");
+  // 部位ごとの観察記憶：次に同じ種と当たった時、その部位は最初から観察済み（悪魔は配置が変わるので除く）
+  if (!S.mon.randomGimmicks){
+    const meta = loadMeta();
+    meta.observed = meta.observed || {};
+    const list = meta.observed[S.mon.name] || (meta.observed[S.mon.name] = []);
+    if (!list.includes(key)){ list.push(key); saveMeta(meta); }
+  }
   return true;
 }
 
@@ -2910,8 +2923,9 @@ function renderTitle(){
   const zHtml = names.length
     ? names.map(n => {
         const m = MONSTERS.find(x => x.name === n);
+        const obsMem = ((loadMeta().observed || {})[n] || []).length;
         const prog = chartsOwned.includes(n) ? ' <span class="badge good">図あり</span>'
-          : (m && !m.randomGimmicks) ? ` <span class="badge">図まであと${Math.max(0, chartNeed(m) - z[n].count)}回</span>` : "";
+          : (m && !m.randomGimmicks) ? ` <span class="badge">図まであと${Math.max(0, chartNeed(m) - z[n].count)}回</span> <span class="badge">観察済み ${obsMem}/${m.blocks.length}部位</span>` : "";
         return `<p class="notgot">📖 <b>${n}</b>（解剖 ${z[n].count} 回）${prog}<br>${z[n].hint}</p>`;
       }).join("")
     : `<p class="notgot">まだ解剖した怪物はいない。</p>`;
@@ -2988,7 +3002,7 @@ function renderTitle(){
       <p><b>観察</b>：『観察』カードで部位を調べると、ギミックと対処法が分かる。初見の怪物ほど観察が効く。危ないギミックは初遭遇時に警告ポップが出る（1回だけ）。</p>
       <p><b>解剖準備</b>：1日1回、最初の行動前だけ、手札を無料で引き直せる。</p>
       <p><b>夜のお店</b>：稼いだ金でカードの追加・除去・進化（1晩1枚、進化先はカードごとに固定）、永久の道具、使い切りの持ち込みアイテムが買える。</p>
-      <p><b>解剖図</b>：同じ種を3回（ボスは4回）解剖すると、その種の解剖図が完成する。持っている種は全ブロックのギミック・対処法が最初から分かる。悪魔だけは図が存在しない。</p>
+      <p><b>解剖図</b>：同じ種を3回（ボスは4回）解剖すると、その種の解剖図が完成する。持っている種は全ブロックのギミック・対処法が最初から分かる。悪魔だけは図が存在しない。観察した部位は次から観察しなくても分かる（部位ごとに記憶される）。</p>
       <p><b>日替わりイベント</b>：2日目以降、朝にその日の出来事が起きることがある（鮮度や価格の変動、カードの進化・紛失、お邪魔カードの混入など）。</p>
       <p><b>引き継ぎ</b>：ランをまたいで残るのは図鑑・解剖図・称号だけ。強さは引き継がない。</p>
       <p><b>店の格と実績</b>：スコアは全ラン累計で「店の格」に積み上がる。格が上がると、格がないと任せてもらえない怪物が依頼に来るようになる（最初は素直な顔ぶれだけ）。最終日に稼いだ分も格に効くから、ボス相手でも金を取りに行く意味がある。実績を達成すると上位デッキや新しい怪物が解禁される（タイトルの「実績・店の格」タブで進捗が見られる）。ラン終了時に売上の2割が「店の貯金」に入り、改装（選択肢が広がる永久要素）に使える。</p>
