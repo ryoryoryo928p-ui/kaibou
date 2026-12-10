@@ -1911,12 +1911,34 @@ const ACHIEVEMENTS = [
   { id:"poison5",   name:"毒の扱い手",     desc:"毒袋を破裂させずに5回処理する",   reward:null,                                prog: st => [st.poisonCalm, 5],       test: st => st.poisonCalm >= 5 },
   { id:"gorgon",    name:"目を合わせない者", desc:"ゴルゴーンを石化せずに解剖しきる", reward:null,                             prog: st => [st.gorgonClean, 1],      test: st => st.gorgonClean >= 1 },
   { id:"rep10",     name:"評判の店",       desc:"評判10以上でクリアする",           reward:null,                                prog: st => [st.repClear, 1],         test: st => st.repClear >= 1 },
+  { id:"zukan17",   name:"見聞",           desc:"17種の怪物を解剖する",             reward:null,                                prog: () => [zukanCount(), 17],       test: () => zukanCount() >= 17 },
+  { id:"zukan34",   name:"怪物博士",       desc:"全34種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 34],       test: () => zukanCount() >= 34 },
+  { id:"observe10", name:"観察眼",         desc:"全部位を観察しきった種を10種作る", reward:null,                                prog: (st, m) => [fullyObservedCount(m), 10], test: (st, m) => fullyObservedCount(m) >= 10 },
+  { id:"bossAll",   name:"ボスハンター",   desc:"ボス7種すべてを解剖する",          reward:null,                                prog: st => [(st.bossTypes || []).length, 7], test: st => (st.bossTypes || []).length >= 7 },
+  { id:"both10",    name:"二兎を追う者",   desc:"両方の注文を累計10回達成する",     reward:null,                                prog: st => [st.bothOrders || 0, 10],  test: st => (st.bothOrders || 0) >= 10 },
+  { id:"expert1",   name:"熟練の証",       desc:"熟練ランをクリアする",             reward:null,                                prog: st => [st.expertClear || 0, 1],  test: st => (st.expertClear || 0) >= 1 },
+  { id:"sales500k", name:"大繁盛",         desc:"累計売上が500,000Gに届く",         reward:null,                                prog: st => [st.sales, 500000],       test: st => st.sales >= 500000 },
+  { id:"dissect200",name:"解剖の鬼",       desc:"累計200体を解剖する",              reward:null,                                prog: st => [st.dissections, 200],    test: st => st.dissections >= 200 },
+  { id:"renoAll",   name:"改装完了",       desc:"店の改装をすべて終える",           reward:null,                                prog: (st, m) => [(m.reno || []).length, RENOVATIONS.length], test: (st, m) => (m.reno || []).length >= RENOVATIONS.length },
+  { id:"appr20",    name:"弟子想い",       desc:"弟子の観察を累計20回使う",         reward:null,                                prog: st => [st.apprenticeUses || 0, 20], test: st => (st.apprenticeUses || 0) >= 20 },
 ];
+function zukanCount(){ return Object.keys(loadZukan()).length; }
+function fullyObservedCount(meta){
+  const obs = meta.observed || {};
+  let n = 0;
+  for (const key in MONSTER_BY_KEY){
+    const m = MONSTER_BY_KEY[key];
+    if (m.randomGimmicks) continue;
+    const seen = obs[m.name] || [];
+    if (m.blocks.every(b => seen.includes(b.id))) n++;
+  }
+  return n;
+}
 function checkAchievements(meta){
   const news = [];
   if (!Array.isArray(meta.ach)) meta.ach = [];
   for (const a of ACHIEVEMENTS){
-    if (!meta.ach.includes(a.id) && a.test(meta.stats)){ meta.ach.push(a.id); news.push(a); }
+    if (!meta.ach.includes(a.id) && a.test(meta.stats, meta)){ meta.ach.push(a.id); news.push(a); }
   }
   return news;
 }
@@ -3264,6 +3286,7 @@ document.getElementById("apprenticeBtn").addEventListener("click", () => {
   if (!S || S.phase !== "play" || S.apprenticeUsed || !hasReno("apprentice")) return;
   if (S.blocks[S.selected].observed){ log("弟子「その部位はもう分かってますよ」", "sys"); return; }
   S.apprenticeUsed = true;
+  { const m2 = loadMeta(); m2.stats.apprenticeUses = (m2.stats.apprenticeUses || 0) + 1; saveMeta(m2); }
   observeBlock(S.selected);
   log("弟子が観察してくれた（無料）。", "good");
   render();
@@ -3410,6 +3433,12 @@ function finishDay(){
     if (mon.poison && !S.poisonBurst) meta.stats.poisonCalm += 1;
     if (mon.gaze && !S.everPetrified) meta.stats.gorgonClean += 1;
     if (cleared && R.rep >= 10) meta.stats.repClear += 1;
+    if (orderResults.every(r => r.ok)) meta.stats.bothOrders = (meta.stats.bothOrders || 0) + 1;
+    if (cleared && R.expert) meta.stats.expertClear = 1;
+    if (BOSS_POOL.some(b => b.key === mon.key)){
+      if (!Array.isArray(meta.stats.bossTypes)) meta.stats.bossTypes = [];
+      if (!meta.stats.bossTypes.includes(mon.key)) meta.stats.bossTypes.push(mon.key);
+    }
     if (cleared || gameOver){
       const prevRank = rankOf(meta.totalScore || 0);
       meta.totalScore = (meta.totalScore || 0) + score;
@@ -3706,7 +3735,7 @@ function renderTitle(activeTab){
     (rankIdx < RANKS.length - 1 ? `<br><span class="notgot">次の格「${RANKS[rankIdx + 1].name}」まであと ${(RANKS[rankIdx + 1].at - (meta.totalScore || 0)).toLocaleString()}。格が上がると格の高い依頼（怪物）が来るようになる</span>` : `<br><span class="notgot">最高の格。どんな依頼でも任せてもらえる</span>`) + `</p>` +
     ACHIEVEMENTS.map(a => {
       const got = (meta.ach || []).includes(a.id);
-      const [cur, tgt] = a.prog(meta.stats);
+      const [cur, tgt] = a.prog(meta.stats, meta);
       return `<p class="${got ? "" : "notgot"}">${got ? "🏆" : "・"} <b>${a.name}</b>：${a.desc}（${Math.min(cur, tgt).toLocaleString()}/${tgt.toLocaleString()}）${a.reward ? `<br>報酬：${a.reward}` : ""}</p>`;
     }).join("") +
     POOL_TIERS.map((t, i) => `<p class="${rankIdx >= i ? "" : "notgot"}">格「${RANKS[i].name}」からの依頼：${t.length ? t.map(k => MONSTER_BY_KEY[k].name).join("・") : "（通常枠は追加予定）"}${i === 1 ? "／ボスに一つ目巨人" : i === 2 ? "／ボスにサンダーバード" : i === 3 ? "／ボスに赤龍" : i === 4 ? "／ボスに悪魔" : ""}</p>`).join("");
@@ -3731,7 +3760,7 @@ function renderTitle(activeTab){
     <div class="signboard">
       <h2 id="titleLogo">怪物解剖屋${DEBUG ? ' <span class="badge bad">DEBUG</span>' : ""}</h2>
       <div class="parade">${parade}</div>
-      ${(meta.reno || []).length ? `<p class="oyakata">${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
+      ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
       <p class="rankline">称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
@@ -3753,6 +3782,7 @@ function renderTitle(activeTab){
       ${testHtml}
     </div>
     <div id="paneZukan" style="display:none">
+      <p class="notgot">解剖した種：${zukanCount()} / 34${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
       ${zHtml}
     </div>
     <div id="paneAch" style="display:${activeTab === "tabAch" ? "" : "none"}">
