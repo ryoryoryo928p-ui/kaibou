@@ -125,6 +125,8 @@
     <button id="dbgFresh">鮮度+5</button>
     <button id="dbgMoney">金+10000</button>
     <button id="dbgRep">評判+3</button>
+    <select id="dbgMonSel"></select>
+    <button id="dbgMonBtn">モンスター変更</button>
   </div>
   <div id="stats"></div>
   <div id="orders"></div>
@@ -1631,7 +1633,8 @@ function startDay(){
   if (hasChart) for (const id in blocks){ blocks[id].observed = true; blocks[id].inkSeen = true; }
   // 日替わりイベント（2日目以降、60%で発生。カード系はデッキ構築前に適用する）
   let dayEvent = null;
-  if (R.day >= 1 && Math.random() < 0.6){
+  if (dbgPreservedEvent){ dayEvent = dbgPreservedEvent.event; dbgPreservedEvent = null; } // デバッグのモンスター変更時は出来事を引き継ぐ
+  else if (R.day >= 1 && Math.random() < 0.6){
     const pool = EVENTS.filter(ev => {
       if (ev.id === "insight") return R.deckNames.some(n => EVOLVE[n]);
       if (ev.id === "loss") return R.deckNames.length > 6;
@@ -1700,7 +1703,10 @@ function startDay(){
   document.getElementById("subtitle").textContent =
     `${R.day+1}日目：${mon.name}${variant ? "（" + variant.label + "）" : ""}${dayEvent ? "／" + dayEvent.name : ""}`;
   log(`■ ${R.day+1}日目：${mon.name}が運び込まれた。鮮度${S.freshness}。`, "sys");
-  if (dayEvent) log(`今日の出来事【${dayEvent.name}】${dayEvent.desc}${dayEvent.note ? "：" + dayEvent.note : ""}`, "sys");
+  if (dayEvent){
+    log(`今日の出来事【${dayEvent.name}】${dayEvent.desc}${dayEvent.note ? "：" + dayEvent.note : ""}`, "sys");
+    popupWarn("📅 今日の出来事【" + dayEvent.name + "】", dayEvent.desc + (dayEvent.note ? "<br>" + dayEvent.note : ""));
+  }
   if (variant) log(`個体差【${variant.label}】${variantDesc(variant)}`, "bad");
   if (hasChart) log(`解剖図（${mon.name}）を持っている：全ブロックのギミック・対処法が最初から分かる。`, "good");
   log(`図鑑メモ：${mon.hint}`, "sys");
@@ -3194,6 +3200,17 @@ function render(){
 document.getElementById("dbgFresh").addEventListener("click", () => { if (S && S.phase === "play"){ S.freshness += 5; log("【DEBUG】鮮度+5", "sys"); render(); } });
 document.getElementById("dbgMoney").addEventListener("click", () => { if (R){ R.money += 10000; log("【DEBUG】金+10000", "sys"); if (S) render(); } });
 document.getElementById("dbgRep").addEventListener("click", () => { if (R){ R.rep += 3; log("【DEBUG】評判+3", "sys"); if (S) render(); } });
+// デバッグ：今日のモンスターを変更して日をやり直す（出来事は引き継ぐ。使った持ち込みは戻らない）
+let dbgPreservedEvent = null;
+document.getElementById("dbgMonSel").innerHTML = MONSTERS.map(m => `<option value="${m.key}">${m.name}</option>`).join("");
+document.getElementById("dbgMonBtn").addEventListener("click", () => {
+  if (!DEBUG || !S || S.phase !== "play") return;
+  const key = document.getElementById("dbgMonSel").value;
+  R.lineup[R.day] = key;
+  dbgPreservedEvent = { event: S.event || null };
+  startDay();
+  log(`【DEBUG】モンスターを${S.mon.name}に変更した`, "sys");
+});
 renderTitle();
 </script>
 </body>
