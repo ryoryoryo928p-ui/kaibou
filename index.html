@@ -3538,7 +3538,7 @@ function backToTitle(){
 // ---------- BGM（場面ごと。ブラウザの制限で最初のタップから再生） ----------
 // 音源は bgm-<場面>.js に base64 で埋め込み（GitHubへバイナリを直接置けないため）
 const BGM_SCENES = { title: true, play: true }; // shop / clear / gameover は素材が来たら追加
-const BGM_BOSS_COUNT = 0; // ボス曲の数（bgm-boss1.js〜。ボス戦のたびにランダムで1曲）
+const BGM_BOSS_COUNT = 3; // ボス曲の数（bgm-boss1.js〜。ボス戦のたびにランダムで1曲）
 let bgmAudio = null, bgmScene = null;
 let bgmMuted = false;
 try { bgmMuted = localStorage.getItem("kaibou-bgm-muted") === "1"; } catch(e){}
@@ -3685,7 +3685,8 @@ function renderTitle(){
       <p><b>クレジット</b><br>
       <span class="notgot">タイトルBGM「想い出の魔法」BGMer（https://bgmer.net）<br>
       解剖中BGM「Liquid Bed 11PM」J4U<br>
-      音楽：創作堂さくら紅葉（https://yukizakura.net/）</span></p>
+      ボスBGM「艟艨」「ゲヘナミナインラジエール」創作堂さくら紅葉、「Sublimation」彼方サーバー<br>
+      配布元：創作堂さくら紅葉（https://yukizakura.net/）</span></p>
     </div>`;
   document.getElementById("titleModal").classList.add("show");
   document.getElementById("startBtn").addEventListener("click", startRun);
