@@ -2295,8 +2295,8 @@ function assignDemonGimmicks(base){
   return mon;
 }
 function startDay(){
-  playBgm(R.day === 6 ? "boss" : "play");
   let mon = lineupMonster(R.day);
+  playBgm(R.day === 6 ? "boss" : (mon.key === "goldslime" || mon.key === "mimic") ? "rare" : "play");
   if (mon.randomGimmicks) mon = assignDemonGimmicks(mon); // 悪魔：その日のギミック配置を抽選
   recordZukan(mon);
   const blocks = {};
@@ -3537,7 +3537,7 @@ function backToTitle(){
 // ---------- 描画：タイトル／図鑑 ----------
 // ---------- BGM（場面ごと。ブラウザの制限で最初のタップから再生） ----------
 // 音源は bgm-<場面>.js に base64 で埋め込み（GitHubへバイナリを直接置けないため）
-const BGM_SCENES = { title: true, play: true, shop: true }; // clear / gameover は素材が来たら追加
+const BGM_SCENES = { title: true, play: true, shop: true, clear: true, gameover: true, rare: true };
 const BGM_BOSS_COUNT = 3; // ボス曲の数（bgm-boss1.js〜。ボス戦のたびにランダムで1曲）
 let bgmAudio = null, bgmScene = null;
 let bgmMuted = false;
@@ -3556,7 +3556,8 @@ function playBgm(scene){
     if (bgmScene !== scene) return;
     const src = (window.BGM_DATA || {})[key];
     if (!src) return;
-    if (!bgmAudio){ bgmAudio = new Audio(); bgmAudio.loop = true; bgmAudio.volume = 0.45; }
+    if (!bgmAudio){ bgmAudio = new Audio(); bgmAudio.volume = 0.45; }
+    bgmAudio.loop = !(scene === "clear" || scene === "gameover"); // ジングルは1回だけ
     if (bgmAudio.src !== src) bgmAudio.src = src;
     if (!bgmMuted) bgmAudio.play().catch(() => {});
   };
@@ -3687,6 +3688,8 @@ function renderTitle(){
       解剖中BGM「Liquid Bed 11PM」J4U<br>
       夜ショップBGM「コーヒーブレイク」BGMer（https://bgmer.net）<br>
       ボスBGM「艟艨」「ゲヘナミナインラジエール」創作堂さくら紅葉、「Sublimation」彼方サーバー<br>
+      ジングル「Jingle3」「Jingle1」創作堂さくら紅葉<br>
+      レアモンスターBGM「そんなバカな！」BGMer（https://bgmer.net）<br>
       配布元：創作堂さくら紅葉（https://yukizakura.net/）</span></p>
     </div>`;
   document.getElementById("titleModal").classList.add("show");
