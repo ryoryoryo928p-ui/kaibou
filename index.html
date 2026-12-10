@@ -127,6 +127,10 @@
     <button id="dbgRep">評判+3</button>
     <select id="dbgMonSel"></select>
     <button id="dbgMonBtn">モンスター変更</button>
+    <select id="dbgVarSel"></select>
+    <button id="dbgVarBtn">個体差変更</button>
+    <select id="dbgEvSel"></select>
+    <button id="dbgEvBtn">イベント変更</button>
   </div>
   <div id="stats"></div>
   <div id="orders"></div>
@@ -1695,7 +1699,9 @@ function startDay(){
   const heartDeadlines = {};
   for (const def of mon.blocks) for (const m of def.mats) if (m.heart) heartDeadlines[m.name] = m.heart.deadline;
   // 個体差バリアント（最終日のボスには付けない。熟練ランでも抽選する）
-  const variant = (R.day === 6) ? null : rollVariant(mon);
+  let variant;
+  if (dbgForcedVariant !== undefined){ variant = dbgForcedVariant; dbgForcedVariant = undefined; } // デバッグ指定
+  else variant = (R.day === 6) ? null : rollVariant(mon);
   if (variant && variant.id === "strongHeart")
     for (const k in heartDeadlines) heartDeadlines[k] += 2;
   if (variant && variant.id === "fat")
@@ -2593,14 +2599,15 @@ document.getElementById("passBtn").addEventListener("click", () => {
   afterPlay();
 });
 
-// 解剖準備：その日の最初の行動前（actions==0）に1回だけ、手札を全部引き直せる。鮮度コストなし
+// 解剖準備：その日の最初の行動前（actions==0）に1回だけ、手札を全部引き直せる。鮮度コストなし（デバッグ中は何度でも）
 document.getElementById("prepBtn").addEventListener("click", () => {
-  if (!S || S.phase !== "play" || S.actions !== 0 || S.mulliganUsed) return;
-  S.mulliganUsed = true;
+  if (!S || S.phase !== "play") return;
+  if (!DEBUG && (S.actions !== 0 || S.mulliganUsed)) return;
+  if (!DEBUG) S.mulliganUsed = true;
   S.deck = shuffle(S.deck.concat(S.hand)); // 手札を山札に戻して混ぜ直す
   S.hand = [];
   for (let i=0;i<5;i++) drawCard(true);
-  log("解剖準備：手札を引き直した（この怪物ではもう使えない）。", "sys");
+  log(DEBUG ? "【DEBUG】手札をシャッフルした。" : "解剖準備：手札を引き直した（この怪物ではもう使えない）。", "sys");
   render();
 });
 
@@ -3299,8 +3306,8 @@ function render(){
   document.getElementById("passBtn").disabled = (S.phase !== "play");
   document.getElementById("passBtn").textContent = S.petrified > 0 ? `${S.mon.gaze ? "石化" : "行動不能"}（あと${S.petrified}手）：様子見でやり過ごす` : "様子見（鮮度-1）";
   const pb = document.getElementById("prepBtn");
-  pb.disabled = !(S.phase === "play" && S.actions === 0 && !S.mulliganUsed);
-  pb.textContent = S.mulliganUsed ? "解剖準備：使用済み" : "解剖準備：手札を引き直す";
+  pb.disabled = !(S.phase === "play" && (DEBUG || (S.actions === 0 && !S.mulliganUsed)));
+  pb.textContent = DEBUG ? "手札シャッフル（DEBUG・何度でも）" : S.mulliganUsed ? "解剖準備：使用済み" : "解剖準備：手札を引き直す";
   saveGame();
 }
 
@@ -3310,6 +3317,7 @@ document.getElementById("dbgMoney").addEventListener("click", () => { if (R){ R.
 document.getElementById("dbgRep").addEventListener("click", () => { if (R){ R.rep += 3; log("【DEBUG】評判+3", "sys"); if (S) render(); } });
 // デバッグ：今日のモンスターを変更して日をやり直す（出来事は引き継ぐ。使った持ち込みは戻らない）
 let dbgPreservedEvent = null;
+let dbgForcedVariant = undefined;
 document.getElementById("dbgMonSel").innerHTML = MONSTERS.map(m => `<option value="${m.key}">${m.name}</option>`).join("");
 document.getElementById("dbgMonBtn").addEventListener("click", () => {
   if (!DEBUG || !S || S.phase !== "play") return;
@@ -3318,6 +3326,57 @@ document.getElementById("dbgMonBtn").addEventListener("click", () => {
   dbgPreservedEvent = { event: S.event || null };
   startDay();
   log(`【DEBUG】モンスターを${S.mon.name}に変更した`, "sys");
+});
+// デバッグ：個体差を変更して日をやり直す（出来事は引き継ぐ）
+document.getElementById("dbgVarSel").innerHTML =
+  `<option value="">個体差なし</option>` + Object.keys(VARIANTS).map(id => `<option value="${id}">${VARIANTS[id].label}</option>`).join("");
+document.getElementById("dbgVarBtn").addEventListener("click", () => {
+  if (!DEBUG || !S || S.phase !== "play") return;
+  const id = document.getElementById("dbgVarSel").value;
+  let v = null;
+  if (id){
+    v = { id, label: VARIANTS[id].label };
+    if (id === "veteran"){
+      const list = veteranCandidates(S.mon);
+      if (!list.length){ log("【DEBUG】このモンスターには欠損候補がない", "sys"); return; }
+      v.missing = list[Math.floor(Math.random() * list.length)];
+      v.missingLabel = S.mon.blocks.find(d => d.id === v.missing).label;
+    }
+  }
+  dbgForcedVariant = v;
+  dbgPreservedEvent = { event: S.event || null };
+  startDay();
+  log(`【DEBUG】個体差を${v ? v.label : "なし"}に変更した`, "sys");
+});
+// デバッグ：イベントを変更して日をやり直す（個体差は引き継ぐ。カード系はこの場で適用）
+document.getElementById("dbgEvSel").innerHTML =
+  `<option value="">イベントなし</option>` + EVENTS.map(ev => `<option value="${ev.id}">${ev.name}</option>`).join("");
+document.getElementById("dbgEvBtn").addEventListener("click", () => {
+  if (!DEBUG || !S || S.phase !== "play") return;
+  const id = document.getElementById("dbgEvSel").value;
+  let ev = id ? { ...EVENTS.find(e => e.id === id) } : null;
+  if (ev && ev.id === "insight"){
+    const cand = R.deckNames.map((n, i) => EVOLVE[n] ? i : -1).filter(i => i >= 0);
+    if (cand.length){
+      const i = cand[Math.floor(Math.random() * cand.length)];
+      ev.note = `「${R.deckNames[i]}」が「${EVOLVE[R.deckNames[i]]}」に進化した！`;
+      R.deckNames[i] = EVOLVE[R.deckNames[i]];
+    } else ev.note = "進化できるカードがなかった";
+  } else if (ev && ev.id === "loss"){
+    if (R.deckNames.length > 6){
+      const i = Math.floor(Math.random() * R.deckNames.length);
+      ev.note = `「${R.deckNames[i]}」を失くした（拾った人が400Gで買い取ってくれた）`;
+      R.deckNames.splice(i, 1);
+      R.money += 400;
+    } else ev.note = "デッキが少なくて失くせなかった";
+  } else if (ev && ev.id === "curse"){
+    R.deckNames.push("呪いの札");
+    ev.note = "デッキに「呪いの札」が1枚混ざった（夜ショップで削除できる）";
+  }
+  dbgForcedVariant = S.variant || null;
+  dbgPreservedEvent = { event: ev };
+  startDay();
+  log(`【DEBUG】イベントを${ev ? ev.name : "なし"}に変更した`, "sys");
 });
 renderTitle();
 </script>
