@@ -858,13 +858,18 @@ for (const m of MONSTERS) MONSTER_BY_KEY[m.key] = m;
 const NORMAL_POOL = ["crab","bird","catfish","tree","boar","skeleton","slime","frozen","cocoon","golem","chimera","diamondrat","gorgon","seaserpent","mandrake","mushroom"];
 const BOSS_POOL_NORMAL = ["dragon","octopus","powderturtle"]; // 通常ランの7日目ボス抽選（熟練ランは赤龍固定）
 const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; // 旧セーブ（固定編成時代）の互換用
-// 格と実績で広がる通常プール（格：一人前でミイラ、熟練で若竜。実績：繁盛店でミミック）
+// 通常プールは店の格で段階的に広がる（最初から全部は出ない）
+const POOL_TIERS = [
+  ["crab","bird","boar","slime","cocoon","skeleton"],          // 駆け出し：素直な顔ぶれ
+  ["catfish","tree","frozen","golem","mummy"],                  // 一人前
+  ["chimera","diamondrat","gorgon","seaserpent","youngdragon"], // 熟練
+  ["mandrake","mushroom"],                                      // 名店：癖の強い2種
+];
 function availablePool(){
   const meta = loadMeta();
-  const pool = NORMAL_POOL.slice();
   const rank = rankOf(meta.totalScore || 0);
-  if (rank >= 1) pool.push("mummy");
-  if (rank >= 2) pool.push("youngdragon");
+  let pool = [];
+  for (let i = 0; i <= Math.min(rank, 3); i++) pool = pool.concat(POOL_TIERS[i]);
   if ((meta.ach || []).includes("sales100k")) pool.push("mimic");
   return pool;
 }
@@ -949,10 +954,12 @@ function loadMeta(){
                warns: Array.isArray(d.warns) ? d.warns.slice() : [],
                totalScore: d.totalScore || 0,
                stats: Object.assign({ dissections:0, sCount:0, sales:0, bold:0, poisonCalm:0, gorgonClean:0, repClear:0 }, d.stats || {}),
-               ach: Array.isArray(d.ach) ? d.ach.slice() : [] };
+               ach: Array.isArray(d.ach) ? d.ach.slice() : [],
+               savings: d.savings || 0,
+               reno: Array.isArray(d.reno) ? d.reno.slice() : [] };
   } catch(e){}
   return { clears:0, bestScore:0, bestScoreExpert:0, charts:[], warns:[], totalScore:0,
-           stats:{ dissections:0, sCount:0, sales:0, bold:0, poisonCalm:0, gorgonClean:0, repClear:0 }, ach:[] };
+           stats:{ dissections:0, sCount:0, sales:0, bold:0, poisonCalm:0, gorgonClean:0, repClear:0 }, ach:[], savings:0, reno:[] };
 }
 function saveMeta(m){ try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch(e){} }
 function titleFor(clears){
@@ -989,6 +996,23 @@ function deckUnlocked(key, meta){
   if (key === "craftsman") return (meta.ach || []).includes("s20");
   if (key === "gambler") return (meta.ach || []).includes("bold100");
   return meta.clears >= 1; // 丁寧寄り・大胆寄りは初クリア
+}
+// ---------- 店の改装（貯金で買う永久要素。強さではなく選択肢が広がる） ----------
+const RENOVATIONS = [
+  { id:"chartshelf", name:"陳列棚の拡張",     price:4000, desc:"夜ショップの解剖図の陳列が2種になる" },
+  { id:"showcase",   name:"冷蔵ショーケース", price:5000, desc:"夜ショップの持ち込みアイテム棚が+1種になる" },
+  { id:"route",      name:"仕入れルート開拓", price:7000, desc:"夜ショップのカード追加の選択肢が4択になる" },
+  { id:"toolshelf",  name:"道具棚の拡張",     price:9000, desc:"夜ショップの道具・解剖図の購入枠が2枠になる" },
+];
+function hasReno(id){ return (loadMeta().reno || []).includes(id); }
+function buyReno(id){
+  const meta = loadMeta();
+  const r = RENOVATIONS.find(x => x.id === id);
+  if (!r || (meta.reno || []).includes(id) || (meta.savings || 0) < r.price) return;
+  meta.savings -= r.price;
+  meta.reno.push(id);
+  saveMeta(meta);
+  renderTitle();
 }
 // 熟練ラン：注文の品質条件を1段階上げる（条件なしの注文はそのまま）
 function effMinQ(order){
@@ -2053,8 +2077,15 @@ function finishDay(){
       const prevRank = rankOf(meta.totalScore || 0);
       meta.totalScore = (meta.totalScore || 0) + score;
       const newRank = rankOf(meta.totalScore);
-      if (newRank > prevRank)
-        unlockNews.push(`店の格が「${RANKS[newRank].name}」に上がった！ 格の高い依頼が来るようになる。`);
+      if (newRank > prevRank){
+        const newOnes = (POOL_TIERS[newRank] || []).map(k => MONSTER_BY_KEY[k].name);
+        let extra = newOnes.length ? ` 新しい依頼：${newOnes.join("・")}。` : "";
+        if (newRank === 3) extra += "ボスの依頼に赤龍が加わる。";
+        unlockNews.push(`店の格が「${RANKS[newRank].name}」に上がった！${extra}`);
+      }
+      const saveAmt = Math.floor(R.totalSales * 0.2);
+      meta.savings = (meta.savings || 0) + saveAmt;
+      unlockNews.push(`店の貯金に ${saveAmt}G 入った（このランの売上の2割）。タイトルの「実績・店の格」から改装に使える。`);
     }
     for (const a of checkAchievements(meta))
       unlockNews.push(`実績「${a.name}」を達成！${a.reward ? " " + a.reward + "。" : ""}`);
@@ -2065,12 +2096,13 @@ function finishDay(){
   if (!gameOver && !cleared){
     const poolBase = loadMeta().clears >= 1 ? REWARD_POOL.concat(UNLOCK_POOL) : REWARD_POOL;
     const pool = shuffle(poolBase.slice());
-    // 消耗品棚：毎晩ランダムに2〜3種。解剖図：未所持の種からランダムに1種が道具枠に並ぶ
-    const itemShelf = shuffle(Object.keys(ITEMS).slice()).slice(0, Math.random() < 0.5 ? 2 : 3);
+    // 消耗品棚：毎晩ランダムに2〜3種（改装で+1種）。解剖図：未所持の種からランダムに陳列（改装で2種）
+    const itemShelf = shuffle(Object.keys(ITEMS).slice()).slice(0, (Math.random() < 0.5 ? 2 : 3) + (hasReno("showcase") ? 1 : 0));
     const ownedCharts = loadMeta().charts || [];
     const unowned = MONSTERS.map(m => m.name).filter(n => !ownedCharts.includes(n));
-    const chartOffer = unowned.length ? unowned[Math.floor(Math.random() * unowned.length)] : null;
-    shop = { choices: pool.slice(0,3), added:false, removed:false, toolBought:false, itemShelf, chartOffer };
+    const chartOffers = shuffle(unowned.slice()).slice(0, hasReno("chartshelf") ? 2 : 1);
+    shop = { choices: pool.slice(0, hasReno("route") ? 4 : 3), added:false, removed:false,
+             toolBought:false, toolCount:0, itemShelf, chartOffer: chartOffers[0] || null, chartOffers };
   }
   S.settlement = { total, rows, notGot, orderResults, repDelta, bonusTotal, gameOver, cleared, score,
                    repBefore: R.rep - repDelta, nameTagFound,
@@ -2099,13 +2131,20 @@ function shopRemove(name){
   log(`夜：カード「${name}」を ${SHOP.removePrice}G でデッキから外した。`, "good");
   renderEnd();
 }
+// 道具・解剖図の共有枠（通常1枠、改装「道具棚の拡張」で2枠）
+function toolLimit(){ return hasReno("toolshelf") ? 2 : 1; }
+function toolUsed(){ return S.shop.toolCount || (S.shop.toolBought ? 1 : 0); }
+function useToolSlot(){
+  S.shop.toolCount = toolUsed() + 1;
+  S.shop.toolBought = S.shop.toolCount >= toolLimit();
+}
 function shopTool(id){
-  if (!S.shop || S.shop.toolBought || R.tools.includes(id)) return;
+  if (!S.shop || toolUsed() >= toolLimit() || R.tools.includes(id)) return;
   const t = TOOLS[id];
   if (R.money < t.price) return;
   R.money -= t.price;
   R.tools.push(id);
-  S.shop.toolBought = true;
+  useToolSlot();
   log(`夜：道具「${t.name}」を ${t.price}G で買った。`, "good");
   renderEnd();
 }
@@ -2119,17 +2158,21 @@ function shopBuyItem(id){
   log(`夜：持ち込みアイテム「${it.name}」を ${it.price}G で買った（所持${R.items[id]}個）。`, "good");
   renderEnd();
 }
-function shopBuyChart(){
-  if (!S.shop || S.shop.toolBought || !S.shop.chartOffer) return;
+function shopBuyChart(name){
+  const offers = S.shop.chartOffers || (S.shop.chartOffer ? [S.shop.chartOffer] : []);
+  const target = name || offers[0];
+  if (!S.shop || toolUsed() >= toolLimit() || !target || !offers.includes(target)) return;
   if (R.money < CHART_PRICE) return;
   const meta = loadMeta();
   meta.charts = meta.charts || [];
-  if (meta.charts.includes(S.shop.chartOffer)) return;
+  if (meta.charts.includes(target)) return;
   R.money -= CHART_PRICE;
-  meta.charts.push(S.shop.chartOffer);
+  meta.charts.push(target);
   saveMeta(meta);
-  S.shop.toolBought = true; // 道具枠と共有で1晩1つまで
-  log(`夜：「${S.shop.chartOffer}の解剖図」を ${CHART_PRICE}G で買った（永久所持）。`, "good");
+  useToolSlot(); // 道具枠と共有
+  S.shop.chartOffers = offers.filter(n => n !== target);
+  S.shop.chartOffer = S.shop.chartOffers[0] || null;
+  log(`夜：「${target}の解剖図」を ${CHART_PRICE}G で買った（永久所持）。`, "good");
   renderEnd();
 }
 function proceedNext(){
@@ -2173,6 +2216,14 @@ function renderTitle(){
       const got = (meta.ach || []).includes(a.id);
       const [cur, tgt] = a.prog(meta.stats);
       return `<p class="${got ? "" : "notgot"}">${got ? "🏆" : "・"} <b>${a.name}</b>：${a.desc}（${Math.min(cur, tgt).toLocaleString()}/${tgt.toLocaleString()}）${a.reward ? `<br>報酬：${a.reward}` : ""}</p>`;
+    }).join("") +
+    POOL_TIERS.map((t, i) => `<p class="${rankIdx >= i ? "" : "notgot"}">格「${RANKS[i].name}」からの依頼：${t.map(k => MONSTER_BY_KEY[k].name).join("・")}${i === 3 ? "／ボスに赤龍" : ""}</p>`).join("");
+  const renoHtml = `<p style="margin-top:14px">🏠 <b>店の改装</b>（貯金 <b>${(meta.savings || 0).toLocaleString()}G</b>）<br><span class="notgot">ラン終了時に、そのランの売上の2割が貯金に入る。改装は永久で、強さではなく選択肢が広がる</span></p>` +
+    RENOVATIONS.map(r => {
+      if ((meta.reno || []).includes(r.id))
+        return `<p>🏠 <b>${r.name}</b>：改装済み<br><span class="notgot">${r.desc}</span></p>`;
+      const afford = (meta.savings || 0) >= r.price;
+      return `<button class="choice" data-reno="${r.id}" ${afford ? "" : "disabled"}><b>${r.name}</b> ${r.price.toLocaleString()}G<br><span class="notgot">${r.desc}</span></button>`;
     }).join("");
   const expertHtml = unlocked
     ? `<button class="choice" id="expertBtn" ${selExpert ? 'style="border-color:var(--bad)"' : ""}><b>熟練ラン：${selExpert ? "ON" : "OFF"}</b><br><span class="notgot">鮮度-1／注文の品質条件+1段階／売却価格×1.3／スコア×2</span></button>`
@@ -2199,6 +2250,7 @@ function renderTitle(){
     </div>
     <div id="paneAch" style="display:none">
       ${achHtml}
+      ${renoHtml}
     </div>
     <div id="paneHow" style="display:none">
       <p><b>目的</b>：7日間、毎日1体の怪物を解剖して部位を売る。評判が0になると店は潰れる。7日目のボスを捌けばクリア。</p>
@@ -2209,7 +2261,7 @@ function renderTitle(){
       <p><b>解剖準備</b>：1日1回、最初の行動前だけ、手札を無料で引き直せる。</p>
       <p><b>夜のお店</b>：稼いだ金でカードの追加・除去、永久の道具、使い切りの持ち込みアイテム、その種の全ギミックが最初から分かる解剖図（永久）が買える。</p>
       <p><b>引き継ぎ</b>：ランをまたいで残るのは図鑑・解剖図・称号だけ。強さは引き継がない。</p>
-      <p><b>店の格と実績</b>：スコアは全ラン累計で「店の格」に積み上がる。格が上がると、格がないと任せてもらえない怪物が依頼に来るようになる。最終日に稼いだ分も格に効くから、ボス相手でも金を取りに行く意味がある。実績を達成すると上位デッキや新しい怪物が解禁される（タイトルの「実績・店の格」タブで進捗が見られる）。</p>
+      <p><b>店の格と実績</b>：スコアは全ラン累計で「店の格」に積み上がる。格が上がると、格がないと任せてもらえない怪物が依頼に来るようになる（最初は素直な顔ぶれだけ）。最終日に稼いだ分も格に効くから、ボス相手でも金を取りに行く意味がある。実績を達成すると上位デッキや新しい怪物が解禁される（タイトルの「実績・店の格」タブで進捗が見られる）。ラン終了時に売上の2割が「店の貯金」に入り、改装（選択肢が広がる永久要素）に使える。</p>
     </div>`;
   document.getElementById("titleModal").classList.add("show");
   document.getElementById("startBtn").addEventListener("click", startRun);
@@ -2218,6 +2270,8 @@ function renderTitle(){
     b.addEventListener("click", () => { selDeck = b.dataset.deck; renderTitle(); }));
   const eb = document.getElementById("expertBtn");
   if (eb) eb.addEventListener("click", () => { selExpert = !selExpert; renderTitle(); });
+  document.querySelectorAll("#titleSheet [data-reno]").forEach(b =>
+    b.addEventListener("click", () => buyReno(b.dataset.reno)));
   const tabDefs = [["tabShop","paneShop"],["tabZukan","paneZukan"],["tabHow","paneHow"],["tabAch","paneAch"]];
   for (const [tid, pid] of tabDefs){
     document.getElementById(tid).addEventListener("click", () => {
@@ -2266,6 +2320,7 @@ function renderEnd(){
   if (st.gameOver){
     html += `<h2>店は潰れた…（評判0）</h2>
       <p>到達：${R.day+1}日目／総売上 ${R.totalSales}G</p>
+      ${st.unlockNews && st.unlockNews.length ? `<p class="sumline">${st.unlockNews.join("<br>")}</p>` : ""}
       <button class="bigbtn" id="titleBtn">タイトルに戻る</button>`;
   } else if (st.cleared){
     html += `<h2>🎉 7日間を生き残った！ ラン・クリア</h2>
@@ -2290,13 +2345,16 @@ function renderEnd(){
           `<button data-remove="${n}" ${R.money < SHOP.removePrice ? "disabled" : ""}>${n}×${counts[n]}</button>`).join("") + `</div>`;
     } else html += `<p class="sumline">カード削除：済み</p>`;
     const toolList = Object.keys(TOOLS).filter(id => !R.tools.includes(id));
-    if (sh.toolBought){
+    const tLim = hasReno("toolshelf") ? 2 : 1;
+    const tUsed = sh.toolCount || (sh.toolBought ? 1 : 0);
+    if (tUsed >= tLim){
       html += `<p class="sumline">道具・解剖図の購入：済み</p>`;
     } else {
-      html += `<p>道具・解剖図を買う（1枠）</p>` + toolList.map(id =>
+      html += `<p>道具・解剖図を買う（残り${tLim - tUsed}枠）</p>` + toolList.map(id =>
         `<button class="choice" data-tool="${id}" ${R.money < TOOLS[id].price ? "disabled" : ""}><b>${TOOLS[id].name}</b> ${TOOLS[id].price}G — ${TOOLS[id].desc}</button>`).join("");
-      if (sh.chartOffer)
-        html += `<button class="choice" data-chart="1" ${R.money < CHART_PRICE ? "disabled" : ""}><b>${sh.chartOffer}の解剖図</b> ${CHART_PRICE}G — 永久所持。その種は最初から全ブロックのギミック・対処法が見える</button>`;
+      const offers = sh.chartOffers || (sh.chartOffer ? [sh.chartOffer] : []);
+      for (const nm of offers)
+        html += `<button class="choice" data-chart="${nm}" ${R.money < CHART_PRICE ? "disabled" : ""}><b>${nm}の解剖図</b> ${CHART_PRICE}G — 永久所持。その種は最初から全ブロックのギミック・対処法が見える</button>`;
     }
     if (R.tools.length) html += `<p class="notgot">所持道具：${R.tools.map(id => TOOLS[id].name).join("、")}</p>`;
     // 持ち込みアイテム棚（消耗品。個数制限なしで何個でも買える）
@@ -2313,7 +2371,7 @@ function renderEnd(){
   sheet.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => shopAdd(b.dataset.add)));
   sheet.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => shopRemove(b.dataset.remove)));
   sheet.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => shopTool(b.dataset.tool)));
-  sheet.querySelectorAll("[data-chart]").forEach(b => b.addEventListener("click", () => shopBuyChart()));
+  sheet.querySelectorAll("[data-chart]").forEach(b => b.addEventListener("click", () => shopBuyChart(b.dataset.chart)));
   sheet.querySelectorAll("[data-buyitem]").forEach(b => b.addEventListener("click", () => shopBuyItem(b.dataset.buyitem)));
   const nb = document.getElementById("nextBtn"); if (nb) nb.addEventListener("click", proceedNext);
   const tb = document.getElementById("titleBtn"); if (tb) tb.addEventListener("click", backToTitle);
