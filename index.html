@@ -88,6 +88,10 @@
   table.settle td.r{text-align:right; white-space:nowrap;}
   .sumline{font-size:14px; margin:8px 0;}
   .notgot{font-size:12px; color:var(--sub);}
+  .tabs{display:flex; gap:6px; margin:10px 0 4px;}
+  .tabs button{flex:1; background:var(--panel2); color:var(--sub); border:1px solid var(--line);
+    border-radius:8px; padding:8px; font-size:14px; cursor:pointer;}
+  .tabs button.on{background:var(--acc); color:#191407; font-weight:bold; border-color:var(--acc);}
   .bigbtn{display:block; width:100%; background:var(--acc); color:#191407; font-weight:bold;
     border:none; border-radius:10px; padding:12px; font-size:15px; margin-top:10px; cursor:pointer;}
   .subbtn{display:block; width:100%; background:var(--panel2); color:var(--sub);
@@ -971,13 +975,24 @@ function renderTitle(){
     <h2>怪物解剖屋</h2>
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
     評判が0になると店は潰れる。7日目には古い沼竜が来る。</p>
-    ${sv ? `<button class="bigbtn" id="contBtn">つづきから（${sv.R.day+1}日目／評判${sv.R.rep}／${sv.R.money}G）</button>` : ""}
-    <button class="bigbtn" id="startBtn">開店する（7日間ラン開始）</button>
-    <h2>解剖図鑑</h2>
-    ${zHtml}`;
+    <div class="tabs">
+      <button id="tabShop" class="on">お店</button>
+      <button id="tabZukan">解剖図鑑（${names.length}）</button>
+    </div>
+    <div id="paneShop">
+      ${sv ? `<button class="bigbtn" id="contBtn">つづきから（${sv.R.day+1}日目／評判${sv.R.rep}／${sv.R.money}G）</button>` : ""}
+      <button class="bigbtn" id="startBtn">開店する（7日間ラン開始）</button>
+    </div>
+    <div id="paneZukan" style="display:none">
+      ${zHtml}
+    </div>`;
   document.getElementById("titleModal").classList.add("show");
   document.getElementById("startBtn").addEventListener("click", startRun);
   const cb = document.getElementById("contBtn"); if (cb) cb.addEventListener("click", continueRun);
+  const tS = document.getElementById("tabShop"), tZ = document.getElementById("tabZukan");
+  const pS = document.getElementById("paneShop"), pZ = document.getElementById("paneZukan");
+  tS.addEventListener("click", () => { tS.classList.add("on"); tZ.classList.remove("on"); pS.style.display=""; pZ.style.display="none"; });
+  tZ.addEventListener("click", () => { tZ.classList.add("on"); tS.classList.remove("on"); pZ.style.display=""; pS.style.display="none"; });
 }
 
 // ---------- 描画：ルート分岐 ----------
