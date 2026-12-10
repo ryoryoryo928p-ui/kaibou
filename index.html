@@ -1156,6 +1156,147 @@ const MONSTERS = [
 const FRESH_BY_DAY = [12,12,13,13,14,14,18]; // 仕様の鮮度表（データ側 fresh と一致させる）
 
 // ---------- ラインアップ（ラン開始時に抽選。1日目=トカゲ固定、2〜6日目=通常プールから重複なし、7日目=ボス） ----------
+// ドット絵アイコン（16x16、雰囲気重視）。文字=色、.は透明
+const SPRITE_PAL = { K:"#1c1c22", W:"#f2f2f2", R:"#c0392b", r:"#e57373", G:"#43a047", g:"#2e6b30",
+  B:"#42a5f5", b:"#8d6e63", Y:"#fdd835", O:"#fb8c00", P:"#ba68c8", S:"#9e9e9e", s:"#cfd8dc", C:"#efe3c8" };
+const SPRITES = {
+  lizard: [
+    "................",
+    "................",
+    "....KK..........",
+    "...KGGK...KK....",
+    "..KGGGGKKKGGK...",
+    ".KGWGKGGGGGGGKK.",
+    ".KGGGGGGGGGGGGGK",
+    "..KKGGgGGgGGKKK.",
+    "....KGGGGGGK....",
+    "...KGK....KGK...",
+    "..KGGK....KGGK..",
+    "..KKK.....KKK...",
+    "................",
+    "................",
+    "................",
+    "................"],
+  slime: [
+    "................",
+    "................",
+    "................",
+    ".....KKKKK......",
+    "...KKBBBBBKK....",
+    "..KBBBBBBBBBK...",
+    ".KBBWWBBBBBBBK..",
+    ".KBWWBBBBBBBBK..",
+    ".KBBBBBKBBKBBBK.",
+    ".KBBBBBBBBBBBBK.",
+    ".KBBBKBBBBKBBBK.",
+    "..KKBBBBBBBBKK..",
+    "...KKKKKKKKKK...",
+    "................",
+    "................",
+    "................"],
+  crab: [
+    "................",
+    ".KKK........KKK.",
+    "KRRRK......KRRRK",
+    "KRRRKK....KKRRRK",
+    ".KKRRKKKKKKRRKK.",
+    "...KRRRRRRRRK...",
+    "..KRKRRRRRRKRK..",
+    "..KRRKWRRWKRRK..",
+    ".KRRRRRRRRRRRRK.",
+    ".KRK.KRRRRK.KRK.",
+    "KRRK.KKKKKK.KRRK",
+    "KKK........KKK..",
+    "................",
+    "................",
+    "................",
+    "................"],
+  bird: [
+    "................",
+    "..KKK......KKK..",
+    ".KWWWK....KWWWK.",
+    ".KWKWK....KWKWK.",
+    "..KOK......KOK..",
+    "...KK..KK..KK...",
+    "....KKKPPKKK....",
+    "...KPPPPPPPPK...",
+    "..KPPPPPPPPPPK..",
+    "..KPWPPPPPPWPK..",
+    "...KPPPPPPPPK...",
+    "....KKPPPPKK....",
+    "......KYYK......",
+    ".....KYK.KYK....",
+    "................",
+    "................"],
+  boar: [
+    "................",
+    "................",
+    ".....KKKKKK.....",
+    "...KKSSSSSSKK...",
+    "..KSSKSSSSKSSK..",
+    ".KSSSSSSSSSSSSK.",
+    ".KbbSSSSSSSSbbK.",
+    "KbbbbKbbbbKbbbbK",
+    "KbWbbbbbbbbbbWbK",
+    ".KbbbbKKKKbbbbK.",
+    ".KKbbKCCCCKbbKK.",
+    "...KKKCCCCKKK...",
+    "....KbK..KbK....",
+    "....KK....KK....",
+    "................",
+    "................"],
+  cocoon: [
+    ".......KK.......",
+    ".......KK.......",
+    "......KCCK......",
+    ".....KCCCCK.....",
+    "....KCCssCCK....",
+    "...KCsCCCCsCK...",
+    "...KCCCCCCCCK...",
+    "..KCCsCCCCsCCK..",
+    "..KCCCCCCCCCCK..",
+    "..KCsCCCCCCsCK..",
+    "...KCCCCCCCCK...",
+    "...KCCsCCsCCK...",
+    "....KCCCCCCK....",
+    ".....KKCCKK.....",
+    ".......KK.......",
+    "................"],
+  skeleton: [
+    "................",
+    "....KKKKKKK.....",
+    "..KKWWWWWWWKK...",
+    ".KWWWWWWWWWWWK..",
+    ".KWWKKKWWKKKWWK.",
+    ".KWKKKKWKKKKKWK.",
+    ".KWWKKKWWKKKWWK.",
+    "..KWWWWKKWWWWK..",
+    "...KWWWWWWWWK...",
+    "....KWKWKWK.....",
+    "....KKKKKKK.....",
+    "...KWWWWWWWK....",
+    "..KWKWWWWKWK....",
+    "..KWK.KKK.KWK...",
+    "................",
+    "................"],
+};
+function spriteSvg(key, size){
+  const rows = SPRITES[key];
+  if (!rows) return "";
+  let rects = "";
+  rows.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length){
+      const ch = row[x];
+      if (ch === "."){ x++; continue; }
+      let x2 = x;
+      while (x2 < row.length && row[x2] === ch) x2++;
+      rects += `<rect x="${x}" y="${y}" width="${x2-x}" height="1" fill="${SPRITE_PAL[ch] || "#f0f"}"/>`;
+      x = x2;
+    }
+  });
+  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" style="vertical-align:-6px;margin-right:4px">${rects}</svg>`;
+}
 const MONSTER_BY_KEY = {};
 for (const m of MONSTERS) MONSTER_BY_KEY[m.key] = m;
 // 通常ランの7日目ボス抽選（minRank=出現する店の格。熟練ランは赤龍固定）
@@ -2932,7 +3073,7 @@ function renderTitle(){
         const obsMem = ((loadMeta().observed || {})[n] || []).length;
         const prog = chartsOwned.includes(n) ? ' <span class="badge good">図あり</span>'
           : (m && !m.randomGimmicks) ? ` <span class="badge">図まであと${Math.max(0, chartNeed(m) - z[n].count)}回</span> <span class="badge">観察済み ${obsMem}/${m.blocks.length}部位</span>` : "";
-        return `<p class="notgot">📖 <b>${n}</b>（解剖 ${z[n].count} 回）${prog}<br>${z[n].hint}</p>`;
+        return `<p class="notgot">${m ? spriteSvg(m.key, 24) : "📖"} <b>${n}</b>（解剖 ${z[n].count} 回）${prog}<br>${z[n].hint}</p>`;
       }).join("")
     : `<p class="notgot">まだ解剖した怪物はいない。</p>`;
   const sv = loadSave();
@@ -3178,7 +3319,7 @@ function render(){
   if (dbgBar) dbgBar.style.display = DEBUG ? "flex" : "none";
   // ステータスバー
   let statsHtml = `
-    <span class="stat">${R.day+1}日目 <b>${mon.name}</b></span>
+    <span class="stat">${spriteSvg(mon.key, 28)}${R.day+1}日目 <b>${mon.name}</b></span>
     ${R.expert ? `<span class="stat warn">熟練ラン</span>` : ""}
     ${S.variant ? `<span class="stat warn">個体差 <b>${S.variant.label}${S.variant.id === "veteran" ? "（" + S.variant.missingLabel + "欠損）" : ""}</b></span>` : ""}
     ${S.event ? `<span class="stat warn">今日：<b>${S.event.name}</b></span>` : ""}
