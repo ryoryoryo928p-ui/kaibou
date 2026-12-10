@@ -455,6 +455,18 @@ const MONSTERS = [
     { id:"B", client:"料理屋", text:"ゼリー質", mats:["ゼリー質"], minQ:null, rep:0, bonus:1000 },
   ],
 },
+{ // 金剛鼠（通常プール・まろ発案）：1ブロックだけの小さい体。大胆・代用を一度でも使うと体が潰れ、金剛心臓は丁寧に取り出さないと砕ける
+  key:"diamondrat", name:"金剛鼠", fresh:10, fragile:true,
+  hint:"体は1ブロックだけの小さな鼠。大胆・代用を一度でも使うと体が潰れて品質が落ち、中の金剛心臓も砕ける。丁寧に切る（または心臓摘出の手つき）を混ぜて完了させると、金剛心臓が取り出せる",
+  blocks:[
+    { id:"body", label:"体", gauge:6, pos:[2,2], adj:[], tags:{}, gim:"大胆・代用で体が潰れる", counter:"大胆／代用は一度も使わない。完了前に「丁寧に切る」か「心臓摘出」を混ぜると金剛心臓が取り出せる",
+      mats:[{name:"金剛心臓",price:1800,diamondHeart:true},{name:"金剛毛皮",price:700},{name:"鼠肉",price:300}] },
+  ],
+  orders:[
+    { id:"A", client:"宝石商", text:"金剛心臓（品質A以上）", mats:["金剛心臓"], minQ:"A", rep:1, bonus:700 },
+    { id:"B", client:"毛皮屋", text:"金剛毛皮と鼠肉", mats:["金剛毛皮","鼠肉"], minQ:null, rep:0, bonus:600 },
+  ],
+},
 { // 氷漬けの亡骸：全ブロック凍結レイヤー2。凍ったまま取ると品質-1、氷結した心臓だけ逆に+1
   key:"frozen", name:"氷漬けの亡骸", fresh:12, frozenAll:2,
   hint:"全身が凍結（2）。焼き切るで即解凍、作業するたび氷が欠け、3手ごとに自然解凍もする。凍ったまま取ると品質-1だが、氷結した心臓だけは凍ったまま取る方が品質+1",
@@ -626,14 +638,44 @@ const MONSTERS = [
     { id:"B", client:"料理屋", text:"腹肉と腹鱗（腹鱗は小さく開く側）", mats:["腹肉","腹鱗"], minQ:null, rep:0, bonus:2600 },
   ],
 },
+{ // 火薬亀（通常ランのボス抽選枠・まろ発案）：大胆・代用の衝撃が体内の火薬に伝わる。甲羅への大胆は2回分
+  key:"powderturtle", name:"火薬亀", fresh:21, powder:{ threshold:4, hotBlock:"shell" },
+  hint:"ボス。体に火薬を溜め込んだ亀。大胆・代用の衝撃が全身に伝わり、4回（甲羅への大胆は2回分）で体内の火薬が爆発する（全品質-1・鮮度-2、まだ取っていない火薬腺は失われる）。腹は半分で開き方が分かれる",
+  route:{ block:"belly", at:6, options:[
+    { id:"big",   label:"大きく開く", desc:"処理値+1。心臓・火薬腺が取れる。腹肉は傷んで取れない。", procBonus:1, lost:["腹肉"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"進みは通常。腹肉・腹甲が取れる。火薬腺は潰れて取れない。", procBonus:0, lost:["火薬腺"], caps:{} },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:5, pos:[2,1], adj:["neck"], tags:{bite:true}, gim:"観察なしで切ると噛まれる", counter:"観察してから切ると噛まれない。丁寧に切るでも噛みつきは起きない",
+      mats:[{name:"嘴（亀）",price:600},{name:"目（亀）",price:300}] },
+    { id:"neck", label:"首", gauge:4, pos:[2,2], adj:["head","shell","legFL","legFR"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"首肉（亀）",price:700},{name:"頸骨（亀）",price:400}] },
+    { id:"shell", label:"甲羅", gauge:9, pos:[2,3], adj:["neck","belly","legFL","legFR"], tags:{shell:true}, gim:"大胆に割ると砕ける／衝撃が特に伝わりやすい（大胆は2回分）", counter:"丁寧に切るを混ぜて外すと砕けない。大胆だけで割ると殻は品質C、腹の品質も-1。衝撃も2回分溜まる",
+      mats:[{name:"甲羅殻",price:1200},{name:"火薬甲片",price:900}] },
+    { id:"belly", label:"腹", gauge:11, pos:[2,4], adj:["shell","legBL","legBR"], tags:{splash:"self"}, gim:"心臓は9手まで鼓動／火薬腺がある／半分で開き方分岐", counter:"心臓は9手まで鼓動し、鼓動中に取ると品質+1。開き方で火薬腺・心臓（大きく）か腹肉（小さく）かが分かれる。爆発が起きると火薬腺は失われる",
+      mats:[{name:"心臓",price:1300,heart:{deadline:9}},{name:"火薬腺",price:1600,powderGland:true},{name:"腹肉",price:900},{name:"腹甲",price:600}] },
+    { id:"legFL", label:"左前脚", gauge:4, pos:[1,3], adj:["neck","shell"], tags:{grip:true}, gim:"最初が力任せだと爪が折れる", counter:"最初の1枚を「丁寧に切る」にすると爪が無傷。大胆・代用で始めると折れて品質C",
+      mats:[{name:"前脚肉（亀）",price:600},{name:"亀爪",price:400,grip:true}] },
+    { id:"legFR", label:"右前脚", gauge:4, pos:[3,3], adj:["neck","shell"], tags:{grip:true}, gim:"最初が力任せだと爪が折れる", counter:"最初の1枚を「丁寧に切る」にすると爪が無傷。大胆・代用で始めると折れて品質C",
+      mats:[{name:"前脚肉（右）",price:600},{name:"亀爪（右）",price:400,grip:true}] },
+    { id:"legBL", label:"左後脚", gauge:4, pos:[1,4], adj:["belly"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"後脚肉（亀）",price:600},{name:"脚甲",price:500}] },
+    { id:"legBR", label:"右後脚", gauge:4, pos:[3,4], adj:["belly"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"後脚肉（右）",price:600},{name:"脚甲（右）",price:500}] },
+  ],
+  orders:[
+    { id:"A", client:"錬金術師", text:"火薬腺（品質B以上）", mats:["火薬腺"], minQ:"B", rep:1, bonus:1600 },
+    { id:"B", client:"料理屋", text:"腹肉と甲羅殻（腹肉は小さく開く側）", mats:["腹肉","甲羅殻"], minQ:null, rep:0, bonus:2400 },
+  ],
+},
 ];
 const FRESH_BY_DAY = [12,12,13,13,14,14,18]; // 仕様の鮮度表（データ側 fresh と一致させる）
 
 // ---------- ラインアップ（ラン開始時に抽選。1日目=トカゲ固定、2〜6日目=通常プールから重複なし、7日目=ボス） ----------
 const MONSTER_BY_KEY = {};
 for (const m of MONSTERS) MONSTER_BY_KEY[m.key] = m;
-const NORMAL_POOL = ["crab","bird","catfish","tree","boar","skeleton","slime","frozen","cocoon","golem","chimera"];
-const BOSS_POOL_NORMAL = ["dragon","octopus"]; // 通常ランの7日目ボス抽選（熟練ランは赤龍固定）
+const NORMAL_POOL = ["crab","bird","catfish","tree","boar","skeleton","slime","frozen","cocoon","golem","chimera","diamondrat"];
+const BOSS_POOL_NORMAL = ["dragon","octopus","powderturtle"]; // 通常ランの7日目ボス抽選（熟練ランは赤龍固定）
 const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; // 旧セーブ（固定編成時代）の互換用
 function rollLineup(expert){
   const mid = shuffle(NORMAL_POOL.slice()).slice(0, 5);
@@ -798,7 +840,7 @@ function blockRt(def){
     drained:false, boneBonusUsed:false, boneSafe:false, substituteUsed:false,
     firstTouched:false, bloodied:false, clawBroken:false, calmed:false,
     boldUsed:false, carefulUsed:false, smashed:false, preserved:false,
-    stopped:false, specimen:false,
+    stopped:false, specimen:false, fragileBroken:false,
     charged: !!(def.tags && def.tags.charge), parasite:false, observed:false,
     specPoison:false, specHeart:false, scaleBonusUsed:false, scaledFirst:false,
     armor:0, frozen:0, cracks:0, chilledGate:false, inkSeen:false,
@@ -871,6 +913,7 @@ function startDay(){
     poison:0, poisonBurst:false, poisonResolved:false, chilled:false, stasis:false,
     observed:hasChart, route:null, mulliganUsed:false,
     variant, hasChart, knifeActive:false,
+    powderShock:0, powderExplosions:0,
     infoHidden: !!mon.inkHide, carefulWarned:false, furnaceExploded:false, hatched:false,
     nameTagBlock,
     poisonEvery: variant && variant.id === "poisonBig" ? 2 : (mon.poison ? mon.poison.every : 0),
@@ -949,6 +992,15 @@ function completeBlock(key){
     if (mon.frozenAll && b.frozen > 0){ if (m.iceHeart) score += 1; else score -= 1; }
     // 火炎炉が爆発していたら核は煤まみれ（品質C固定）
     if (m.furnaceCore && S.furnaceExploded){ b.obtained[mat] = { q:"C", cont:false, price:0 }; continue; }
+    // 金剛心臓（金剛鼠）：体が潰れていたら砕ける。無事でも、丁寧に切る／心臓摘出の手つきなしでは取り出せない
+    if (m.diamondHeart){
+      if (b.fragileBroken){ b.lost[mat] = "乱暴な手技で砕けた"; continue; }
+      if (!b.carefulUsed && !b.specHeart){ b.lost[mat] = "丁寧に取り出せず砕けた"; continue; }
+      b.obtained[mat] = { q: qualityName(score + (b.specHeart ? 1 : 0)), cont:false, price:0 };
+      continue;
+    }
+    // 火薬腺（火薬亀）：爆発が起きていたら失われている
+    if (m.powderGland && S.powderExplosions > 0){ b.lost[mat] = "火薬爆発で喪失"; continue; }
     // ゴーレムの核：ヒビ3で割れて品質C固定
     if (m.core && b.cracks >= 3){ b.obtained[mat] = { q:"C", cont:false, price:0 }; continue; }
     // 魔蛸の墨袋：丁寧に切るを混ぜずに頭を終えると破れる
@@ -1186,6 +1238,33 @@ function playCard(handIdx){
     else { b.qScore += 1; log("丁寧に切った（品質+1）"); }
   }
   if (def.bold) b.boldUsed = true;
+  // --- 脆い体（金剛鼠）：大胆・代用を一度でも当てると小さい体が潰れる ---
+  if (def.bold && def.proc > 0 && S.mon.fragile){
+    if (!b.fragileBroken){ b.fragileBroken = true; log("小さい体が衝撃で潰れた！ 中の金剛心臓が砕けてしまう（他の素材も品質-1）", "bad"); }
+    else log("潰れた体にさらに衝撃が加わった（品質-1）", "bad");
+    b.qScore -= 1;
+  }
+  // --- 火薬（火薬亀）：大胆・代用の衝撃が全身に伝わり、溜まると爆発する。甲羅は2回分 ---
+  if (def.bold && def.proc > 0 && S.mon.powder){
+    const add = (key === S.mon.powder.hotBlock) ? 2 : 1;
+    S.powderShock += add;
+    if (S.powderShock >= S.mon.powder.threshold){
+      S.powderShock = 0;
+      S.powderExplosions += 1;
+      S.freshness -= 2;
+      for (const k2 in S.blocks){
+        const b2 = S.blocks[k2];
+        if (!b2.done) b2.qScore -= 1; // これから取る素材も品質-1
+        for (const mn in b2.obtained){ // 取得済み素材も1段階下がる（下限C）
+          const o2 = b2.obtained[mn];
+          o2.q = QNAME[Math.max(0, QRANK[o2.q] - 1)];
+        }
+      }
+      log("体内の火薬が爆発した！！ 全ての品質-1、鮮度-2。まだ取っていない火薬腺は失われる。", "bad");
+    } else {
+      log(`衝撃が火薬に伝わった（${S.powderShock}/${S.mon.powder.threshold}）`, "bad");
+    }
+  }
   if (card.name === "押さえて切る"){
     if (hard) log("押さえて強く切った（硬い身なので品質は下がらない）。", "sys");
     else { b.qScore -= 1; b.substituteUsed = true; log("押さえて切った（品質-1、上限B）", "sys"); }
@@ -1794,6 +1873,7 @@ function render(){
   const hs = heartStatusText();
   if (hs) statsHtml += `<span class="stat warn">${hs}</span>`;
   if (mon.charge) statsHtml += `<span class="stat warn">帯電 <b>${Object.values(S.blocks).filter(b => b.charged && !b.done).length}ブロック</b></span>`;
+  if (mon.powder) statsHtml += `<span class="stat ${S.powderShock >= mon.powder.threshold - 1 ? "danger" : "warn"}">火薬衝撃 <b>${S.powderShock}/${mon.powder.threshold}</b>${S.powderExplosions ? ` 爆発${S.powderExplosions}回` : ""}</span>`;
   if (mon.parasites || mon.parasitesRandom) statsHtml += `<span class="stat warn">寄生 <b>${Object.values(S.blocks).filter(b => b.parasite && !b.done).length}匹</b></span>`;
   if (mon.hatch) statsHtml += S.hatched
     ? `<span class="stat danger">孵化済み</span>`
@@ -1839,6 +1919,7 @@ function render(){
       else if (b.furnaceChilled) badges.push(`<span class="badge">炉：冷却済み</span>`);
       else badges.push(`<span class="badge bad">火炎炉：熱い</span>`);
     }
+    if (b.fragileBroken && !b.done) badges.push(`<span class="badge bad">体が潰れた</span>`);
     if (b.drained) badges.push(`<span class="badge good">血抜き済</span>`);
     if (b.stopped && !b.drained) badges.push(`<span class="badge good">血止め済</span>`);
     if (b.specimen) badges.push(`<span class="badge good">標本+30%</span>`);
