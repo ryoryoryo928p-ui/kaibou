@@ -3213,7 +3213,8 @@ function render(){
     const inkHidden = S.infoHidden && mon.inkHide && def.id !== mon.inkHide && !b.inkSeen;
     const mats = inkHidden
       ? def.mats.map(() => `<span class="mat">？？？</span>`).join("")
-      : def.mats.map(m => {
+      : def.mats.concat(mon.vampire && S.vampRevealed && def.id === S.vampHeartBlock
+          ? [{ name: mon.vampire.heartName }] : []).map(m => {
         if (b.obtained[m.name]) return `<span class="mat ${b.obtained[m.name].cont ? "cont" : "got"}">${m.name}${b.obtained[m.name].cont ? "・汚染" : "(" + b.obtained[m.name].q + ")"}</span>`;
         if (b.lost[m.name]) return `<span class="mat lost">${m.name}</span>`;
         return `<span class="mat">${m.name}</span>`;
@@ -3243,7 +3244,7 @@ function render(){
     if (b.bloodied) badges.push(`<span class="badge bad">血まみれ</span>`);
     if (b.charged && !b.done) badges.push(`<span class="badge bad">帯電</span>`);
     if (b.parasite && !b.done && !inkHidden) badges.push(`<span class="badge bad">寄生虫</span>`);
-    if (mon.vampire && S.vampRevealed && def.id === S.vampHeartBlock && !b.done) badges.push(`<span class="badge bad">🫀 心臓はここ</span>`);
+
     if (b.preserved) badges.push(`<span class="badge good">防腐済</span>`);
     if (b.qScore > 0) badges.push(`<span class="badge good">品質+${b.qScore}</span>`);
     if (b.qScore < 0) badges.push(`<span class="badge bad">品質${b.qScore}</span>`);
