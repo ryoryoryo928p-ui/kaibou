@@ -1778,11 +1778,7 @@ function startDay(){
     S.mandrake = {};
     for (const def of mon.blocks) if (def.grp && !S.mandrake[def.grp]) S.mandrake[def.grp] = { frozen:false, dead:false };
   }
-  if (mon.vampire && hasChart && S.vampHeartBlock){
-    S.vampRevealed = true;
-    log(`解剖図の書き込みで、心臓は${S.blocks[S.vampHeartBlock].def.label}に隠れていると分かった。`, "good");
-    popupWarn("🫀 解剖図の書き込み", `心臓は<b>${S.blocks[S.vampHeartBlock].def.label}</b>に隠れている。`);
-  }
+  // ヴァンパイアの心臓の場所は個体ごとに違うので、解剖図でも分からない（観察で探す）
   if (dayEvent){
     if (dayEvent.id === "rain") S.freshness += 1;
     if (dayEvent.id === "dry"){ S.freshness -= 1; S.priceMult = (S.priceMult || 1) * 1.1; }
