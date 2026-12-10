@@ -178,6 +178,20 @@ const CARDS = {
 };
 const INITIAL_DECK = ["血抜き","血抜き","皮剥ぎ","骨切り","腹開き","丁寧に切る","観察","冷やす","押さえて切る","焼き切る"];
 const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","二度切り","熟練の血抜き","防腐薬を塗る","胃を開く","大鉈","氷結","手際","解剖図の写し"];
+// クリア解禁カード（横変化のサイドグレード。報酬プールにだけ混ざる）
+Object.assign(CARDS, {
+  "血止め":   { proc:1, cut:false, bold:false, cat:"stop",     freshCost:1, desc:"解禁カード。その部位は血が噴かなくなる（血抜き扱い・ただし骨切りの品質+1はなし）" },
+  "二枚刃":   { proc:3, cut:true,  bold:true,  cat:"twin",     freshCost:1, desc:"解禁カード。処理3で一気に切り進めるが品質-1" },
+  "標本瓶":   { proc:0, cut:false, bold:false, cat:"specimen", freshCost:1, desc:"解禁カード。その部位の素材の売却額+30%" },
+});
+const UNLOCK_POOL = ["血止め","二枚刃","標本瓶"];
+
+// ---------- 初期デッキ（クリアで型違いが解禁。強さは横並び） ----------
+const START_DECKS = {
+  standard: { name:"標準",     cards: INITIAL_DECK },
+  careful:  { name:"丁寧寄り", cards: ["血抜き","血抜き","皮剥ぎ","骨切り","腹開き","丁寧に切る","丁寧に切る","観察","冷やす","押さえて切る"] },
+  bold:     { name:"大胆寄り", cards: ["血抜き","皮剥ぎ","骨切り","骨切り","腹開き","観察","冷やす","押さえて切る","焼き切る","焼き切る"] },
+};
 
 // ---------- 道具（ラン中持続・夜に1枠だけ買える） ----------
 const TOOLS = {
@@ -421,9 +435,39 @@ function continueRun(){
   if (S.phase === "end") renderEnd();
 }
 
+// ---------- メタ進行（クリア報酬・解禁。ランセーブとは別に残る） ----------
+const META_KEY = "kaibou-meta-v1";
+function loadMeta(){
+  try {
+    const d = JSON.parse(localStorage.getItem(META_KEY) || "null");
+    if (d && typeof d.clears === "number")
+      return { clears: d.clears|0, bestScore: d.bestScore||0, bestScoreExpert: d.bestScoreExpert||0 };
+  } catch(e){}
+  return { clears:0, bestScore:0, bestScoreExpert:0 };
+}
+function saveMeta(m){ try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch(e){} }
+function titleFor(clears){
+  if (clears >= 5) return "伝説の解剖屋";
+  if (clears >= 3) return "沼竜を捌いた解剖屋";
+  if (clears >= 2) return "熟練解剖屋";
+  if (clears >= 1) return "一人前の解剖屋";
+  return "見習い解剖屋";
+}
+// 熟練ラン：注文の品質条件を1段階上げる（条件なしの注文はそのまま）
+function effMinQ(order){
+  if (!order.minQ || !R || !R.expert) return order.minQ;
+  return QNAME[Math.min(3, QRANK[order.minQ] + 1)];
+}
+function effOrder(o){
+  const mq = effMinQ(o);
+  return mq === o.minQ ? o : Object.assign({}, o, { minQ: mq });
+}
+
 // ---------- ラン状態／日状態 ----------
-let R = null; // ラン: {day, money, rep, totalSales, deckNames[], tools[]}
+let R = null; // ラン: {day, money, rep, totalSales, deckNames[], tools[], deckType, expert}
 let S = null; // 日: 解剖中の状態
+let selDeck = "standard"; // タイトル画面での初期デッキ選択（解禁後のみ有効）
+let selExpert = false;    // タイトル画面での熟練ラントグル（解禁後のみ有効）
 const logEl = document.getElementById("log");
 function log(msg, cls){
   const d = document.createElement("div");
@@ -437,6 +481,7 @@ function blockRt(def){
     drained:false, boneBonusUsed:false, boneSafe:false, substituteUsed:false,
     firstTouched:false, bloodied:false, clawBroken:false, calmed:false,
     boldUsed:false, carefulUsed:false, smashed:false, preserved:false,
+    stopped:false, specimen:false,
     charged: !!(def.tags && def.tags.charge), parasite:false, observed:false,
     specPoison:false, specHeart:false, scaleBonusUsed:false, scaledFirst:false,
     obtained:{}, lost:{} };
@@ -447,8 +492,16 @@ function startRun(){
   document.getElementById("routeModal").classList.remove("show");
   logEl.innerHTML = "";
   clearSave(); // 新規ラン開始で古いセーブは破棄（この後 startDay→render で保存し直される）
-  R = { day:0, money:SHOP.startMoney, rep:5, totalSales:0, deckNames:INITIAL_DECK.slice(), tools:[] };
+  const meta = loadMeta();
+  const unlocked = meta.clears >= 1;
+  const deckKey = (unlocked && START_DECKS[selDeck]) ? selDeck : "standard";
+  const expert = unlocked && selExpert;
+  R = { day:0, money:SHOP.startMoney, rep:5, totalSales:0,
+        deckNames: START_DECKS[deckKey].cards.slice(), tools:[],
+        deckType: deckKey, expert };
   log("怪物解剖屋、開店。7日間を生き残れ。評判が0で店は潰れる。", "sys");
+  log(`初期デッキ：${START_DECKS[deckKey].name}`, "sys");
+  if (expert) log("熟練ラン：鮮度-1／注文の品質条件+1段階／売却価格×1.3／スコア×2。", "sys");
   startDay();
 }
 function startDay(){
@@ -462,7 +515,7 @@ function startDay(){
   for (const def of mon.blocks) for (const m of def.mats) if (m.heart) heartDeadlines[m.name] = m.heart.deadline;
   S = {
     mon, blocks,
-    freshness: mon.fresh + (R.tools.includes("icebox") ? 1 : 0),
+    freshness: mon.fresh - (R.expert ? 1 : 0) + (R.tools.includes("icebox") ? 1 : 0),
     actions:0,
     poison:0, poisonBurst:false, poisonResolved:false, chilled:false, stasis:false,
     observed:false, route:null, mulliganUsed:false,
@@ -646,6 +699,12 @@ function playCard(handIdx){
     if (isAction) endAction();
     drawCard(); afterPlay(); return;
   }
+  if (def.cat === "specimen"){ // 標本瓶：そのブロックの素材は売却額+30%
+    if (!b.specimen){ b.specimen = true; log(`${b.def.label}を標本瓶に漬けた（この部位の素材は売却額+30%）。`, "good"); }
+    else log("その部位は標本化済みだ。", "sys");
+    if (isAction) endAction();
+    drawCard(); afterPlay(); return;
+  }
 
   // --- 感電：帯電ブロックを切る系で切ると、手札1枚がその日使用不可 ---
   if (b.charged && def.cut){
@@ -682,7 +741,7 @@ function playCard(handIdx){
     }
     if (b.def.tags.firstSplash){
       const src = b.def.tags.firstSplash === "torso" ? S.blocks["torso"] : b;
-      if (src && !src.drained && !careful && def.cut){
+      if (src && !src.drained && !src.stopped && !b.stopped && !careful && def.cut){
         b.bloodied = true; b.qScore -= 1;
         log(`${b.def.label}の血が噴いた（血まみれ：品質-1）`, "bad");
       }
@@ -699,9 +758,12 @@ function playCard(handIdx){
   if (def.cat === "bone"){
     const splashSrc = b.def.tags.splash === "torso" ? S.blocks["torso"] : (b.def.tags.splash === "self" ? b : null);
     const drainedHere = b.drained || b.boneSafe || (splashSrc && splashSrc.drained);
+    const stoppedHere = b.stopped || (splashSrc && splashSrc.stopped); // 血止め：噴かないが品質+1もなし
     if (drainedHere){
       if (!b.boneBonusUsed){ b.boneBonusUsed = true; b.qScore += 1; log("血抜き済みで骨切りが綺麗に入った（品質+1）", "good"); }
       b.boneSafe = false;
+    } else if (splashSrc && stoppedHere){
+      log("血止めしていたので、血は噴かなかった。", "good");
     } else if (splashSrc){
       if (!b.bloodied){ b.bloodied = true; b.qScore -= 1; }
       S.freshness -= 1;
@@ -710,6 +772,13 @@ function playCard(handIdx){
       b.qScore -= 1; log("乱暴に進んだ（品質-1）", "sys");
     }
     if (card.name === "大鉈") b.cFixed = true;
+  }
+  if (def.cat === "stop"){ // 血止め：その部位は血抜き済み扱い（噴出なし）。骨切りの品質+1は付かない
+    if (!b.stopped){ b.stopped = true; log(`${b.def.label}に血止めをした（もう血は噴かない）。`, "good"); }
+    else log("血止めは済んでいる。", "sys");
+  }
+  if (def.cat === "twin"){ // 二枚刃：速いが荒い
+    b.qScore -= 1; log("二枚刃で一気に切り進めた（品質-1）", "sys");
   }
   if (careful){ b.qScore += 1; b.carefulUsed = true; log("丁寧に切った（品質+1）"); }
   if (def.bold) b.boldUsed = true;
@@ -884,7 +953,7 @@ function finishDay(){
   if (S.phase === "end") return;
   S.phase = "end";
   const mon = S.mon;
-  const orderResults = mon.orders.map(o => { const chk = orderCheck(o); return { order:o, ok:chk.ok, fails:chk.fails }; });
+  const orderResults = mon.orders.map(o => { const oe = effOrder(o); const chk = orderCheck(oe); return { order:oe, ok:chk.ok, fails:chk.fails }; });
   let total = S.bonusGold;
   const rows = [];
   const notGot = [];
@@ -895,7 +964,8 @@ function finishDay(){
       if (!o){ notGot.push(`${m.name}（${b.lost[m.name] || "未解剖"}）`); continue; }
       if (o.cont){ notGot.push(`${m.name}（汚染・売れない）`); continue; }
       const atOrder = orderResults.some(r => r.ok && r.order.mats.includes(m.name));
-      const price = Math.round(m.price * QMULT[o.q] * (atOrder ? 1.8 : 1.0));
+      const price = Math.round(m.price * QMULT[o.q] * (atOrder ? 1.8 : 1.0)
+        * (b.specimen ? 1.3 : 1.0) * (R.expert ? 1.3 : 1.0));
       o.price = price; total += price;
       rows.push({ mat:m.name, q:o.q, price, order:atOrder });
     }
@@ -909,15 +979,36 @@ function finishDay(){
   R.totalSales += total;
   const gameOver = R.rep <= 0;
   const cleared = !gameOver && R.day === MONSTERS.length - 1;
-  const score = R.totalSales + R.rep * 500 + Math.max(0, S.freshness) * 100;
+  const rawScore = R.totalSales + R.rep * 500 + Math.max(0, S.freshness) * 100;
+  const score = R.expert ? rawScore * 2 : rawScore; // 熟練ランはスコア×2
+  // クリア報酬：メタ進行を更新し、このクリアで解禁されたものを控える
+  let unlockNews = [], titleNow = null, clearsNow = 0;
+  if (cleared){
+    const meta = loadMeta();
+    const prevTitle = titleFor(meta.clears);
+    meta.clears += 1;
+    if (R.expert) meta.bestScoreExpert = Math.max(meta.bestScoreExpert, score);
+    else meta.bestScore = Math.max(meta.bestScore, score);
+    saveMeta(meta);
+    clearsNow = meta.clears;
+    titleNow = titleFor(meta.clears);
+    if (meta.clears === 1){
+      unlockNews.push("初期デッキ「丁寧寄り」「大胆寄り」が解禁！（タイトル画面で選べる）");
+      unlockNews.push("夜ショップの報酬に新カード（血止め／二枚刃／標本瓶）が追加！");
+      unlockNews.push("熟練ランが解禁！（鮮度-1／注文条件+1段階／価格×1.3／スコア×2）");
+    }
+    if (titleNow !== prevTitle) unlockNews.push(`称号が「${titleNow}」に上がった！`);
+  }
   // 夜ショップの準備（最終日・敗北時はなし）
   let shop = null;
   if (!gameOver && !cleared){
-    const pool = shuffle(REWARD_POOL.slice());
+    const poolBase = loadMeta().clears >= 1 ? REWARD_POOL.concat(UNLOCK_POOL) : REWARD_POOL;
+    const pool = shuffle(poolBase.slice());
     shop = { choices: pool.slice(0,3), added:false, removed:false, toolBought:false };
   }
   S.settlement = { total, rows, notGot, orderResults, repDelta, bonusTotal, gameOver, cleared, score,
-                   repBefore: R.rep - repDelta };
+                   repBefore: R.rep - repDelta,
+                   expert: !!R.expert, unlockNews, titleNow, clearsNow };
   S.shop = shop;
   if (gameOver || cleared) clearSave(); // ラン終了時はセーブを消す
   renderEnd();
@@ -971,16 +1062,33 @@ function renderTitle(){
     ? names.map(n => `<p class="notgot">📖 <b>${n}</b>（解剖 ${z[n].count} 回）<br>${z[n].hint}</p>`).join("")
     : `<p class="notgot">まだ解剖した怪物はいない。</p>`;
   const sv = loadSave();
+  const meta = loadMeta();
+  const unlocked = meta.clears >= 1;
+  if (!unlocked){ selDeck = "standard"; selExpert = false; }
+  const deckHtml = unlocked
+    ? `<p>初期デッキを選ぶ</p>` + Object.keys(START_DECKS).map(k => {
+        const d = START_DECKS[k];
+        const cnt = {}; for (const n of d.cards) cnt[n] = (cnt[n] || 0) + 1;
+        const comp = Object.keys(cnt).map(n => cnt[n] > 1 ? `${n}×${cnt[n]}` : n).join("・");
+        return `<button class="choice" data-deck="${k}" ${selDeck === k ? 'style="border-color:var(--acc)"' : ""}><b>${d.name}</b>${selDeck === k ? "（選択中）" : ""}<br><span class="notgot">${comp}</span></button>`;
+      }).join("")
+    : `<p class="notgot">初期デッキ：標準（型違いのデッキはクリアで解禁）</p>`;
+  const expertHtml = unlocked
+    ? `<button class="choice" id="expertBtn" ${selExpert ? 'style="border-color:var(--bad)"' : ""}><b>熟練ラン：${selExpert ? "ON" : "OFF"}</b><br><span class="notgot">鮮度-1／注文の品質条件+1段階／売却価格×1.3／スコア×2</span></button>`
+    : `<p class="notgot">熟練ランはクリアで解禁</p>`;
   document.getElementById("titleSheet").innerHTML = `
     <h2>怪物解剖屋</h2>
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
     評判が0になると店は潰れる。7日目には古い沼竜が来る。</p>
+    <p class="notgot">称号：<b>${titleFor(meta.clears)}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     <div class="tabs">
       <button id="tabShop" class="on">お店</button>
       <button id="tabZukan">解剖図鑑（${names.length}）</button>
     </div>
     <div id="paneShop">
-      ${sv ? `<button class="bigbtn" id="contBtn">つづきから（${sv.R.day+1}日目／評判${sv.R.rep}／${sv.R.money}G）</button>` : ""}
+      ${deckHtml}
+      ${expertHtml}
+      ${sv ? `<button class="bigbtn" id="contBtn">つづきから（${sv.R.day+1}日目／評判${sv.R.rep}／${sv.R.money}G${sv.R.expert ? "／熟練ラン" : ""}）</button>` : ""}
       <button class="bigbtn" id="startBtn">開店する（7日間ラン開始）</button>
     </div>
     <div id="paneZukan" style="display:none">
@@ -989,6 +1097,10 @@ function renderTitle(){
   document.getElementById("titleModal").classList.add("show");
   document.getElementById("startBtn").addEventListener("click", startRun);
   const cb = document.getElementById("contBtn"); if (cb) cb.addEventListener("click", continueRun);
+  document.querySelectorAll("#titleSheet [data-deck]").forEach(b =>
+    b.addEventListener("click", () => { selDeck = b.dataset.deck; renderTitle(); }));
+  const eb = document.getElementById("expertBtn");
+  if (eb) eb.addEventListener("click", () => { selExpert = !selExpert; renderTitle(); });
   const tS = document.getElementById("tabShop"), tZ = document.getElementById("tabZukan");
   const pS = document.getElementById("paneShop"), pZ = document.getElementById("paneZukan");
   tS.addEventListener("click", () => { tS.classList.add("on"); tZ.classList.remove("on"); pS.style.display=""; pZ.style.display="none"; });
@@ -1032,8 +1144,11 @@ function renderEnd(){
       <button class="bigbtn" id="titleBtn">タイトルに戻る</button>`;
   } else if (st.cleared){
     html += `<h2>🎉 7日間を生き残った！ ラン・クリア</h2>
-      <p class="sumline">スコア <b>${st.score}</b><br>
+      ${st.expert ? `<p><span class="badge bad">熟練ラン</span> <b>熟練クリア！</b></p>` : ""}
+      <p class="sumline">スコア <b>${st.score}</b>${st.expert ? "（熟練ボーナス×2込み）" : ""}<br>
       <span class="notgot">内訳：総売上 ${R.totalSales}G ＋ 評判 ${R.rep}×500 ＋ 残り鮮度 ${Math.max(0,S.freshness)}×100</span></p>
+      <p>称号：<b>${st.titleNow}</b>（通算クリア ${st.clearsNow} 回）</p>
+      ${st.unlockNews && st.unlockNews.length ? `<p class="sumline">🎁 クリア報酬<br>${st.unlockNews.join("<br>")}</p>` : ""}
       <button class="bigbtn" id="titleBtn">タイトルに戻る</button>`;
   } else {
     const sh = S.shop;
@@ -1087,6 +1202,7 @@ function render(){
   // ステータスバー
   let statsHtml = `
     <span class="stat">${R.day+1}日目 <b>${mon.name}</b></span>
+    ${R.expert ? `<span class="stat warn">熟練ラン</span>` : ""}
     <span class="stat ${S.freshness <= 3 ? "danger" : ""}">鮮度 <b>${Math.max(0, S.freshness)}</b></span>
     <span class="stat">評判 <b>${R.rep}</b></span>
     <span class="stat">所持金 <b>${R.money}G</b></span>
@@ -1104,10 +1220,12 @@ function render(){
 
   // 注文（素材ごとの状態つき。判定は精算と同一の orderCheck を使うので表示と結果がズレない）
   document.getElementById("orders").innerHTML = mon.orders.map(o => {
-    const chk = orderCheck(o);
-    const mats = o.mats.map(name => `<span class="mstat">${matStatusText(name, o)}</span>`).join("<br>");
+    const oe = effOrder(o);
+    const chk = orderCheck(oe);
+    const mats = oe.mats.map(name => `<span class="mstat">${matStatusText(name, oe)}</span>`).join("<br>");
     const rw = `評判${o.rep ? "+" + o.rep : "±0"}／ボーナス${o.bonus || 0}G`;
-    return `<div class="order ${chk.ok ? "ok" : ""}"><span class="ttl">注文${o.id} ${o.client}</span> <span class="rw">${rw}</span><br>${o.text}<br>${mats}</div>`;
+    const exNote = (oe.minQ && oe.minQ !== o.minQ) ? `<br><span class="mstat">熟練条件：品質${oe.minQ}以上</span>` : "";
+    return `<div class="order ${chk.ok ? "ok" : ""}"><span class="ttl">注文${o.id} ${o.client}</span> <span class="rw">${rw}</span><br>${o.text}${exNote}<br>${mats}</div>`;
   }).join("");
 
   // ボード
@@ -1125,6 +1243,8 @@ function render(){
     }).join("");
     const badges = [];
     if (b.drained) badges.push(`<span class="badge good">血抜き済</span>`);
+    if (b.stopped && !b.drained) badges.push(`<span class="badge good">血止め済</span>`);
+    if (b.specimen) badges.push(`<span class="badge good">標本+30%</span>`);
     if (b.bloodied) badges.push(`<span class="badge bad">血まみれ</span>`);
     if (b.charged && !b.done) badges.push(`<span class="badge bad">帯電</span>`);
     if (b.parasite && !b.done) badges.push(`<span class="badge bad">寄生虫</span>`);
