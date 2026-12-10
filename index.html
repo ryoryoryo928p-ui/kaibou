@@ -199,9 +199,9 @@ const INITIAL_DECK = ["血抜き","血抜き","皮剥ぎ","骨切り","腹開き
 const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","二度切り","熟練の血抜き","防腐薬を塗る","胃を開く","大鉈","氷結","手際"];
 // クリア解禁カード（横変化のサイドグレード。報酬プールにだけ混ざる）
 Object.assign(CARDS, {
-  "血止め":   { proc:1, cut:false, bold:false, cat:"stop",     freshCost:1, desc:"解禁カード。その部位は血が噴かなくなる（血抜き扱い・ただし骨切りの品質+1はなし）" },
-  "二枚刃":   { proc:3, cut:true,  bold:true,  cat:"twin",     freshCost:1, desc:"解禁カード。処理3で一気に切り進めるが品質-1" },
-  "標本瓶":   { proc:0, cut:false, bold:false, cat:"specimen", freshCost:1, desc:"解禁カード。その部位の素材の売却額+30%" },
+  "血止め":   { proc:1, cut:false, bold:false, cat:"stop",     freshCost:1, desc:"その部位は血が噴かなくなる（血抜き扱い・ただし骨切りの品質+1はなし）" },
+  "二枚刃":   { proc:3, cut:true,  bold:true,  cat:"twin",     freshCost:1, desc:"処理3で一気に切り進めるが品質-1" },
+  "標本瓶":   { proc:0, cut:false, bold:false, cat:"specimen", freshCost:1, desc:"その部位の素材の売却額+30%" },
 });
 const UNLOCK_POOL = ["血止め","二枚刃","標本瓶"];
 
@@ -973,28 +973,29 @@ function firstWarn(key, title, body){
 }
 // 種ごとの初遭遇警告（その種のギミックをまとめて1枚）
 function maybeSpeciesWarn(mon){
+  // 警告は「危険がある」まで。対処法と正確な数値は観察（と解剖図）の領分
   const L = [];
-  if (mon.poison) L.push(`毒袋は${mon.poison.every}手ごとに膨らみ、${mon.poison.max}回で破裂する。毒腺摘出で止められる`);
-  if (mon.blocks.some(d => d.mats.some(mm => mm.heart))) L.push("心臓は鼓動が止まる前に取ると品質+1");
-  if (mon.parasites || mon.parasitesRandom) L.push("寄生虫がいる。焼き切るで焼ける。放置すると隣の部位へ移る");
-  if (mon.gaze) L.push("目が開いている間に頭を触ると石化して3手動けない。他の部位を観察すると視線の有無が分かる");
-  if (mon.mandrake) L.push("刺激すると絶叫し、数手動けなくなる。頭を一撃で落とすか、先に冷やして凍らせろ");
-  if (mon.spores) L.push("冷やしていない部位を乱暴に切ると幻覚胞子を浴び、手札が見えなくなる");
-  if (mon.serpent) L.push("胴1の血が止まると下流の部位の品質が下がっていく（血抜きするとさらに速い）。逆鱗は頭から手をつけろ");
-  if (mon.fragile) L.push("体が小さい。乱暴な手技は厳禁——中の金剛心臓が砕ける");
-  if (mon.powder) L.push(`衝撃が${mon.powder.threshold}回たまると火薬が爆発する。甲羅への乱暴は特に危険`);
-  if (mon.furnace) L.push("火炎炉は、冷やしてから丁寧に切るか、首を先に終わらせると安全");
-  if (mon.inkHide) L.push("墨袋のせいで他の部位の中身が見えない。肉が硬く、丁寧に切るが通らない");
-  else if (mon.hardFlesh) L.push("肉が硬く、丁寧に切るが通らない");
-  if (mon.frozenAll) L.push("凍ったまま取ると品質が下がる（氷結した心臓だけは逆に上がる）。焼き切るで解凍できる");
-  if (mon.hatch) L.push(`${mon.hatch.at}手で中身が孵化して失われる。急げ`);
-  if (mon.nameTag) L.push("全ブロックに鎧の層がある。どこかの部位に名札が隠れている");
-  if (mon.chillGate) L.push("冷やして固めないと刃が通らない");
-  if (mon.vibration) L.push("大胆な一撃の振動で隣の部位が進むが、頭部の核にヒビが入る（3つで割れる）");
+  if (mon.poison) L.push("毒袋がある。放っておくと膨らんで破裂する");
+  if (mon.blocks.some(d => d.mats.some(mm => mm.heart))) L.push("どこかの心臓がまだ鼓動している。止まる前に取らないと損をする");
+  if (mon.parasites || mon.parasitesRandom) L.push("寄生虫がいる。放っておくと広がる");
+  if (mon.gaze) L.push("その目と合ってはいけない");
+  if (mon.mandrake) L.push("こいつらは死にきっていない。刺激は危険だ");
+  if (mon.spores) L.push("胞子が舞いそうな体だ。刺激の与え方に注意");
+  if (mon.serpent) L.push("血の流れがものを言う体だ。手をつける順番を間違えると腐っていく");
+  if (mon.fragile) L.push("体が小さい。乱暴な扱いは厳禁だ");
+  if (mon.powder) L.push("体の中に火薬の気配がする。衝撃は危険だ");
+  if (mon.furnace) L.push("腹の中に燃え盛る炉がある。下手に開けると爆発する");
+  if (mon.inkHide) L.push("墨のせいで他の部位の中身が見えない。しかも肉が異常に硬い");
+  else if (mon.hardFlesh) L.push("肉が異常に硬い");
+  if (mon.frozenAll) L.push("凍りついている。凍ったままでは価値の下がるものがある");
+  if (mon.hatch) L.push("中身が孵化しそうだ。時間がない");
+  if (mon.nameTag) L.push("全身が鎧に覆われている。何か隠れていそうだ");
+  if (mon.chillGate) L.push("このままでは刃が通らない");
+  if (mon.vibration) L.push("叩くと振動が響く体だ。頭部には大事な核がある");
   if (mon.golden) L.push("全部位が高額な大当たり。取り逃すな");
-  if (mon.charge) L.push("全ブロックが帯電している。帯電したまま切ると感電する。先に血抜き／冷やす／氷結で放電させろ");
-  if (mon.blocks.some(d => d.tags && d.tags.shell)) L.push("甲羅は丁寧に外すもの。大胆に割ると殻が砕けて品質Cになり、腹の品質も下がる");
-  if (mon.blocks.some(d => d.tags && d.tags.plate)) L.push("背甲は鱗剥ぎ→皮剥ぎの順番。逆にすると品質-1");
+  if (mon.charge) L.push("全身が帯電している。触り方を間違えると感電する");
+  if (mon.blocks.some(d => d.tags && d.tags.shell)) L.push("甲羅は力任せに割るものではなさそうだ");
+  if (mon.blocks.some(d => d.tags && d.tags.plate)) L.push("背甲の剥ぎ方には順番がありそうだ");
   if (L.length) firstWarn("sp:" + mon.key, "⚠ " + mon.name, L.join("<br>"));
 }
 
@@ -1703,7 +1704,7 @@ function endAction(){
         log("毒袋が破裂した！ 毒腺は失われ、中身が汚染した（評判-1）", "bad");
       } else { log(`毒袋が膨らんだ（${S.poison}/${mon.poison.max}）`, "bad");
         firstWarn("ev:poison", "⚠ 毒袋が膨らんだ",
-          `あと${mon.poison.max - S.poison}回膨らむと破裂して毒腺が失われ、評判も下がる。毒腺摘出で止めるか、破裂前にその部位を終わらせろ。`); }
+          `あと${mon.poison.max - S.poison}回膨らむと破裂する。破裂すると毒腺が失われ、評判も下がる。`); }
     }
   }
   // 寄生の移動／帯電の拡散：4アクションごと（冷やし・氷結の静止があれば1回止まる）
