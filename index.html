@@ -312,7 +312,7 @@ const KNIFE_CUT = ["皮剥ぎ","骨切り","腹開き","丁寧に切る","押さ
 // poison: {block, every, max} / hearts は mats の heart で定義
 const MONSTERS = [
 { // Day1 沼棲みの大トカゲ（数値・挙動はバーティカルスライスと同一）
-  key:"lizard", name:"沼棲みの大トカゲ", fresh:12, hint:"毒袋は3手ごとに膨らむ。血抜き→骨切りの順。胴は半分で開き方が分かれる",
+  key:"lizard", tier:0, name:"沼棲みの大トカゲ", fresh:12, hint:"毒袋は3手ごとに膨らむ。血抜き→骨切りの順。胴は半分で開き方が分かれる",
   poison:{ block:"torso", every:3, max:3 },
   route:{ block:"torso", at:5, options:[
     { id:"big",   label:"大きく開く", desc:"残りの処理が速くなる（処理値+1）。心臓・毒腺・胃が取れる。胴の肉と肋は破損して取れない。", procBonus:1, lost:["胴の肉","肋"], caps:{} },
@@ -1178,7 +1178,11 @@ function availablePool(){
   return pool;
 }
 function rollLineup(expert){
-  const mid = shuffle(availablePool()).slice(0, 5);
+  // 1日目：本当に最初のランだけ入門のトカゲ固定、以後は通常プールから抽選
+  const firstEver = (loadMeta().stats.dissections || 0) === 0;
+  const drawn = shuffle(availablePool()).slice(0, firstEver ? 5 : 6);
+  const day1 = firstEver ? "lizard" : drawn[0];
+  const mid = firstEver ? drawn : drawn.slice(1);
   // ゴールデンスライム：2〜6日目の各枠5%で置換（1ランに最大1体まで）
   let goldUsed = false;
   for (let i = 0; i < mid.length; i++){
@@ -1188,7 +1192,7 @@ function rollLineup(expert){
   const rank = rankOf(loadMeta().totalScore || 0);
   const bossPool = BOSS_POOL.filter(b => rank >= b.minRank).map(b => b.key);
   const boss = expert ? "reddragon" : bossPool[Math.floor(Math.random() * bossPool.length)];
-  return ["lizard"].concat(mid, [boss]);
+  return [day1].concat(mid, [boss]);
 }
 function lineupMonster(day){
   if (R && Array.isArray(R.lineup) && MONSTER_BY_KEY[R.lineup[day]]) return MONSTER_BY_KEY[R.lineup[day]];
