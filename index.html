@@ -2043,6 +2043,7 @@ function log(msg, cls){
 // ---------- 警告ポップ（浮かび上がる・自動で消える・初回のみ） ----------
 let warnQueue = [], warnBusy = false, warnTimer = null;
 function popupWarn(title, body){
+  se("warn");
   warnQueue.push({ title, body });
   if (!warnBusy) nextWarn();
 }
@@ -2470,6 +2471,7 @@ function completeBlock(key){
   const b = S.blocks[key];
   if (b.done) return;
   b.done = true;
+  se("get");
   const mon = S.mon;
   // マンドレイク：頭が落ちた個体はもう叫ばない
   if (mon.mandrake && b.def.mandHead && S.mandrake && S.mandrake[b.def.grp] && !S.mandrake[b.def.grp].dead){
@@ -2655,6 +2657,7 @@ function playCard(handIdx){
 
   S.hand.splice(handIdx, 1);
   S.discard.push(card);
+  se(def.proc > 0 ? "cut" : "tap");
   if (def.bold) S.boldPlays = (S.boldPlays || 0) + 1; // 実績「豪快な手さばき」用
   const isAction = def.freshCost > 0;
   if (isAction){ S.freshness -= def.freshCost; S.actions += 1; }
@@ -3467,7 +3470,7 @@ function shopAdd(name){
   R.money -= SHOP.addPrice;
   R.deckNames.push(name);
   S.shop.added = true;
-  log(`夜：カード「${name}」を ${SHOP.addPrice}G でデッキに加えた。`, "good");
+  se("coin"); log(`夜：カード「${name}」を ${SHOP.addPrice}G でデッキに加えた。`, "good");
   renderEnd();
 }
 function shopRemove(name){
@@ -3477,7 +3480,7 @@ function shopRemove(name){
   R.money -= SHOP.removePrice;
   R.deckNames.splice(i, 1);
   S.shop.removed = true;
-  log(`夜：カード「${name}」を ${SHOP.removePrice}G でデッキから外した。`, "good");
+  se("coin"); log(`夜：カード「${name}」を ${SHOP.removePrice}G でデッキから外した。`, "good");
   renderEnd();
 }
 // 道具・解剖図の共有枠（通常1枠、改装「道具棚の拡張」で2枠）
@@ -3494,7 +3497,7 @@ function shopTool(id){
   R.money -= t.price;
   R.tools.push(id);
   useToolSlot();
-  log(`夜：道具「${t.name}」を ${t.price}G で買った。`, "good");
+  se("coin"); log(`夜：道具「${t.name}」を ${t.price}G で買った。`, "good");
   renderEnd();
 }
 function shopBuyItem(id){
@@ -3504,7 +3507,7 @@ function shopBuyItem(id){
   R.money -= it.price;
   R.items = R.items || {};
   R.items[id] = (R.items[id] || 0) + 1;
-  log(`夜：持ち込みアイテム「${it.name}」を ${it.price}G で買った（所持${R.items[id]}個）。`, "good");
+  se("coin"); log(`夜：持ち込みアイテム「${it.name}」を ${it.price}G で買った（所持${R.items[id]}個）。`, "good");
   renderEnd();
 }
 // 解剖図の完成に必要な解剖回数（通常3回／ボス4回、改装「記録棚の拡張」で-1）
@@ -3520,7 +3523,7 @@ function shopEvolve(name){
   R.money -= EVOLVE_PRICE;
   R.deckNames[i] = to;
   S.shop.evolved = true;
-  log(`夜：カード「${name}」が「${to}」に進化した（${EVOLVE_PRICE}G）。`, "good");
+  se("evolve"); log(`夜：カード「${name}」が「${to}」に進化した（${EVOLVE_PRICE}G）。`, "good");
   renderEnd();
 }
 function proceedNext(){
@@ -3579,12 +3582,54 @@ function initBgm(){
     sync();
     if (bgmAudio){ if (bgmMuted) bgmAudio.pause(); else bgmAudio.play().catch(() => {}); }
   });
+  // メニュータップ音（手札カードは切る音が別にあるので除く）
+  if (document.addEventListener) document.addEventListener("click", e => {
+    const b = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (b && !b.classList.contains("card") && !b.disabled) se("tap");
+  });
   // 最初の操作で再生開始（自動再生制限対策）
   if (!document.addEventListener) return;
   document.addEventListener("pointerdown", function once(){
     document.removeEventListener("pointerdown", once);
     if (!bgmMuted && bgmAudio && bgmAudio.paused && bgmScene) bgmAudio.play().catch(() => {});
   });
+}
+// ---------- SE（WebAudio合成・素材なし。ミュート連動） ----------
+let seCtx = null;
+function se(name){
+  if (bgmMuted || typeof AudioContext === "undefined") return;
+  try {
+    if (!seCtx) seCtx = new AudioContext();
+    if (seCtx.state === "suspended") seCtx.resume();
+    const t = seCtx.currentTime;
+    const tone = (freq, dur, type, vol, delay, slideTo) => {
+      const o = seCtx.createOscillator(), g = seCtx.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, t + (delay || 0));
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + (delay || 0) + dur);
+      g.gain.setValueAtTime(vol || 0.12, t + (delay || 0));
+      g.gain.exponentialRampToValueAtTime(0.001, t + (delay || 0) + dur);
+      o.connect(g).connect(seCtx.destination);
+      o.start(t + (delay || 0)); o.stop(t + (delay || 0) + dur + 0.02);
+    };
+    const noise = (dur, vol, freq) => {
+      const len = Math.floor(seCtx.sampleRate * dur);
+      const buf = seCtx.createBuffer(1, len, seCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = seCtx.createBufferSource(); src.buffer = buf;
+      const f = seCtx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq || 1800;
+      const g = seCtx.createGain(); g.gain.value = vol || 0.15;
+      src.connect(f).connect(g).connect(seCtx.destination);
+      src.start(t);
+    };
+    if (name === "tap") tone(880, 0.06, "triangle", 0.06);
+    else if (name === "cut"){ noise(0.12, 0.18, 2400); tone(300, 0.08, "sawtooth", 0.04, 0, 120); }
+    else if (name === "get"){ tone(660, 0.09, "triangle", 0.1); tone(990, 0.14, "triangle", 0.1, 0.07); }
+    else if (name === "coin"){ tone(1320, 0.07, "square", 0.05); tone(1760, 0.16, "square", 0.05, 0.06); }
+    else if (name === "warn"){ tone(196, 0.22, "sawtooth", 0.09); tone(185, 0.26, "sawtooth", 0.09, 0.16); }
+    else if (name === "evolve"){ [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.14, "triangle", 0.09, i * 0.08)); }
+  } catch(e){}
 }
 function renderTitle(){
   playBgm("title");
