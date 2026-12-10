@@ -210,6 +210,8 @@ const START_DECKS = {
   standard: { name:"標準",     cards: INITIAL_DECK },
   careful:  { name:"丁寧寄り", cards: ["血抜き","血抜き","皮剥ぎ","骨切り","腹開き","丁寧に切る","丁寧に切る","観察","冷やす","押さえて切る"] },
   bold:     { name:"大胆寄り", cards: ["血抜き","皮剥ぎ","骨切り","骨切り","腹開き","観察","冷やす","押さえて切る","焼き切る","焼き切る"] },
+  craftsman:{ name:"職人",     cards: ["血抜き","血抜き","熟練の血抜き","毒腺摘出","丁寧に切る","丁寧に切る","観察","観察","皮剥ぎ","骨切り","腹開き","冷やす"] },
+  gambler:  { name:"博徒",     cards: ["大鉈","叩き割る","二枚刃","骨切り","骨切り","焼き切る","焼き切る","血抜き","観察","冷やす"] },
 };
 
 // ---------- 道具（ラン中持続・夜に1枠だけ買える） ----------
@@ -773,6 +775,80 @@ const MONSTERS = [
     { id:"B", client:"料理屋", text:"腹肉と甲羅殻（腹肉は小さく開く側）", mats:["腹肉","甲羅殻"], minQ:null, rep:0, bonus:2400 },
   ],
 },
+{ // 王家のミイラ：格「一人前」から依頼が来る。全ブロック包帯（鎧1）、どこかに王の宝玉
+  key:"mummy", name:"王家のミイラ", fresh:13, treasure:{ name:"王の宝玉", price:1800 },
+  hint:"格の高い依頼。全ブロックが包帯（鎧1）に覆われている。どこかの部位に王の宝玉が隠れている",
+  blocks:[
+    { id:"head", label:"頭", gauge:5, pos:[2,1], adj:["torso"], armor:1, tags:{}, gim:"包帯に覆われている", counter:"包帯（鎧1）はカードの処理で先に削る",
+      mats:[{name:"黄金の仮面",price:1200},{name:"ミイラの目",price:300}] },
+    { id:"torso", label:"胴", gauge:9, pos:[2,2], adj:["head","armR","armL","legR","legL"], armor:1, tags:{}, gim:"包帯に覆われている", counter:"包帯（鎧1）はカードの処理で先に削る",
+      mats:[{name:"干し心臓",price:700},{name:"香油壺",price:900}] },
+    { id:"armR", label:"右腕", gauge:4, pos:[3,2], adj:["torso"], armor:1, tags:{}, gim:"包帯に覆われている", counter:"包帯（鎧1）はカードの処理で先に削る",
+      mats:[{name:"金の腕輪",price:800},{name:"干し肉（腕）",price:300}] },
+    { id:"armL", label:"左腕", gauge:4, pos:[1,2], adj:["torso"], armor:1, tags:{}, gim:"包帯に覆われている", counter:"包帯（鎧1）はカードの処理で先に削る",
+      mats:[{name:"銀の腕輪",price:700},{name:"干し肉（左腕）",price:300}] },
+    { id:"legR", label:"右脚", gauge:4, pos:[3,3], adj:["torso"], armor:1, tags:{}, gim:"包帯に覆われている", counter:"包帯（鎧1）はカードの処理で先に削る",
+      mats:[{name:"干し肉（脚）",price:350},{name:"金の足飾り",price:500}] },
+    { id:"legL", label:"左脚", gauge:4, pos:[1,3], adj:["torso"], armor:1, tags:{}, gim:"包帯に覆われている", counter:"包帯（鎧1）はカードの処理で先に削る",
+      mats:[{name:"干し肉（左脚）",price:350},{name:"銀の足飾り",price:450}] },
+  ],
+  orders:[
+    { id:"A", client:"学者", text:"黄金の仮面と王の宝玉", mats:["黄金の仮面","王の宝玉"], minQ:null, rep:1, bonus:1000 },
+    { id:"B", client:"骨董屋", text:"金の腕輪と銀の腕輪", mats:["金の腕輪","銀の腕輪"], minQ:null, rep:0, bonus:900 },
+  ],
+},
+{ // 若竜：格「熟練」から。鼓動＋開き方分岐＋背鱗の順番＋噛みつきの複合・高額個体
+  key:"youngdragon", name:"若竜", fresh:17,
+  hint:"格の高い依頼。まだ若い竜。心臓は7手まで鼓動、胴は半分で開き方が分かれ、背鱗には剥ぐ順番がある",
+  route:{ block:"torso", at:5, options:[
+    { id:"big",   label:"大きく開く", desc:"処理値+1。竜心臓（若）・胃が取れる。若肉と肋は破損して取れない。", procBonus:1, lost:["若肉","肋（若）"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"進みは通常。若肉・肋が取れる。竜心臓（若）は品質上限B、胃は取れない。", procBonus:0, lost:["胃"], caps:{ "竜心臓（若）":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:5, pos:[2,1], adj:["neck","torso"], tags:{bite:true}, gim:"観察なしで切ると噛まれる", counter:"観察してから切ると噛まれない。丁寧に切るでも噛みつきは起きない",
+      mats:[{name:"竜牙（若）",price:700},{name:"竜目（若）",price:400}] },
+    { id:"neck", label:"首", gauge:5, pos:[2,2], adj:["head","torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"首肉（若）",price:600},{name:"喉袋（若）",price:800}] },
+    { id:"torso", label:"胴", gauge:11, pos:[2,3], adj:["head","neck","wingR","wingL","front","rear","back"], tags:{splash:"self"}, gim:"心臓は7手まで鼓動／半分で開き方分岐", counter:"心臓は7手まで鼓動し、鼓動中に取ると品質+1。開き方で竜心臓（若）・胃（大きく）か若肉・肋（小さく）かが分かれる",
+      mats:[{name:"竜心臓（若）",price:1300,heart:{deadline:7}},{name:"若肉",price:900},{name:"胃",price:250},{name:"肋（若）",price:350}] },
+    { id:"back", label:"背", gauge:7, pos:[2,4], adj:["torso"], tags:{plate:true}, gim:"鱗剥ぎ→皮剥ぎの順。逆だと品質-1", counter:"鱗剥ぎ→皮剥ぎの順で剥ぐ。皮剥ぎを先に使うと品質-1",
+      mats:[{name:"背鱗（若）",price:900},{name:"甲下皮（若）",price:500}] },
+    { id:"wingR", label:"右翼", gauge:5, pos:[3,3], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"翼膜（若）",price:600},{name:"風切羽（若）",price:700}] },
+    { id:"wingL", label:"左翼", gauge:5, pos:[1,3], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"翼膜（左・若）",price:600},{name:"翼骨（若）",price:500}] },
+    { id:"front", label:"前脚", gauge:4, pos:[1,4], adj:["torso"], tags:{grip:true}, gim:"最初が力任せだと爪が折れる", counter:"最初の1枚を「丁寧に切る」にすると爪が無傷。大胆・代用で始めると折れて品質C",
+      mats:[{name:"竜爪（若）",price:700,grip:true},{name:"前脚肉（若）",price:500}] },
+    { id:"rear", label:"後脚", gauge:4, pos:[3,4], adj:["torso"], tags:{splash:"torso"}, gim:"胴の血抜き前に切ると血まみれ", counter:"胴を先に血抜きしてから切る。丁寧に切るなら血抜きなしでも血は噴かない",
+      mats:[{name:"後脚肉（若）",price:500},{name:"竜皮（若）",price:650}] },
+  ],
+  orders:[
+    { id:"A", client:"薬屋", text:"竜心臓（若）（品質B以上）", mats:["竜心臓（若）"], minQ:"B", rep:1, bonus:1100 },
+    { id:"B", client:"料理屋", text:"若肉と首肉（若）（若肉は小さく開く側）", mats:["若肉","首肉（若）"], minQ:null, rep:0, bonus:1500 },
+  ],
+},
+{ // 宝箱ミミック：実績「繁盛店」で解禁。蓋は噛みつき、腹袋は宝物か内臓かの開き方分岐
+  key:"mimic", name:"宝箱ミミック", fresh:12, warn:"蓋が生きている。噛みつかれる前に手を打て",
+  hint:"宝箱に擬態していた怪物。蓋は噛みつく。腹袋の中身は宝物か内臓か、開き方で分かれる",
+  route:{ block:"belly", at:4, options:[
+    { id:"big",   label:"大きく開く", desc:"処理値+1。宝玉・金貨袋が取れる。内臓と消化液は潰れて取れない。", procBonus:1, lost:["内臓","消化液"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"進みは通常。内臓・消化液が取れる。宝玉・金貨袋は奥に残って取れない。", procBonus:0, lost:["宝玉","金貨袋"], caps:{} },
+  ]},
+  blocks:[
+    { id:"lid", label:"蓋", gauge:6, pos:[2,1], adj:["belly"], tags:{bite:true}, gim:"観察なしで切ると噛まれる", counter:"観察してから切ると噛まれない。丁寧に切るでも噛みつきは起きない",
+      mats:[{name:"大牙",price:600},{name:"ミミックの舌",price:800}] },
+    { id:"belly", label:"腹袋", gauge:9, pos:[2,2], adj:["lid","legR","legL"], tags:{}, gim:"半分で開き方分岐", counter:"開き方で宝玉・金貨袋（大きく）か内臓・消化液（小さく）かが分かれる",
+      mats:[{name:"宝玉",price:1500},{name:"金貨袋",price:1200},{name:"内臓",price:500},{name:"消化液",price:400}] },
+    { id:"legR", label:"右脚", gauge:4, pos:[3,3], adj:["belly"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉",price:300},{name:"爪",price:350}] },
+    { id:"legL", label:"左脚", gauge:4, pos:[1,3], adj:["belly"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉（左）",price:300},{name:"爪（左）",price:350}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"宝玉と金貨袋（大きく開く側）", mats:["宝玉","金貨袋"], minQ:null, rep:1, bonus:1000 },
+    { id:"B", client:"薬屋", text:"ミミックの舌と消化液（小さく開く側）", mats:["ミミックの舌","消化液"], minQ:null, rep:0, bonus:800 },
+  ],
+},
 ];
 const FRESH_BY_DAY = [12,12,13,13,14,14,18]; // 仕様の鮮度表（データ側 fresh と一致させる）
 
@@ -782,8 +858,18 @@ for (const m of MONSTERS) MONSTER_BY_KEY[m.key] = m;
 const NORMAL_POOL = ["crab","bird","catfish","tree","boar","skeleton","slime","frozen","cocoon","golem","chimera","diamondrat","gorgon","seaserpent","mandrake","mushroom"];
 const BOSS_POOL_NORMAL = ["dragon","octopus","powderturtle"]; // 通常ランの7日目ボス抽選（熟練ランは赤龍固定）
 const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; // 旧セーブ（固定編成時代）の互換用
+// 格と実績で広がる通常プール（格：一人前でミイラ、熟練で若竜。実績：繁盛店でミミック）
+function availablePool(){
+  const meta = loadMeta();
+  const pool = NORMAL_POOL.slice();
+  const rank = rankOf(meta.totalScore || 0);
+  if (rank >= 1) pool.push("mummy");
+  if (rank >= 2) pool.push("youngdragon");
+  if ((meta.ach || []).includes("sales100k")) pool.push("mimic");
+  return pool;
+}
 function rollLineup(expert){
-  const mid = shuffle(NORMAL_POOL.slice()).slice(0, 5);
+  const mid = shuffle(availablePool()).slice(0, 5);
   // ゴールデンスライム：2〜6日目の各枠5%で置換（1ランに最大1体まで）
   let goldUsed = false;
   for (let i = 0; i < mid.length; i++){
@@ -857,9 +943,13 @@ function loadMeta(){
     if (d && typeof d.clears === "number")
       return { clears: d.clears|0, bestScore: d.bestScore||0, bestScoreExpert: d.bestScoreExpert||0,
                charts: Array.isArray(d.charts) ? d.charts.slice() : [],
-               warns: Array.isArray(d.warns) ? d.warns.slice() : [] };
+               warns: Array.isArray(d.warns) ? d.warns.slice() : [],
+               totalScore: d.totalScore || 0,
+               stats: Object.assign({ dissections:0, sCount:0, sales:0, bold:0, poisonCalm:0, gorgonClean:0, repClear:0 }, d.stats || {}),
+               ach: Array.isArray(d.ach) ? d.ach.slice() : [] };
   } catch(e){}
-  return { clears:0, bestScore:0, bestScoreExpert:0, charts:[], warns:[] };
+  return { clears:0, bestScore:0, bestScoreExpert:0, charts:[], warns:[], totalScore:0,
+           stats:{ dissections:0, sCount:0, sales:0, bold:0, poisonCalm:0, gorgonClean:0, repClear:0 }, ach:[] };
 }
 function saveMeta(m){ try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch(e){} }
 function titleFor(clears){
@@ -868,6 +958,34 @@ function titleFor(clears){
   if (clears >= 2) return "熟練解剖屋";
   if (clears >= 1) return "一人前の解剖屋";
   return "見習い解剖屋";
+}
+// ---------- 店の格（累計スコアで上がる。格がないと来ない依頼がある） ----------
+const RANKS = [ { at:0, name:"駆け出し" }, { at:30000, name:"一人前" }, { at:90000, name:"熟練" }, { at:200000, name:"名店" }, { at:400000, name:"伝説" } ];
+function rankOf(totalScore){ let r = 0; for (let i = 0; i < RANKS.length; i++) if ((totalScore || 0) >= RANKS[i].at) r = i; return r; }
+// ---------- 実績（遊んでたら貯まる系＋少し狙う系。報酬はデッキと怪物） ----------
+const ACHIEVEMENTS = [
+  { id:"s20",       name:"職人の目",       desc:"累計でS品質の素材を20個取る",     reward:"初期デッキ「職人」解禁",           prog: st => [st.sCount, 20],          test: st => st.sCount >= 20 },
+  { id:"bold100",   name:"豪快な手さばき", desc:"大胆な手技を累計100回使う",       reward:"初期デッキ「博徒」解禁",           prog: st => [st.bold, 100],           test: st => st.bold >= 100 },
+  { id:"sales100k", name:"繁盛店",         desc:"累計売上が100,000Gに届く",        reward:"「宝箱ミミック」が依頼に来る",     prog: st => [st.sales, 100000],       test: st => st.sales >= 100000 },
+  { id:"dissect30", name:"場数",           desc:"累計30体を解剖する",               reward:null,                                prog: st => [st.dissections, 30],     test: st => st.dissections >= 30 },
+  { id:"dissect80", name:"百戦錬磨",       desc:"累計80体を解剖する",               reward:null,                                prog: st => [st.dissections, 80],     test: st => st.dissections >= 80 },
+  { id:"poison5",   name:"毒の扱い手",     desc:"毒袋を破裂させずに5回処理する",   reward:null,                                prog: st => [st.poisonCalm, 5],       test: st => st.poisonCalm >= 5 },
+  { id:"gorgon",    name:"目を合わせない者", desc:"ゴルゴーンを石化せずに解剖しきる", reward:null,                             prog: st => [st.gorgonClean, 1],      test: st => st.gorgonClean >= 1 },
+  { id:"rep10",     name:"評判の店",       desc:"評判10以上でクリアする",           reward:null,                                prog: st => [st.repClear, 1],         test: st => st.repClear >= 1 },
+];
+function checkAchievements(meta){
+  const news = [];
+  if (!Array.isArray(meta.ach)) meta.ach = [];
+  for (const a of ACHIEVEMENTS){
+    if (!meta.ach.includes(a.id) && a.test(meta.stats)){ meta.ach.push(a.id); news.push(a); }
+  }
+  return news;
+}
+function deckUnlocked(key, meta){
+  if (key === "standard") return true;
+  if (key === "craftsman") return (meta.ach || []).includes("s20");
+  if (key === "gambler") return (meta.ach || []).includes("bold100");
+  return meta.clears >= 1; // 丁寧寄り・大胆寄りは初クリア
 }
 // 熟練ラン：注文の品質条件を1段階上げる（条件なしの注文はそのまま）
 function effMinQ(order){
@@ -996,6 +1114,9 @@ function maybeSpeciesWarn(mon){
   if (mon.charge) L.push("全身が帯電している。触り方を間違えると感電する");
   if (mon.blocks.some(d => d.tags && d.tags.shell)) L.push("甲羅は力任せに割るものではなさそうだ");
   if (mon.blocks.some(d => d.tags && d.tags.plate)) L.push("背甲の剥ぎ方には順番がありそうだ");
+  if (mon.blocks.some(d => d.armor)) L.push("全身が層に覆われていて、すぐには中身に届かない");
+  if (mon.treasure) L.push("どこかに高価なものが隠れている");
+  if (mon.warn) L.push(mon.warn);
   if (L.length) firstWarn("sp:" + mon.key, "⚠ " + mon.name, L.join("<br>"));
 }
 
@@ -1018,10 +1139,9 @@ function startRun(){
   logEl.innerHTML = "";
   clearSave(); // 新規ラン開始で古いセーブは破棄（この後 startDay→render で保存し直される）
   const meta = loadMeta();
-  const unlocked = meta.clears >= 1;
-  const deckKey = (unlocked && START_DECKS[selDeck]) ? selDeck : "standard";
-  const expert = unlocked && selExpert;
-  R = { day:0, money:SHOP.startMoney, rep:5, totalSales:0,
+  const deckKey = (START_DECKS[selDeck] && deckUnlocked(selDeck, meta)) ? selDeck : "standard";
+  const expert = meta.clears >= 1 && selExpert;
+  R = { day:0, money:SHOP.startMoney, rep:5, totalSales:0, boldPlays:0,
         deckNames: START_DECKS[deckKey].cards.slice(), tools:[], items:{},
         deckType: deckKey, expert, lineup: rollLineup(expert) };
   log("怪物解剖屋、開店。7日間を生き残れ。評判が0で店は潰れる。", "sys");
@@ -1045,6 +1165,12 @@ function startDay(){
     const cand = mon.blocks.map(d => d.id);
     nameTagBlock = cand[Math.floor(Math.random() * cand.length)];
     blocks[nameTagBlock].extraMats = [{ name:"名札", price:0, nameTag:true }];
+  }
+  // 宝物（ミイラ）：ランダムなブロックに隠す（表示には出さない）
+  if (mon.treasure){
+    const cand = mon.blocks.map(d => d.id);
+    const tb = cand[Math.floor(Math.random() * cand.length)];
+    blocks[tb].extraMats = [{ name: mon.treasure.name, price: mon.treasure.price, treasure:true }];
   }
   // 心臓の鼓動期限（素材名→期限）
   const heartDeadlines = {};
@@ -1082,6 +1208,7 @@ function startDay(){
     gazeTimer: 3 + Math.floor(Math.random() * 3), gazeCycle:0, eyesExtracted:false, petrified:0,
     scaleSpoiled:false, hallucinateUntil:0, mandrake:null,
     infoHidden: !!mon.inkHide, carefulWarned:false, furnaceExploded:false, hatched:false,
+    everPetrified:false, boldPlays:0,
     nameTagBlock,
     poisonEvery: variant && variant.id === "poisonBig" ? 2 : (mon.poison ? mon.poison.every : 0),
     priceMult: variant ? ({ old:0.8, scarred:1.2, veteran:1.2 }[variant.id] || 1) : 1,
@@ -1296,6 +1423,7 @@ function playCard(handIdx){
 
   S.hand.splice(handIdx, 1);
   S.discard.push(card);
+  if (def.bold) S.boldPlays = (S.boldPlays || 0) + 1; // 実績「豪快な手さばき」用
   const isAction = def.freshCost > 0;
   if (isAction){ S.freshness -= def.freshCost; S.actions += 1; }
   const careful = def.cat === "careful";
@@ -1318,7 +1446,7 @@ function playCard(handIdx){
       b.eyelidFrozen = false;
       log("凍らせておいたまぶたが視線を防いだ。", "good");
     } else if (S.gazeOpen){
-      S.petrified = 3;
+      S.petrified = 3; S.everPetrified = true;
       log("目が合ってしまった！！ 石にされた（3手、様子見しかできない。石化中は毒・鼓動などのタイマーも進まない）", "bad");
       if (isAction) endAction();
       drawCard(); afterPlay(); return;
@@ -1908,6 +2036,27 @@ function finishDay(){
     }
     if (titleNow !== prevTitle) unlockNews.push(`称号が「${titleNow}」に上がった！`);
   }
+  // メタ統計（店の格・実績の土台）：日ごとに積み上げ、ラン終了時にスコアを累計へ
+  {
+    const meta = loadMeta();
+    meta.stats.dissections += 1;
+    meta.stats.sales += total;
+    meta.stats.sCount += rows.filter(r => r.q === "S").length;
+    meta.stats.bold += (S.boldPlays || 0);
+    if (mon.poison && !S.poisonBurst) meta.stats.poisonCalm += 1;
+    if (mon.gaze && !S.everPetrified) meta.stats.gorgonClean += 1;
+    if (cleared && R.rep >= 10) meta.stats.repClear += 1;
+    if (cleared || gameOver){
+      const prevRank = rankOf(meta.totalScore || 0);
+      meta.totalScore = (meta.totalScore || 0) + score;
+      const newRank = rankOf(meta.totalScore);
+      if (newRank > prevRank)
+        unlockNews.push(`店の格が「${RANKS[newRank].name}」に上がった！ 格の高い依頼が来るようになる。`);
+    }
+    for (const a of checkAchievements(meta))
+      unlockNews.push(`実績「${a.name}」を達成！${a.reward ? " " + a.reward + "。" : ""}`);
+    saveMeta(meta);
+  }
   // 夜ショップの準備（最終日・敗北時はなし）
   let shop = null;
   if (!gameOver && !cleared){
@@ -2002,15 +2151,26 @@ function renderTitle(){
   const sv = loadSave();
   const meta = loadMeta();
   const unlocked = meta.clears >= 1;
-  if (!unlocked){ selDeck = "standard"; selExpert = false; }
-  const deckHtml = unlocked
-    ? `<p>初期デッキを選ぶ</p>` + Object.keys(START_DECKS).map(k => {
-        const d = START_DECKS[k];
-        const cnt = {}; for (const n of d.cards) cnt[n] = (cnt[n] || 0) + 1;
-        const comp = Object.keys(cnt).map(n => cnt[n] > 1 ? `${n}×${cnt[n]}` : n).join("・");
-        return `<button class="choice" data-deck="${k}" ${selDeck === k ? 'style="border-color:var(--acc)"' : ""}><b>${d.name}</b>${selDeck === k ? "（選択中）" : ""}<br><span class="notgot">${comp}</span></button>`;
-      }).join("")
-    : `<p class="notgot">初期デッキ：標準（型違いのデッキはクリアで解禁）</p>`;
+  if (!deckUnlocked(selDeck, meta)) selDeck = "standard";
+  if (!unlocked) selExpert = false;
+  const lockText = { careful:"初クリアで解禁", bold:"初クリアで解禁",
+                     craftsman:"実績「職人の目」（S品質 累計20個）で解禁", gambler:"実績「豪快な手さばき」（大胆な手技 累計100回）で解禁" };
+  const deckHtml = `<p>初期デッキを選ぶ</p>` + Object.keys(START_DECKS).map(k => {
+      const d = START_DECKS[k];
+      const cnt = {}; for (const n of d.cards) cnt[n] = (cnt[n] || 0) + 1;
+      const comp = Object.keys(cnt).map(n => cnt[n] > 1 ? `${n}×${cnt[n]}` : n).join("・");
+      if (!deckUnlocked(k, meta))
+        return `<button class="choice" disabled style="opacity:.55"><b>${d.name}</b>（未解禁）<br><span class="notgot">${lockText[k] || ""}</span></button>`;
+      return `<button class="choice" data-deck="${k}" ${selDeck === k ? 'style="border-color:var(--acc)"' : ""}><b>${d.name}</b>${selDeck === k ? "（選択中）" : ""}<br><span class="notgot">${comp}</span></button>`;
+    }).join("");
+  const rankIdx = rankOf(meta.totalScore || 0);
+  const achHtml = `<p>店の格：<b>${RANKS[rankIdx].name}</b>（累計スコア ${(meta.totalScore || 0).toLocaleString()}）` +
+    (rankIdx < RANKS.length - 1 ? `<br><span class="notgot">次の格「${RANKS[rankIdx + 1].name}」まであと ${(RANKS[rankIdx + 1].at - (meta.totalScore || 0)).toLocaleString()}。格が上がると格の高い依頼（怪物）が来るようになる</span>` : `<br><span class="notgot">最高の格。どんな依頼でも任せてもらえる</span>`) + `</p>` +
+    ACHIEVEMENTS.map(a => {
+      const got = (meta.ach || []).includes(a.id);
+      const [cur, tgt] = a.prog(meta.stats);
+      return `<p class="${got ? "" : "notgot"}">${got ? "🏆" : "・"} <b>${a.name}</b>：${a.desc}（${Math.min(cur, tgt).toLocaleString()}/${tgt.toLocaleString()}）${a.reward ? `<br>報酬：${a.reward}` : ""}</p>`;
+    }).join("");
   const expertHtml = unlocked
     ? `<button class="choice" id="expertBtn" ${selExpert ? 'style="border-color:var(--bad)"' : ""}><b>熟練ラン：${selExpert ? "ON" : "OFF"}</b><br><span class="notgot">鮮度-1／注文の品質条件+1段階／売却価格×1.3／スコア×2</span></button>`
     : `<p class="notgot">熟練ランはクリアで解禁</p>`;
@@ -2018,11 +2178,12 @@ function renderTitle(){
     <h2>怪物解剖屋</h2>
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
     評判が0になると店は潰れる。2日目以降の怪物は毎回抽選で変わり、7日目には巨大なボスが来る。</p>
-    <p class="notgot">称号：<b>${titleFor(meta.clears)}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+    <p class="notgot">称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     <div class="tabs">
       <button id="tabShop" class="on">お店</button>
       <button id="tabZukan">解剖図鑑（${names.length}）</button>
       <button id="tabHow">遊び方</button>
+      <button id="tabAch">実績・店の格</button>
     </div>
     <div id="paneShop">
       ${deckHtml}
@@ -2033,6 +2194,9 @@ function renderTitle(){
     <div id="paneZukan" style="display:none">
       ${zHtml}
     </div>
+    <div id="paneAch" style="display:none">
+      ${achHtml}
+    </div>
     <div id="paneHow" style="display:none">
       <p><b>目的</b>：7日間、毎日1体の怪物を解剖して部位を売る。評判が0になると店は潰れる。7日目のボスを捌けばクリア。</p>
       <p><b>手番</b>：手札のカードを選んで、部位（ブロック）に使う。カードを使うたびに鮮度が減り（多くは-1）、山札から1枚引く。鮮度が尽きる前に必要な素材を取り切る。山札が切れると混ぜ直しで鮮度-2。</p>
@@ -2042,6 +2206,7 @@ function renderTitle(){
       <p><b>解剖準備</b>：1日1回、最初の行動前だけ、手札を無料で引き直せる。</p>
       <p><b>夜のお店</b>：稼いだ金でカードの追加・除去、永久の道具、使い切りの持ち込みアイテム、その種の全ギミックが最初から分かる解剖図（永久）が買える。</p>
       <p><b>引き継ぎ</b>：ランをまたいで残るのは図鑑・解剖図・称号だけ。強さは引き継がない。</p>
+      <p><b>店の格と実績</b>：スコアは全ラン累計で「店の格」に積み上がる。格が上がると、格がないと任せてもらえない怪物が依頼に来るようになる。最終日に稼いだ分も格に効くから、ボス相手でも金を取りに行く意味がある。実績を達成すると上位デッキや新しい怪物が解禁される（タイトルの「実績・店の格」タブで進捗が見られる）。</p>
     </div>`;
   document.getElementById("titleModal").classList.add("show");
   document.getElementById("startBtn").addEventListener("click", startRun);
@@ -2050,7 +2215,7 @@ function renderTitle(){
     b.addEventListener("click", () => { selDeck = b.dataset.deck; renderTitle(); }));
   const eb = document.getElementById("expertBtn");
   if (eb) eb.addEventListener("click", () => { selExpert = !selExpert; renderTitle(); });
-  const tabDefs = [["tabShop","paneShop"],["tabZukan","paneZukan"],["tabHow","paneHow"]];
+  const tabDefs = [["tabShop","paneShop"],["tabZukan","paneZukan"],["tabHow","paneHow"],["tabAch","paneAch"]];
   for (const [tid, pid] of tabDefs){
     document.getElementById(tid).addEventListener("click", () => {
       for (const [t2, p2] of tabDefs){
