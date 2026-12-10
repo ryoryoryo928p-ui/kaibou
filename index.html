@@ -66,6 +66,11 @@
   .card.injured{opacity:.55; border-color:var(--bad);}
   .card.injured .inj{position:absolute; inset:auto 0 4px; color:var(--bad); font-weight:bold; font-size:12px;}
   .card:disabled{cursor:default;}
+  #items{display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; align-items:center;}
+  #items .ilabel{font-size:12px; color:var(--sub);}
+  #items button{background:var(--panel2); color:var(--txt); border:1px solid var(--acc);
+    border-radius:8px; padding:5px 10px; font-size:12px; cursor:pointer;}
+  #items button:disabled{opacity:.45; border-color:var(--line); cursor:default;}
   #log{background:#101214; border:1px solid var(--line); border-radius:8px;
     padding:6px 8px; height:118px; overflow-y:auto; font-size:12px; margin-top:8px;}
   #log div{margin:1px 0;}
@@ -114,6 +119,7 @@
     <button id="passBtn">様子見（鮮度-1）</button>
   </div>
   <div id="hand"></div>
+  <div id="items"></div>
   <div id="log"></div>
 </div>
 
@@ -177,7 +183,7 @@ const CARDS = {
   "解剖図の写し":{ proc:0, cut:false, bold:false, cat:"observe", freshCost:1, desc:"個体の癖を全部開示（観察と同じ効果）" },
 };
 const INITIAL_DECK = ["血抜き","血抜き","皮剥ぎ","骨切り","腹開き","丁寧に切る","観察","冷やす","押さえて切る","焼き切る"];
-const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","二度切り","熟練の血抜き","防腐薬を塗る","胃を開く","大鉈","氷結","手際","解剖図の写し"];
+const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","二度切り","熟練の血抜き","防腐薬を塗る","胃を開く","大鉈","氷結","手際"];
 // クリア解禁カード（横変化のサイドグレード。報酬プールにだけ混ざる）
 Object.assign(CARDS, {
   "血止め":   { proc:1, cut:false, bold:false, cat:"stop",     freshCost:1, desc:"解禁カード。その部位は血が噴かなくなる（血抜き扱い・ただし骨切りの品質+1はなし）" },
@@ -201,6 +207,19 @@ const TOOLS = {
 };
 // 夜ショップの価格（1ランで追加4〜6枚が目安）
 const SHOP = { addPrice:900, removePrice:600, startMoney:600 };
+
+// ---------- 持ち込みアイテム（消耗品。装備品＝道具とは別枠） ----------
+// 夜ショップの消耗品棚で何個でも買ってストックし、解剖中にボタンで使う（鮮度消費なし・行動数にも数えない）
+const ITEMS = {
+  "knife":   { name:"名工の解剖包丁", price:500, desc:"使うとその日だけ、切る系カードの処理+1" },
+  "icebag":  { name:"氷袋",           price:300, desc:"使うと鮮度+2" },
+  "bandage": { name:"包帯",           price:250, desc:"使うと負傷した手札を全部回復する" },
+  "spray":   { name:"防腐スプレー",   price:350, desc:"使うと選択中のブロックが腐りかけ(-1)を受けなくなる" },
+};
+// 包丁が効く切る系カード
+const KNIFE_CUT = ["皮剥ぎ","骨切り","腹開き","丁寧に切る","押さえて切る","焼き切る","二度切り","二枚刃","鱗剥ぎ","大鉈"];
+// 解剖図（種ごと・永久所持）の価格。夜ショップの道具枠に並ぶ
+const CHART_PRICE = 800;
 
 // ---------- 怪物データ ----------
 // blocks[]: id/label/gauge/pos[c,r]/adj[隣接id]/gim（表示短文）/tags
@@ -422,12 +441,17 @@ function continueRun(){
   const d = loadSave();
   if (!d) return;
   R = d.R; S = d.S;
+  R.items = R.items || {}; // 旧セーブ互換
   S.mon = MONSTERS[R.day]; // データ定義への参照を張り直す
-  for (const def of S.mon.blocks) if (S.blocks[def.id]) S.blocks[def.id].def = def;
+  for (const def of S.mon.blocks) if (S.blocks[def.id]){
+    S.blocks[def.id].def = def;
+    if (S.blocks[def.id].maxGauge == null) S.blocks[def.id].maxGauge = def.gauge; // 旧セーブ互換
+  }
   document.getElementById("titleModal").classList.remove("show");
   document.getElementById("endModal").classList.remove("show");
   document.getElementById("routeModal").classList.remove("show");
-  document.getElementById("subtitle").textContent = `${R.day+1}日目：${S.mon.name}`;
+  document.getElementById("subtitle").textContent =
+    `${R.day+1}日目：${S.mon.name}${S.variant ? "（" + S.variant.label + "）" : ""}`;
   logEl.innerHTML = d.log || "";
   log("セーブデータから再開した。", "sys");
   render();
@@ -441,9 +465,10 @@ function loadMeta(){
   try {
     const d = JSON.parse(localStorage.getItem(META_KEY) || "null");
     if (d && typeof d.clears === "number")
-      return { clears: d.clears|0, bestScore: d.bestScore||0, bestScoreExpert: d.bestScoreExpert||0 };
+      return { clears: d.clears|0, bestScore: d.bestScore||0, bestScoreExpert: d.bestScoreExpert||0,
+               charts: Array.isArray(d.charts) ? d.charts.slice() : [] };
   } catch(e){}
-  return { clears:0, bestScore:0, bestScoreExpert:0 };
+  return { clears:0, bestScore:0, bestScoreExpert:0, charts:[] };
 }
 function saveMeta(m){ try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch(e){} }
 function titleFor(clears){
@@ -463,6 +488,55 @@ function effOrder(o){
   return mq === o.minQ ? o : Object.assign({}, o, { minQ: mq });
 }
 
+// ---------- 個体差バリアント（1日1つ抽選。ボス＝最終日はなし） ----------
+const VARIANTS = {
+  poisonBig:  { label:"毒袋が大きい" },   // 毒持ち種のみ：毒袋の膨張が3手ごと→2手ごと
+  strongHeart:{ label:"心臓が強い" },     // 心臓持ち種のみ：鼓動の期限+2手
+  old:        { label:"老個体" },         // 素材価格×0.8、品質は最大A
+  fat:        { label:"肥えた個体" },     // 「肉」を含む素材の価格×1.5、肉のあるブロックはゲージ+2
+  scarred:    { label:"傷だらけの個体" }, // 鮮度-2、素材価格×1.2
+  veteran:    { label:"歴戦個体" },       // 手足系ブロック1つが欠損、残りの素材価格×1.2
+};
+// 歴戦個体で欠損候補になる末端ブロック（胴・頭など中核は含めない）
+const VETERAN_LIMBS = ["front","rear","tail","wingR","wingL","clawR","clawL","legR","legL","branchR","branchL"];
+function veteranCandidates(mon){
+  // 注文の必須素材を含むブロックは欠損させない（注文の成立可能性を担保する）
+  const orderMats = new Set();
+  mon.orders.forEach(o => o.mats.forEach(m => orderMats.add(m)));
+  return mon.blocks.filter(d => VETERAN_LIMBS.includes(d.id)
+    && (!mon.route || mon.route.block !== d.id)
+    && (!mon.poison || mon.poison.block !== d.id)
+    && !d.mats.some(m => orderMats.has(m.name))).map(d => d.id);
+}
+function rollVariant(mon){
+  const cands = [];
+  if (mon.poison) cands.push("poisonBig");
+  if (mon.blocks.some(d => d.mats.some(m => m.heart))) cands.push("strongHeart");
+  cands.push("old", "scarred");
+  if (mon.blocks.some(d => d.mats.some(m => m.name.includes("肉")))) cands.push("fat");
+  if (veteranCandidates(mon).length) cands.push("veteran");
+  if (Math.random() < 0.35) return null; // 変異なし約35%
+  const id = cands[Math.floor(Math.random() * cands.length)];
+  const v = { id, label: VARIANTS[id].label };
+  if (id === "veteran"){
+    const list = veteranCandidates(mon);
+    v.missing = list[Math.floor(Math.random() * list.length)];
+    v.missingLabel = mon.blocks.find(d => d.id === v.missing).label;
+  }
+  return v;
+}
+function variantDesc(v){
+  switch(v.id){
+    case "poisonBig":   return "毒袋の膨張が速い（2手ごとに膨らむ）。";
+    case "strongHeart": return "心臓の鼓動が長く続く（期限+2手）。";
+    case "old":         return "素材の価格×0.8、品質は最大でAまで。";
+    case "fat":         return "肉の価格×1.5、肉のある部位はゲージ+2。";
+    case "scarred":     return "鮮度-2で始まる代わりに、素材の価格×1.2。";
+    case "veteran":     return `${v.missingLabel}が戦いで欠損している。残りの素材の価格×1.2。`;
+  }
+  return "";
+}
+
 // ---------- ラン状態／日状態 ----------
 let R = null; // ラン: {day, money, rep, totalSales, deckNames[], tools[], deckType, expert}
 let S = null; // 日: 解剖中の状態
@@ -477,7 +551,7 @@ function log(msg, cls){
   logEl.scrollTop = logEl.scrollHeight;
 }
 function blockRt(def){
-  return { def, gauge:0, done:false, qScore:0,
+  return { def, gauge:0, maxGauge: def.gauge, done:false, qScore:0,
     drained:false, boneBonusUsed:false, boneSafe:false, substituteUsed:false,
     firstTouched:false, bloodied:false, clawBroken:false, calmed:false,
     boldUsed:false, carefulUsed:false, smashed:false, preserved:false,
@@ -497,7 +571,7 @@ function startRun(){
   const deckKey = (unlocked && START_DECKS[selDeck]) ? selDeck : "standard";
   const expert = unlocked && selExpert;
   R = { day:0, money:SHOP.startMoney, rep:5, totalSales:0,
-        deckNames: START_DECKS[deckKey].cards.slice(), tools:[],
+        deckNames: START_DECKS[deckKey].cards.slice(), tools:[], items:{},
         deckType: deckKey, expert };
   log("怪物解剖屋、開店。7日間を生き残れ。評判が0で店は潰れる。", "sys");
   log(`初期デッキ：${START_DECKS[deckKey].name}`, "sys");
@@ -513,12 +587,31 @@ function startDay(){
   // 心臓の鼓動期限（素材名→期限）
   const heartDeadlines = {};
   for (const def of mon.blocks) for (const m of def.mats) if (m.heart) heartDeadlines[m.name] = m.heart.deadline;
+  // 個体差バリアント（最終日のボスには付けない。熟練ランでも抽選する）
+  const variant = (R.day === MONSTERS.length - 1) ? null : rollVariant(mon);
+  if (variant && variant.id === "strongHeart")
+    for (const k in heartDeadlines) heartDeadlines[k] += 2;
+  if (variant && variant.id === "fat")
+    for (const def of mon.blocks)
+      if (def.mats.some(m => m.name.includes("肉"))) blocks[def.id].maxGauge += 2;
+  if (variant && variant.id === "veteran" && blocks[variant.missing]){
+    const mb = blocks[variant.missing];
+    mb.missing = true; mb.done = true; // 盤面に出さず、最初から解剖済み扱い
+    for (const m of mb.def.mats) mb.lost[m.name] = "歴戦で欠損";
+  }
+  // 解剖図（永久所持）：その種は全ブロック最初から観察済み
+  const hasChart = (loadMeta().charts || []).includes(mon.name);
+  if (hasChart) for (const id in blocks) blocks[id].observed = true;
   S = {
     mon, blocks,
-    freshness: mon.fresh - (R.expert ? 1 : 0) + (R.tools.includes("icebox") ? 1 : 0),
+    freshness: mon.fresh - (R.expert ? 1 : 0) + (R.tools.includes("icebox") ? 1 : 0)
+      - (variant && variant.id === "scarred" ? 2 : 0),
     actions:0,
     poison:0, poisonBurst:false, poisonResolved:false, chilled:false, stasis:false,
-    observed:false, route:null, mulliganUsed:false,
+    observed:hasChart, route:null, mulliganUsed:false,
+    variant, hasChart, knifeActive:false,
+    poisonEvery: variant && variant.id === "poisonBig" ? 2 : (mon.poison ? mon.poison.every : 0),
+    priceMult: variant ? ({ old:0.8, scarred:1.2, veteran:1.2 }[variant.id] || 1) : 1,
     heartDeadlines,
     stomachUsed:false, bonusGold:0,
     deck: shuffle(R.deckNames.map(n => ({ name:n, injured:0, injuredAt:-1 }))),
@@ -527,9 +620,14 @@ function startDay(){
     phase:"play",
     settlement:null, shop:null,
   };
+  if (S.blocks[S.selected].missing)
+    S.selected = mon.blocks.find(d => !S.blocks[d.id].missing).id;
   for (let i=0;i<5;i++) drawCard(true);
-  document.getElementById("subtitle").textContent = `${R.day+1}日目：${mon.name}`;
+  document.getElementById("subtitle").textContent =
+    `${R.day+1}日目：${mon.name}${variant ? "（" + variant.label + "）" : ""}`;
   log(`■ ${R.day+1}日目：${mon.name}が運び込まれた。鮮度${S.freshness}。`, "sys");
+  if (variant) log(`個体差【${variant.label}】${variantDesc(variant)}`, "bad");
+  if (hasChart) log(`解剖図（${mon.name}）を持っている：全ブロックのギミック・対処法が最初から分かる。`, "good");
   log(`図鑑メモ：${mon.hint}`, "sys");
   render();
 }
@@ -545,8 +643,9 @@ function drawCard(silent){
   S.hand.push(S.deck.pop());
 }
 function procOf(name){
-  if (name === "丁寧に切る" && R.tools.includes("whetstone")) return 2; // 研ぎ石
-  return CARDS[name].proc;
+  let p = (name === "丁寧に切る" && R.tools.includes("whetstone")) ? 2 : CARDS[name].proc; // 研ぎ石
+  if (S && S.knifeActive && KNIFE_CUT.includes(name)) p += 1; // 名工の解剖包丁（持ち込みアイテム）
+  return p;
 }
 function isDrained(b){ return b.drained; }
 
@@ -609,6 +708,12 @@ function completeBlock(key){
     if (m.poisonGland && b.specPoison) score += 1; // 毒腺摘出の専用効果
     b.obtained[mat] = { q: qualityName(score), cont:false, price:0 };
   }
+  // 老個体：品質は最大でAまで
+  if (S.variant && S.variant.id === "old"){
+    for (const name in b.obtained){
+      if (QRANK[b.obtained[name].q] > QRANK["A"]) b.obtained[name].q = "A";
+    }
+  }
   // 寄生虫が付いたまま完了したら、取れた最初の素材が汚染する
   if (b.parasite){
     const first = Object.keys(b.obtained)[0];
@@ -628,7 +733,7 @@ function checkRoute(key){
   const mon = S.mon;
   if (!mon.route || S.route) return;
   const b = S.blocks[key];
-  if (key === mon.route.block && !b.done && b.gauge >= mon.route.at && b.gauge < b.def.gauge){
+  if (key === mon.route.block && !b.done && b.gauge >= mon.route.at && b.gauge < b.maxGauge){
     S.phase = "route";
     renderRoute();
     log("開き方を選ばないと進めない。", "sys");
@@ -820,20 +925,20 @@ function playCard(handIdx){
     const opt = S.mon.route.options.find(o => o.id === S.route);
     if (opt) proc += opt.procBonus;
   }
-  b.gauge = Math.min(b.def.gauge, b.gauge + proc);
+  b.gauge = Math.min(b.maxGauge, b.gauge + proc);
   if (card.name === "二度切り"){
     const otherKey = S.mon.blocks.map(d => d.id).find(k => k !== key && !S.blocks[k].done);
     if (otherKey){
       const ob = S.blocks[otherKey];
       ob.firstTouched = true; ob.qScore -= 1;
-      ob.gauge = Math.min(ob.def.gauge, ob.gauge + 2);
+      ob.gauge = Math.min(ob.maxGauge, ob.gauge + 2);
       log(`二度切りで${ob.def.label}も進めた（品質-1）`, "sys");
-      if (ob.gauge >= ob.def.gauge) completeBlock(otherKey);
+      if (ob.gauge >= ob.maxGauge) completeBlock(otherKey);
       checkRoute(otherKey);
     }
   }
   checkRoute(key);
-  if (!b.done && b.gauge >= b.def.gauge) completeBlock(key);
+  if (!b.done && b.gauge >= b.maxGauge) completeBlock(key);
 
   if (isAction) endAction();
   drawCard();
@@ -844,7 +949,7 @@ function playCard(handIdx){
 function endAction(){
   const mon = S.mon;
   // 毒袋：every アクションごとに膨張、max で破裂
-  if (mon.poison && !S.poisonResolved && !S.poisonBurst && S.actions % mon.poison.every === 0 && S.actions > 0){
+  if (mon.poison && !S.poisonResolved && !S.poisonBurst && S.actions % (S.poisonEvery || mon.poison.every) === 0 && S.actions > 0){
     if (S.chilled){ S.chilled = false; log("冷やしていたので毒袋は膨らまなかった。", "sys"); }
     else {
       S.poison += 1;
@@ -911,6 +1016,32 @@ document.getElementById("prepBtn").addEventListener("click", () => {
   render();
 });
 
+// ---------- 持ち込みアイテム使用（鮮度消費なし・行動数にも数えない） ----------
+function useItem(id){
+  if (!S || S.phase !== "play") return;
+  if (!R.items || !(R.items[id] > 0)) return;
+  const b = S.blocks[S.selected];
+  if (id === "knife"){
+    if (S.knifeActive) return;
+    R.items[id] -= 1; S.knifeActive = true;
+    log("名工の解剖包丁を取り出した（今日は切る系カードの処理+1）。", "good");
+  } else if (id === "icebag"){
+    R.items[id] -= 1; S.freshness += 2;
+    log("氷袋を当てた（鮮度+2）。", "good");
+  } else if (id === "bandage"){
+    const inj = S.hand.filter(c => c.injured > 0);
+    if (!inj.length) return;
+    R.items[id] -= 1;
+    for (const c of inj) c.injured = 0;
+    log(`包帯で手札${inj.length}枚の負傷を治した。`, "good");
+  } else if (id === "spray"){
+    if (b.done || b.preserved) return;
+    R.items[id] -= 1; b.preserved = true;
+    log(`${b.def.label}に防腐スプレーを吹いた（腐りかけ無効）。`, "good");
+  } else return;
+  render();
+}
+
 // ---------- 精算 ----------
 function findMat(name){
   // 素材名から取得状態を探す（取得済み／喪失（理由つき）／未取得）
@@ -965,7 +1096,9 @@ function finishDay(){
       if (o.cont){ notGot.push(`${m.name}（汚染・売れない）`); continue; }
       const atOrder = orderResults.some(r => r.ok && r.order.mats.includes(m.name));
       const price = Math.round(m.price * QMULT[o.q] * (atOrder ? 1.8 : 1.0)
-        * (b.specimen ? 1.3 : 1.0) * (R.expert ? 1.3 : 1.0));
+        * (b.specimen ? 1.3 : 1.0) * (R.expert ? 1.3 : 1.0)
+        * (S.priceMult || 1) // 個体差：老個体×0.8／傷だらけ・歴戦×1.2
+        * (S.variant && S.variant.id === "fat" && m.name.includes("肉") ? 1.5 : 1)); // 肥えた個体：肉は×1.5
       o.price = price; total += price;
       rows.push({ mat:m.name, q:o.q, price, order:atOrder });
     }
@@ -1004,7 +1137,12 @@ function finishDay(){
   if (!gameOver && !cleared){
     const poolBase = loadMeta().clears >= 1 ? REWARD_POOL.concat(UNLOCK_POOL) : REWARD_POOL;
     const pool = shuffle(poolBase.slice());
-    shop = { choices: pool.slice(0,3), added:false, removed:false, toolBought:false };
+    // 消耗品棚：毎晩ランダムに2〜3種。解剖図：未所持の種からランダムに1種が道具枠に並ぶ
+    const itemShelf = shuffle(Object.keys(ITEMS).slice()).slice(0, Math.random() < 0.5 ? 2 : 3);
+    const ownedCharts = loadMeta().charts || [];
+    const unowned = MONSTERS.map(m => m.name).filter(n => !ownedCharts.includes(n));
+    const chartOffer = unowned.length ? unowned[Math.floor(Math.random() * unowned.length)] : null;
+    shop = { choices: pool.slice(0,3), added:false, removed:false, toolBought:false, itemShelf, chartOffer };
   }
   S.settlement = { total, rows, notGot, orderResults, repDelta, bonusTotal, gameOver, cleared, score,
                    repBefore: R.rep - repDelta,
@@ -1043,6 +1181,29 @@ function shopTool(id){
   log(`夜：道具「${t.name}」を ${t.price}G で買った。`, "good");
   renderEnd();
 }
+function shopBuyItem(id){
+  if (!S.shop || !S.shop.itemShelf || !S.shop.itemShelf.includes(id)) return;
+  const it = ITEMS[id];
+  if (!it || R.money < it.price) return;
+  R.money -= it.price;
+  R.items = R.items || {};
+  R.items[id] = (R.items[id] || 0) + 1;
+  log(`夜：持ち込みアイテム「${it.name}」を ${it.price}G で買った（所持${R.items[id]}個）。`, "good");
+  renderEnd();
+}
+function shopBuyChart(){
+  if (!S.shop || S.shop.toolBought || !S.shop.chartOffer) return;
+  if (R.money < CHART_PRICE) return;
+  const meta = loadMeta();
+  meta.charts = meta.charts || [];
+  if (meta.charts.includes(S.shop.chartOffer)) return;
+  R.money -= CHART_PRICE;
+  meta.charts.push(S.shop.chartOffer);
+  saveMeta(meta);
+  S.shop.toolBought = true; // 道具枠と共有で1晩1つまで
+  log(`夜：「${S.shop.chartOffer}の解剖図」を ${CHART_PRICE}G で買った（永久所持）。`, "good");
+  renderEnd();
+}
 function proceedNext(){
   document.getElementById("endModal").classList.remove("show");
   R.day += 1;
@@ -1058,8 +1219,9 @@ function backToTitle(){
 function renderTitle(){
   const z = loadZukan();
   const names = Object.keys(z);
+  const chartsOwned = loadMeta().charts || [];
   const zHtml = names.length
-    ? names.map(n => `<p class="notgot">📖 <b>${n}</b>（解剖 ${z[n].count} 回）<br>${z[n].hint}</p>`).join("")
+    ? names.map(n => `<p class="notgot">📖 <b>${n}</b>（解剖 ${z[n].count} 回）${chartsOwned.includes(n) ? ' <span class="badge good">図あり</span>' : ""}<br>${z[n].hint}</p>`).join("")
     : `<p class="notgot">まだ解剖した怪物はいない。</p>`;
   const sv = loadSave();
   const meta = loadMeta();
@@ -1165,11 +1327,22 @@ function renderEnd(){
           `<button data-remove="${n}" ${R.money < SHOP.removePrice ? "disabled" : ""}>${n}×${counts[n]}</button>`).join("") + `</div>`;
     } else html += `<p class="sumline">カード削除：済み</p>`;
     const toolList = Object.keys(TOOLS).filter(id => !R.tools.includes(id));
-    if (!sh.toolBought && toolList.length){
-      html += `<p>道具を買う（1枠）</p>` + toolList.map(id =>
+    if (sh.toolBought){
+      html += `<p class="sumline">道具・解剖図の購入：済み</p>`;
+    } else {
+      html += `<p>道具・解剖図を買う（1枠）</p>` + toolList.map(id =>
         `<button class="choice" data-tool="${id}" ${R.money < TOOLS[id].price ? "disabled" : ""}><b>${TOOLS[id].name}</b> ${TOOLS[id].price}G — ${TOOLS[id].desc}</button>`).join("");
-    } else if (sh.toolBought) html += `<p class="sumline">道具購入：済み</p>`;
+      if (sh.chartOffer)
+        html += `<button class="choice" data-chart="1" ${R.money < CHART_PRICE ? "disabled" : ""}><b>${sh.chartOffer}の解剖図</b> ${CHART_PRICE}G — 永久所持。その種は最初から全ブロックのギミック・対処法が見える</button>`;
+    }
     if (R.tools.length) html += `<p class="notgot">所持道具：${R.tools.map(id => TOOLS[id].name).join("、")}</p>`;
+    // 持ち込みアイテム棚（消耗品。個数制限なしで何個でも買える）
+    if (sh.itemShelf && sh.itemShelf.length){
+      html += `<p>持ち込みアイテム（消耗品・何個でも買える）</p>` + sh.itemShelf.map(id => {
+        const it = ITEMS[id];
+        return `<button class="choice" data-buyitem="${id}" ${R.money < it.price ? "disabled" : ""}><b>${it.name}</b> ${it.price}G — ${it.desc}（所持 ${(R.items && R.items[id]) || 0}）</button>`;
+      }).join("");
+    }
     html += `<button class="bigbtn" id="nextBtn">${R.day+2}日目へ進む</button>`;
   }
   sheet.innerHTML = html;
@@ -1177,6 +1350,8 @@ function renderEnd(){
   sheet.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => shopAdd(b.dataset.add)));
   sheet.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => shopRemove(b.dataset.remove)));
   sheet.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => shopTool(b.dataset.tool)));
+  sheet.querySelectorAll("[data-chart]").forEach(b => b.addEventListener("click", () => shopBuyChart()));
+  sheet.querySelectorAll("[data-buyitem]").forEach(b => b.addEventListener("click", () => shopBuyItem(b.dataset.buyitem)));
   const nb = document.getElementById("nextBtn"); if (nb) nb.addEventListener("click", proceedNext);
   const tb = document.getElementById("titleBtn"); if (tb) tb.addEventListener("click", backToTitle);
   saveGame();
@@ -1203,6 +1378,9 @@ function render(){
   let statsHtml = `
     <span class="stat">${R.day+1}日目 <b>${mon.name}</b></span>
     ${R.expert ? `<span class="stat warn">熟練ラン</span>` : ""}
+    ${S.variant ? `<span class="stat warn">個体差 <b>${S.variant.label}${S.variant.id === "veteran" ? "（" + S.variant.missingLabel + "欠損）" : ""}</b></span>` : ""}
+    ${S.hasChart ? `<span class="stat">解剖図あり</span>` : ""}
+    ${S.knifeActive ? `<span class="stat warn">包丁：切る系+1</span>` : ""}
     <span class="stat ${S.freshness <= 3 ? "danger" : ""}">鮮度 <b>${Math.max(0, S.freshness)}</b></span>
     <span class="stat">評判 <b>${R.rep}</b></span>
     <span class="stat">所持金 <b>${R.money}G</b></span>
@@ -1232,6 +1410,7 @@ function render(){
   boardEl.innerHTML = "";
   for (const def of mon.blocks){
     const b = S.blocks[def.id];
+    if (b.missing) continue; // 歴戦個体の欠損ブロックは盤面に出さない
     const div = document.createElement("div");
     div.className = "block" + (S.selected === def.id ? " sel" : "") + (b.done ? " done" : "");
     div.style.gridColumn = def.pos[0];
@@ -1256,8 +1435,8 @@ function render(){
       badges.push(`<span class="badge">${opt.label}</span>`);
     }
     if (b.done) badges.push(`<span class="badge good">解剖済</span>`);
-    div.innerHTML = `<span class="bname">${def.label}</span> <span class="gnum">${b.gauge}/${def.gauge}</span>
-      <div class="gauge"><i style="width:${Math.round(b.gauge / def.gauge * 100)}%"></i></div>
+    div.innerHTML = `<span class="bname">${def.label}</span> <span class="gnum">${b.gauge}/${b.maxGauge}</span>
+      <div class="gauge"><i style="width:${Math.round(b.gauge / b.maxGauge * 100)}%"></i></div>
       <div class="mats">${mats}</div>
       <div class="gim ${b.observed ? "" : "vague"}">${b.done ? "" : (b.observed ? (def.gim || "") : "未観察：様子が分からない")}</div>
       ${(!b.done && b.observed && def.counter) ? `<div class="counter">対処：${def.counter}</div>` : ""}
@@ -1281,6 +1460,22 @@ function render(){
     btn.addEventListener("click", () => playCard(i));
     handEl.appendChild(btn);
   });
+  // 持ち込みアイテム（消耗品）バー
+  const itemsEl = document.getElementById("items");
+  const ownedIds = Object.keys(ITEMS).filter(id => ((R.items && R.items[id]) || 0) > 0);
+  if (!ownedIds.length){
+    itemsEl.innerHTML = `<span class="ilabel">持ち込みアイテム：なし（夜のショップで買える）</span>`;
+  } else {
+    itemsEl.innerHTML = `<span class="ilabel">持ち込みアイテム：</span>` + ownedIds.map(id => {
+      let dis = (S.phase !== "play");
+      if (id === "knife" && S.knifeActive) dis = true;
+      if (id === "bandage" && !S.hand.some(c => c.injured > 0)) dis = true;
+      if (id === "spray" && (S.blocks[S.selected].done || S.blocks[S.selected].preserved)) dis = true;
+      return `<button data-useitem="${id}" ${dis ? "disabled" : ""}>${ITEMS[id].name}×${R.items[id]}</button>`;
+    }).join("");
+    itemsEl.querySelectorAll("[data-useitem]").forEach(b =>
+      b.addEventListener("click", () => useItem(b.dataset.useitem)));
+  }
   document.getElementById("passBtn").disabled = (S.phase !== "play");
   const pb = document.getElementById("prepBtn");
   pb.disabled = !(S.phase === "play" && S.actions === 0 && !S.mulliganUsed);
