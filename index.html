@@ -3562,13 +3562,27 @@ let bgmAudio = null, bgmScene = null;
 let bgmMuted = false;
 try { bgmMuted = localStorage.getItem("kaibou-bgm-muted") === "1"; } catch(e){}
 // 音量設定（0〜1、タイトルのスライダーで調整・保存される）
-let bgmVol = 0.5, seVol = 0.5;
+let bgmVol = 0.25, seVol = 0.5;
 try {
-  const v = JSON.parse(localStorage.getItem("kaibou-vol") || "null");
+  const v = JSON.parse(localStorage.getItem("kaibou-vol2") || "null");
   if (v){ bgmVol = Math.min(1, Math.max(0, v.bgm)); seVol = Math.min(1, Math.max(0, v.se)); }
 } catch(e){}
-function saveVol(){ try { localStorage.setItem("kaibou-vol", JSON.stringify({ bgm: bgmVol, se: seVol })); } catch(e){} }
-function applyBgmVol(){ if (bgmAudio) bgmAudio.volume = (bgmScene === "title" ? 0.14 : 0.32) * bgmVol; }
+function saveVol(){ try { localStorage.setItem("kaibou-vol2", JSON.stringify({ bgm: bgmVol, se: seVol })); } catch(e){} }
+let bgmGain = null;
+function ensureBgmGain(){
+  if (bgmGain || !bgmAudio || typeof AudioContext === "undefined") return;
+  try {
+    if (!seCtx) seCtx = new AudioContext();
+    const srcNode = seCtx.createMediaElementSource(bgmAudio);
+    bgmGain = seCtx.createGain();
+    srcNode.connect(bgmGain).connect(seCtx.destination);
+  } catch(e){}
+}
+function applyBgmVol(){
+  const v = (bgmScene === "title" ? 0.14 : 0.32) * bgmVol;
+  if (bgmGain) bgmGain.gain.value = v;
+  else if (bgmAudio) bgmAudio.volume = Math.min(1, v);
+}
 function playBgm(scene){
   if (bgmScene === scene) return;
   bgmScene = scene;
@@ -3584,7 +3598,8 @@ function playBgm(scene){
     const src = (window.BGM_DATA || {})[key];
     if (!src) return;
     if (!bgmAudio) bgmAudio = new Audio();
-    bgmAudio.volume = (scene === "title" ? 0.14 : 0.32) * bgmVol;
+    ensureBgmGain();
+    applyBgmVol();
     bgmAudio.loop = !(scene === "clear" || scene === "gameover"); // ジングルは1回だけ
     if (bgmAudio.src !== src) bgmAudio.src = src;
     if (!bgmMuted) bgmAudio.play().catch(() => {});
