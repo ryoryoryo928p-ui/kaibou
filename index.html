@@ -3559,7 +3559,7 @@ function playBgm(scene){
     if (bgmScene !== scene) return;
     const src = (window.BGM_DATA || {})[key];
     if (!src) return;
-    if (!bgmAudio){ bgmAudio = new Audio(); bgmAudio.volume = 0.45; }
+    if (!bgmAudio){ bgmAudio = new Audio(); bgmAudio.volume = 0.16; }
     bgmAudio.loop = !(scene === "clear" || scene === "gameover"); // ジングルは1回だけ
     if (bgmAudio.src !== src) bgmAudio.src = src;
     if (!bgmMuted) bgmAudio.play().catch(() => {});
