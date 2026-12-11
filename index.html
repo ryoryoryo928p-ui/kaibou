@@ -3263,7 +3263,7 @@ function startRun(){
 // ---------- フレーバー（親方＝師匠、注文客のセリフ） ----------
 function pickLine(a){ return a[Math.floor(Math.random() * a.length)]; }
 const OYAKATA = {
-  first:["今日からお前がこの店の解剖を任される。注文は2件、どっちを取るかはお前次第だ",
+  first:["今日からお前がこの店の解体を任される。注文は2件、どっちを取るかはお前次第だ",
          "獲物は運び込んだ。まずは観察だ、焦って切るなよ"],
   morning:["今日の獲物は{mon}だ。注文は2件、どっちを取るかはお前次第だ",
            "{mon}か……腕の見せ所だな。無理はするな、素材は逃げねえ",
@@ -3283,6 +3283,31 @@ const OYAKATA = {
   gameOver:["評判ってのは一度落ちたら戻らねえ。……店は畳むしかないな",
             "悔しいが、ここまでだ。腕は磨き直して出直そう",
             "客の信用を失った店は終わりだ。次は慎重にいけ"],
+  lowRep:["評判が落ちてる。今日は確実に注文を取れ、無理な素材は狙うな",
+          "客の目が厳しくなってる。丁寧な仕事で取り返せ",
+          "店が潰れるかどうかの瀬戸際だ。今日は堅くいけ"],
+  bothOk:["両方の注文を取るとはな。欲張りも腕のうちだ",
+          "二兎を追って二兎とも得たか。今日は上出来だ",
+          "客が二人とも笑って帰った。いい仕事だった"],
+  bossEve:["明日は大物が来る。今日のうちに道具と腕を整えておけ",
+           "明日の獲物は格が違う。今夜は早く寝ろ、とは言わねえが仕度は万全にしろ"],
+};
+const CLIENT_FLAVOR_EXTRA = {
+  "料理屋":{ ask:["常連がうるさくてな。最高のやつを頼む"], ok:["この切り口、プロの仕事だな"], ng:["まあ、獲物も生き物だ。仕方ねえ"] },
+  "薬屋":{ ask:["孫が熱を出しとってな。効く薬が要るんじゃ"], ok:["これで孫も助かるよ。ありがとうねえ"], ng:["あらあら、残念じゃねえ"] },
+  "収集家":{ ask:["友人の貴族に自慢できる品が欲しいのだ"], ok:["友人どもが羨ましがるだろうな"], ng:["私の期待が高すぎたか"] },
+  "退魔師":{ ask:["結界が弱まってきています。急ぎでお願いします"], ok:["これでしばらくは安全です"], ng:["……分かりました。自分で何とかします"] },
+  "宝石商":{ ask:["今度の舞踏会に間に合わせたいのよ"], ok:["まあ、綺麗……！ 舞踏会の主役は私ね"], ng:["あら、残念。別の店を当たるわ"] },
+  "錬金術師":{ ask:["実験の成否は素材で決まる。頼んだぞ"], ok:["ふむ、純度が高い。実験が捗る"], ng:["素材なしでは錬金もできん"] },
+  "学者":{ ask:["記録のため、正確な標本が欲しいのだ"], ok:["素晴らしい標本だ。論文に載せよう"], ng:["記録は次回に持ち越しだな"] },
+  "骨董屋":{ ask:["古い骨には物語があるんじゃよ"], ok:["ほう、これは年代物じゃ"], ng:["残念じゃのう"] },
+  "毛皮屋":{ ask:["冬が来る前に毛皮を揃えたいんだ"], ok:["いい毛並みだ。温かそうだな"], ng:["冬支度が遅れるなあ"] },
+  "木工屋":{ ask:["丈夫な素材で家具を作りたいんだ"], ok:["こりゃ頑丈だ。いい家具になる"], ng:["まあ、木で代用するか"] },
+  "猟師":{ ask:["俺が仕留め損ねた獲物の素材だ。頼む"], ok:["見事だ。俺より捌きが上手いな"], ng:["仕方ねえ、また狩りに出るか"] },
+  "甲殻屋":{ ask:["硬い殻ほど高く売れるんだ"], ok:["この硬さ、最高級だな"], ng:["殻なしじゃ商売にならん"] },
+  "織物屋":{ ask:["美しい糸が欲しいの。お願いね"], ok:["まあ、なんて綺麗な糸"], ng:["残念。別の素材で織るわ"] },
+  "鍛冶屋":{ ask:["良い素材は良い武器になる。頼んだ"], ok:["こいつで名刀が打てるな"], ng:["素材がなければ鍛冶もできん"] },
+  "防具屋":{ ask:["兵士の命を守る素材だ。頼むぞ"], ok:["これで丈夫な防具が作れる"], ng:["兵士たちに申し訳ないな"] },
 };
 const CLIENT_FLAVOR = {
   "料理屋":{ who:"料理屋の大将",
@@ -3299,7 +3324,7 @@ const CLIENT_FLAVOR = {
     ng:["残念だ。私の棚は空いたままだ","君の腕もその程度か……次に期待しよう","まあいい。他の店も当たってみるよ"] },
   "退魔師":{ who:"退魔師の青年",
     ask:["魔を祓うには、その核が要るんです。お願いします","人々を守るためです。どうか力を貸してください","危険な仕事だとは分かっています。でも、必要なもので"],
-    ok:["ありがとうございます！ これで結界が張れます","助かりました。街の人々も安心できます","見事な解剖でした。感謝します"],
+    ok:["ありがとうございます！ これで結界が張れます","助かりました。街の人々も安心できます","見事な解体でした。感謝します"],
     ng:["そうですか……別の手を考えます","残念です。でも、あなたのせいじゃありません","次こそお願いします。諦めません"] },
   "宝石商":{ who:"宝石商の女主人",
     ask:["綺麗な石が欲しいの。傷のないやつをね","あんたの捌きなら、石を傷つけずに取れるはずよ","良い石は高く買うわ。期待してる"],
@@ -3346,6 +3371,12 @@ const CLIENT_FLAVOR = {
     ok:["丈夫そうだ！ 良い防具になる","ありがとう、助かった"],
     ng:["残念だなあ。客を待たせちまう","仕方ない、次に期待するよ"] },
 };
+
+for (const k in CLIENT_FLAVOR_EXTRA){
+  const base = CLIENT_FLAVOR[k], extra = CLIENT_FLAVOR_EXTRA[k];
+  if (!base) continue;
+  for (const kind of ["ask","ok","ng"]) if (extra[kind]) base[kind] = base[kind].concat(extra[kind]);
+}
 function clientLine(client, kind){
   const f = CLIENT_FLAVOR[client];
   if (!f) return null;
@@ -3561,7 +3592,7 @@ function startDay(){
   if (hasChart) log(`解剖図（${mon.name}）を持っている：全ブロックのギミック・対処法が最初から分かる。`, "good");
   log(`図鑑メモ：${mon.hint}`, "sys");
   // フレーバー：親方の一言と注文客の依頼
-  const oyaPool = R.day === 0 ? OYAKATA.first : R.day === 6 ? OYAKATA.boss : OYAKATA.morning;
+  const oyaPool = R.day === 0 ? OYAKATA.first : R.day === 6 ? OYAKATA.boss : (R.rep <= 2 ? OYAKATA.lowRep : OYAKATA.morning);
   log(`親方「${pickLine(oyaPool).replace("{mon}", mon.name)}」`, "sys");
   for (const o of mon.orders){
     const line = clientLine(o.client, "ask");
@@ -4647,7 +4678,8 @@ function finishDay(){
     const line = clientLine(r.order.client, r.ok ? "ok" : "ng");
     if (line) flavor.push(line);
   }
-  flavor.push(`親方「${pickLine(gameOver ? OYAKATA.gameOver : cleared ? OYAKATA.clear : OYAKATA.night)}」`);
+  const bothOkToday = orderResults.every(r => r.ok);
+  flavor.push(`親方「${pickLine(gameOver ? OYAKATA.gameOver : cleared ? OYAKATA.clear : R.day === 5 ? OYAKATA.bossEve : bothOkToday ? OYAKATA.bothOk : OYAKATA.night)}」`);
   S.settlement = { total, rows, notGot, orderResults, repDelta, bonusTotal, gameOver, cleared, score,
                    repBefore: R.rep - repDelta, nameTagFound, flavor,
                    expert: !!R.expert, unlockNews, titleNow, clearsNow };
