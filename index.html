@@ -6037,7 +6037,7 @@ function finishDay(){
   for (const r of orderResults) if (r.ok){ repDelta += r.order.rep; bonusTotal += (r.order.bonus || 0); }
   if (orderResults.every(r => !r.ok) && !R.tools.includes("soundproof")) repDelta -= 2;
   const smallOk = smallOrderOk();
-  if (smallOk) bonusTotal += 800; else repDelta -= 1;
+  if (S.smallMat){ if (smallOk) bonusTotal += 800; else repDelta -= 1; }
   if (S.event && S.event.id === "crowd") bonusTotal = Math.round(bonusTotal * 1.5); // 客足の多い日
   total += bonusTotal; // 注文ボーナスは売上に上乗せ
   // 名札（骸骨）：見つかっていれば身元が判明し、遺族から謝礼（評判+1／+500G）
