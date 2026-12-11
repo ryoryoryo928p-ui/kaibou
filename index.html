@@ -262,11 +262,11 @@ Object.assign(CARDS, {
   "氷水":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, drawExtra:1, desc:"冷やす＋1枚引く。鮮度消費なし" },
   "蘇生薬":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, desc:"鮮度+3。鮮度消費なし" },
   "親方の包丁":{ proc:3, cut:true,  bold:false, cat:"careful", freshCost:1, qPlus:1, desc:"処理3・品質+1・事故なし。伝説の包丁" },
-  "全身観察": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:1, desc:"全ブロックを一括で観察する" },
+  "全身観察": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:1, desc:"ランダムな3部位を観察する。使うと消える" },
   "氷水+":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, drawExtra:2, desc:"進化。冷やす＋2枚引く" },
   "蘇生薬+":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, reviveN:5, desc:"進化。鮮度+5" },
   "親方の包丁+":{ proc:4, cut:true, bold:false, cat:"careful", freshCost:1, qPlus:1, desc:"進化。処理4・品質+1・事故なし" },
-  "全身観察+": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:0, desc:"進化。鮮度消費なしで全ブロック観察" },
+  "全身観察+": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:0, desc:"進化。鮮度消費なしでランダムな5部位を観察。使うと消える" },
 });
 const RANK_CARDS = [
   { name:"駆虫薬", minRank:1 }, { name:"塩漬け", minRank:1 }, { name:"氷水", minRank:1 },
@@ -5276,10 +5276,16 @@ function playCard(handIdx){
     drawCard(); afterPlay(); return;
   }
   if (def.cat === "observeAll"){
+    const limit = card.name.endsWith("+") ? 5 : 3;
+    const cand = shuffle(S.mon.blocks.filter(d2 => !S.blocks[d2.id].observed && !S.blocks[d2.id].done && !S.blocks[d2.id].missing).slice());
     let n = 0;
-    for (const d2 of S.mon.blocks) if (observeBlock(d2.id)) n++;
+    for (const d2 of cand.slice(0, limit)) if (observeBlock(d2.id)) n++;
     S.observed = true;
-    log(n ? "全身観察で全ブロックの癖が分かった。" : "全身観察：もう全部観察済みだ。", n ? "good" : "sys");
+    // 使い切り：捨て札とデッキ構成から消える
+    S.discard = S.discard.filter(c => c !== card);
+    const di = R.deckNames.indexOf(card.name);
+    if (di >= 0) R.deckNames.splice(di, 1);
+    log(n ? `全身観察で${n}部位の癖が分かった（カードは消えた）。` : "全身観察：もう全部観察済みだ（カードは消えた）。", n ? "good" : "sys");
     if (isAction) endAction();
     drawCard(); afterPlay(); return;
   }
