@@ -11,7 +11,7 @@
     --warn:#e0b45c; --cont:#b07fe0;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html,body{overscroll-behavior:none; touch-action:manipulation; -webkit-text-size-adjust:100%;}
+  html,body{touch-action:manipulation; -webkit-text-size-adjust:100%;}
   body{margin:0; background:var(--bg); color:var(--txt);
     font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
     font-size:14px; line-height:1.45;}
@@ -5186,7 +5186,9 @@ function render(){
   if (mon.hatch) statsHtml += S.hatched
     ? `<span class="stat danger">孵化済み</span>`
     : `<span class="stat warn">孵化まで <b>残${Math.max(0, mon.hatch.at - S.actions)}</b></span>`;
-  document.getElementById("stats").innerHTML = statsHtml;
+  document.getElementById("stats").innerHTML =
+    `<button class="stat" id="menuBtn" style="cursor:pointer">⏸ メニュー</button>` + statsHtml;
+  document.getElementById("menuBtn").addEventListener("click", () => { saveGame(); renderTitle(); });
 
   // 注文（素材ごとの状態つき。判定は精算と同一の orderCheck を使うので表示と結果がズレない）
   document.getElementById("orders").innerHTML = mon.orders.map(o => {
@@ -5277,12 +5279,7 @@ function render(){
     const def = CARDS[c.name];
     const btn = document.createElement("button");
     btn.className = "card" + (c.injured > 0 ? " injured" : "") + (c.name.endsWith("+") ? " evolved" : "");
-    if (c.dealAt && Date.now() - c.dealAt < 900){
-      btn.classList.add("deal");
-      const fresh = S.hand.filter(x => x.dealAt && Date.now() - x.dealAt < 900);
-      btn.style.animationDelay = (fresh.indexOf(c) * 80) + "ms";
-      c.dealAt = 0; // 再描画で再生しない
-    }
+    c.dealAt = 0;
     btn.disabled = (c.injured > 0 || S.phase !== "play" || S.petrified > 0);
     const proc = (S.mon.hardFlesh && baseCard(c.name) === "丁寧に切る") ? 0 : procOf(c.name); // 硬い身には丁寧な刃が入らない
     const hallucinating = S.mon.spores && S.actions < (S.hallucinateUntil || 0); // 幻覚胞子：手札が見分けられない
