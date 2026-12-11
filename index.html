@@ -3006,7 +3006,7 @@ const RENOVATIONS = [
   { id:"workshop",   name:"作業場の拡張",     price:8000,  icon:"🔨", desc:"カード進化が300G安くなる（1200G→900G）" },
   { id:"signboard",  name:"看板の新調",       price:10000, icon:"🪧", desc:"ラン開始時の評判+1" },
   { id:"route",      name:"仕入れルート開拓", price:10000, icon:"🛒", desc:"夜ショップのカード追加の選択肢が4択になる" },
-  { id:"toolshelf",  name:"道具棚の拡張",     price:14000, icon:"🧰", desc:"夜ショップの道具の購入枠が2枠になる" },
+  { id:"toolshelf",  name:"道具棚の拡張",     price:14000, icon:"🧰", desc:"夜ショップの道具の購入枠が2枠・所持上限が4つになる" },
   { id:"workbench",  name:"解剖台の拡張",     price:15000, icon:"🔪", desc:"手札が6枚になる" },
   { id:"apprentice", name:"弟子の雇用",       price:20000, icon:"🧑‍🎓", desc:"1日1回、弟子が無料で1部位を観察してくれる" },
   { id:"prepRoom",   name:"仕度部屋",         price:12000, icon:"🎒", desc:"解剖準備（手札の引き直し）が1日2回使える" },
@@ -4645,13 +4645,14 @@ function shopRemove(name){
 }
 // 道具・解剖図の共有枠（通常1枠、改装「道具棚の拡張」で2枠）
 function toolLimit(){ return hasReno("toolshelf") ? 2 : 1; }
+function toolCap(){ return hasReno("toolshelf") ? 4 : 3; } // 道具の所持上限
 function toolUsed(){ return S.shop.toolCount || (S.shop.toolBought ? 1 : 0); }
 function useToolSlot(){
   S.shop.toolCount = toolUsed() + 1;
   S.shop.toolBought = S.shop.toolCount >= toolLimit();
 }
 function shopTool(id){
-  if (!S.shop || toolUsed() >= toolLimit() || R.tools.includes(id)) return;
+  if (!S.shop || toolUsed() >= toolLimit() || R.tools.length >= toolCap() || R.tools.includes(id)) return;
   const t = TOOLS[id];
   if (R.money < shopPrice(t.price)) return;
   R.money -= shopPrice(t.price);
@@ -5058,7 +5059,9 @@ function renderEnd(){
     const toolList = Object.keys(TOOLS).filter(id => !R.tools.includes(id));
     const tLim = hasReno("toolshelf") ? 2 : 1;
     const tUsed = sh.toolCount || (sh.toolBought ? 1 : 0);
-    if (tUsed >= tLim){
+    if (R.tools.length >= (hasReno("toolshelf") ? 4 : 3)){
+      html += `<p class="sumline">道具は所持上限（${hasReno("toolshelf") ? 4 : 3}つ）に達している</p>`;
+    } else if (tUsed >= tLim){
       html += `<p class="sumline">道具の購入：済み</p>`;
     } else {
       html += `<p>道具を買う（残り${tLim - tUsed}枠）</p>` + toolList.map(id =>
