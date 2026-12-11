@@ -1739,6 +1739,120 @@ const MONSTERS = [
     { id:"B", client:"料理屋", text:"胴の肉（煉獄）と脚肉（煉獄・右）", mats:["胴の肉（煉獄）","脚肉（煉獄・右）"], minQ:null, rep:0, bonus:1900 },
   ],
 },
+{ // トロール（駆け出しボス）：全身ヌメヌメ、鮮度低い
+  key:"troll", name:"トロール", fresh:14, slime:true,
+  hint:"全身がヌメヌメで刃が滑る。冷やすか焼き切るで除去できる。鮮度は低め",
+  route:{ block:"upper", at:5, options:[
+    { id:"big", label:"大きく開く", desc:"処理値+1。トロールの心臓・胃石が取れる。上半身の肉は取れない。", procBonus:1, lost:["上半身の肉（トロール）"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"上半身の肉が取れる。心臓は品質上限B。胃石は取れない。", procBonus:0, lost:["胃石（トロール）"], caps:{ "トロールの心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:6, pos:[2,1], adj:["upper"], tags:{bite:true}, gim:"ヌメヌメ／噛みつき", counter:"冷やすか焼き切るでヌメヌメ除去。観察で噛みつき回避",
+      mats:[{name:"トロールの牙",price:900},{name:"目（トロール）",price:400}] },
+    { id:"upper", label:"上半身", gauge:11, pos:[2,2], adj:["head","lower","armR","armL"], tags:{splash:"self"}, gim:"ヌメヌメ／半分で分岐", counter:"注文を見て開き方を選ぶ",
+      mats:[{name:"トロールの心臓",price:1400,heart:{deadline:7}},{name:"胃石（トロール）",price:1200},{name:"上半身の肉（トロール）",price:800}] },
+    { id:"lower", label:"下半身", gauge:9, pos:[2,3], adj:["upper","legR","legL"], tags:{}, gim:"ヌメヌメ", counter:"冷やすか焼き切るで除去",
+      mats:[{name:"下半身の肉（トロール）",price:800}] },
+    { id:"armR", label:"右腕", gauge:6, pos:[1,2], adj:["upper"], tags:{grip:true}, gim:"ヌメヌメ／握り込み", counter:"除去してから丁寧に切る",
+      mats:[{name:"トロールの爪（右）",price:800,grip:true},{name:"腕肉（トロール・右）",price:600}] },
+    { id:"armL", label:"左腕", gauge:6, pos:[3,2], adj:["upper"], tags:{}, gim:"ヌメヌメ", counter:"冷やすか焼き切るで除去",
+      mats:[{name:"腕肉（トロール・左）",price:600}] },
+    { id:"legR", label:"右足", gauge:6, pos:[1,3], adj:["lower"], tags:{}, gim:"ヌメヌメ", counter:"冷やすか焼き切るで除去",
+      mats:[{name:"脚肉（トロール・右）",price:600}] },
+    { id:"legL", label:"左足", gauge:6, pos:[3,3], adj:["lower"], tags:{}, gim:"ヌメヌメ", counter:"冷やすか焼き切るで除去",
+      mats:[{name:"脚肉（トロール・左）",price:600}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"胃石（トロール）とトロールの牙", mats:["胃石（トロール）","トロールの牙"], minQ:null, rep:1, bonus:1300 },
+    { id:"B", client:"料理屋", text:"上半身の肉（トロール）と下半身の肉（トロール）", mats:["上半身の肉（トロール）","下半身の肉（トロール）"], minQ:null, rep:0, bonus:1500 },
+  ],
+},
+{ // 大海蛇（一人前ボス）：毒袋複数
+  key:"ooumihebi", name:"大海蛇", fresh:18, poison:{ block:"body2", every:3, max:3 },
+  hint:"巨大な海蛇。胴の複数箇所に毒袋がある。血抜きで下流の腐敗を止める",
+  blocks:[
+    { id:"head", label:"頭", gauge:7, pos:[2,1], adj:["body1"], tags:{bite:true}, gim:"噛みつき", counter:"観察してから切る",
+      mats:[{name:"大海蛇の牙",price:1200},{name:"目（大海蛇）",price:500}] },
+    { id:"body1", label:"胴1", gauge:9, pos:[2,2], adj:["head","body2"], tags:{splash:"self"}, gim:"毒袋が膨らむ", counter:"毒腺摘出で止める",
+      mats:[{name:"大海蛇の毒腺1",price:1300,poisonGland:true},{name:"胴肉1（大海蛇）",price:800}] },
+    { id:"body2", label:"胴2", gauge:10, pos:[2,3], adj:["body1","body3"], tags:{splash:"self"}, gim:"心臓と毒袋", counter:"心臓は鼓動中に取る",
+      mats:[{name:"大海蛇の心臓",price:1700,heart:{deadline:8}},{name:"大海蛇の毒腺2",price:1300,poisonGland:true},{name:"胴肉2（大海蛇）",price:800}] },
+    { id:"body3", label:"胴3", gauge:9, pos:[1,3], adj:["body2","tail"], tags:{splash:"self"}, gim:"毒袋", counter:"毒腺摘出で止める",
+      mats:[{name:"大海蛇の毒腺3",price:1300,poisonGland:true},{name:"胴肉3（大海蛇）",price:800}] },
+    { id:"tail", label:"尾", gauge:7, pos:[1,2], adj:["body3"], tags:{thrash:{to:"body3"}}, gim:"暴れる", counter:"最初は丁寧に切るか冷やす",
+      mats:[{name:"大海蛇の鱗",price:1200},{name:"尾の肉（大海蛇）",price:700}] },
+  ],
+  orders:[
+    { id:"A", client:"薬屋", text:"大海蛇の毒腺1と毒腺2（品質B以上）", mats:["大海蛇の毒腺1","大海蛇の毒腺2"], minQ:"B", rep:1, bonus:1500 },
+    { id:"B", client:"料理屋", text:"胴肉2（大海蛇）と尾の肉（大海蛇）", mats:["胴肉2（大海蛇）","尾の肉（大海蛇）"], minQ:null, rep:0, bonus:1700 },
+  ],
+},
+{ // リッチ（熟練ボス）：呪い＋再生
+  key:"lich", name:"リッチ", fresh:19, lich:true, regen:{ coreBlock:"torso", after:4 },
+  hint:"不死の魔法使い。部位が再生し、3手ごとに手札が呪いの札になる。胴の命の核を取れば再生は止まる",
+  route:{ block:"torso", at:5, options:[
+    { id:"big", label:"大きく開く", desc:"処理値+1。命の核・リッチの心臓が取れる。胴の肉は取れない。", procBonus:1, lost:["胴の肉（リッチ）"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"胴の肉が取れる。心臓は品質上限B。命の核は取れない。", procBonus:0, lost:["命の核"], caps:{ "リッチの心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:7, pos:[2,1], adj:["torso"], tags:{armor:1}, gim:"呪いの源", counter:"頭を落とすと呪いが止まる",
+      mats:[{name:"リッチの冠",price:1600},{name:"目（リッチ）",price:600}] },
+    { id:"torso", label:"胴", gauge:12, pos:[2,2], adj:["head","armR","armL","legR","legL"], tags:{splash:"self",armor:1}, gim:"再生の核／半分で分岐", counter:"命の核を取れば再生が止まる",
+      mats:[{name:"命の核",price:2000},{name:"リッチの心臓",price:1500,heart:{deadline:9}},{name:"胴の肉（リッチ）",price:800}] },
+    { id:"armR", label:"右腕", gauge:6, pos:[1,2], adj:["torso"], tags:{grip:true}, gim:"握り込み", counter:"最初は丁寧に切る",
+      mats:[{name:"リッチの杖",price:1500,grip:true},{name:"腕肉（リッチ・右）",price:600}] },
+    { id:"armL", label:"左腕", gauge:6, pos:[3,2], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"腕肉（リッチ・左）",price:600}] },
+    { id:"legR", label:"右足", gauge:6, pos:[1,3], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉（リッチ・右）",price:600}] },
+    { id:"legL", label:"左足", gauge:6, pos:[3,3], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉（リッチ・左）",price:600}] },
+  ],
+  orders:[
+    { id:"A", client:"退魔師", text:"命の核とリッチの冠", mats:["命の核","リッチの冠"], minQ:null, rep:1, bonus:1800 },
+    { id:"B", client:"料理屋", text:"胴の肉（リッチ）と脚肉（リッチ・右）", mats:["胴の肉（リッチ）","脚肉（リッチ・右）"], minQ:null, rep:0, bonus:2000 },
+  ],
+},
+{ // 九尾（名店ボス）：尻尾9本、能力3本
+  key:"kyubi", name:"九尾", fresh:20, kyubi:true, poison:{ block:"torso", every:4, max:3 },
+  hint:"尻尾9本のうち3本に石化・幻・魅了の能力が宿る。観察か行動で発動する。頭を残すと徐々に魅了され、胴には毒袋がある",
+  route:{ block:"torso", at:5, options:[
+    { id:"big", label:"大きく開く", desc:"処理値+1。九尾の心臓・妖狐の核が取れる。胴の肉は取れない。", procBonus:1, lost:["胴の肉（九尾）"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"胴の肉が取れる。心臓は品質上限B。妖狐の核は取れない。", procBonus:0, lost:["妖狐の核"], caps:{ "九尾の心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:7, pos:[2,1], adj:["torso"], tags:{bite:true}, gim:"魅了の源／噛みつき", counter:"頭を先に落とすと魅了が止まる",
+      mats:[{name:"九尾の牙",price:1400},{name:"目（九尾）",price:700}] },
+    { id:"torso", label:"胴", gauge:12, pos:[2,2], adj:["head","front","rear","tail1","tail2","tail3","tail4","tail5","tail6","tail7","tail8","tail9"], tags:{splash:"self"}, gim:"毒袋／半分で分岐", counter:"毒腺摘出で止める",
+      mats:[{name:"九尾の心臓",price:1900,heart:{deadline:9}},{name:"妖狐の核",price:2000},{name:"九尾の毒腺",price:1400,poisonGland:true},{name:"胴の肉（九尾）",price:900}] },
+    { id:"front", label:"両前脚", gauge:6, pos:[1,2], adj:["torso"], tags:{grip:true}, gim:"握り込み", counter:"最初は丁寧に切る",
+      mats:[{name:"九尾の爪",price:1100,grip:true},{name:"前脚の肉（九尾）",price:700}] },
+    { id:"rear", label:"両後脚", gauge:6, pos:[3,2], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"後脚の肉（九尾）",price:700}] },
+    { id:"tail1", label:"尻尾1", gauge:4, pos:[1,3], adj:["torso"], tags:{}, gim:"何か宿っているかも", counter:"観察で分かるが発動する",
+      mats:[{name:"九尾の尾1",price:900}] },
+    { id:"tail2", label:"尻尾2", gauge:4, pos:[2,3], adj:["torso"], tags:{}, gim:"何か宿っているかも", counter:"観察で分かるが発動する",
+      mats:[{name:"九尾の尾2",price:900}] },
+    { id:"tail3", label:"尻尾3", gauge:4, pos:[3,3], adj:["torso"], tags:{}, gim:"何か宿っているかも", counter:"観察で分かるが発動する",
+      mats:[{name:"九尾の尾3",price:900}] },
+    { id:"tail4", label:"尻尾4", gauge:4, pos:[1,4], adj:["torso"], tags:{}, gim:"何か宿っているかも", counter:"観察で分かるが発動する",
+      mats:[{name:"九尾の尾4",price:900}] },
+    { id:"tail5", label:"尻尾5", gauge:4, pos:[2,4], adj:["torso"], tags:{}, gim:"何か宿っているかも", counter:"観察で分かるが発動する",
+      mats:[{name:"九尾の尾5",price:900}] },
+    { id:"tail6", label:"尻尾6", gauge:4, pos:[3,4], adj:["torso"], tags:{}, gim:"何か宿っているかも", counter:"観察で分かるが発動する",
+      mats:[{name:"九尾の尾6",price:900}] },
+    { id:"tail7", label:"尻尾7", gauge:4, pos:[1,5], adj:["torso"], tags:{}, gim:"何か宿っているかも", counter:"観察で分かるが発動する",
+      mats:[{name:"九尾の尾7",price:900}] },
+    { id:"tail8", label:"尻尾8", gauge:4, pos:[2,5], adj:["torso"], tags:{}, gim:"何か宿っているかも", counter:"観察で分かるが発動する",
+      mats:[{name:"九尾の尾8",price:900}] },
+    { id:"tail9", label:"尻尾9", gauge:4, pos:[3,5], adj:["torso"], tags:{}, gim:"何か宿っているかも", counter:"観察で分かるが発動する",
+      mats:[{name:"九尾の尾9",price:900}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"妖狐の核と九尾の尾1", mats:["妖狐の核","九尾の尾1"], minQ:null, rep:1, bonus:2000 },
+    { id:"B", client:"料理屋", text:"胴の肉（九尾）と九尾の尾5", mats:["胴の肉（九尾）","九尾の尾5"], minQ:null, rep:0, bonus:2200 },
+  ],
+},
 ];
 const FRESH_BY_DAY = [12,12,13,13,14,14,18]; // 仕様の鮮度表（データ側 fresh と一致させる）
 
@@ -3725,7 +3839,7 @@ for (const m of MONSTERS) MONSTER_BY_KEY[m.key] = m;
 const BOSS_POOL = [
   { key:"dragon", minRank:0 }, { key:"octopus", minRank:1 }, { key:"powderturtle", minRank:0 },
   { key:"cyclops", minRank:1 }, { key:"thunderbird", minRank:2 }, { key:"hydra", minRank:2 }, { key:"reddragon", minRank:3 },
-  { key:"demon", minRank:4 }, { key:"arachne", minRank:3 }, { key:"angel", minRank:4 },
+  { key:"demon", minRank:4 }, { key:"arachne", minRank:3 }, { key:"angel", minRank:4 }, { key:"troll", minRank:0 }, { key:"ooumihebi", minRank:1 }, { key:"lich", minRank:2 }, { key:"kyubi", minRank:3 },
 ];
 const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; // 旧セーブ（固定編成時代）の互換用
 // 通常プールは店の格で段階的に広がる（最初から全部は出ない）
@@ -3882,9 +3996,9 @@ const ACHIEVEMENTS = [
   { id:"gorgon",    name:"目を合わせない者", desc:"ゴルゴーンを石化せずに解剖しきる", reward:null,                             prog: st => [st.gorgonClean, 1],      test: st => st.gorgonClean >= 1 },
   { id:"rep10",     name:"評判の店",       desc:"評判10以上でクリアする",           reward:null,                                prog: st => [st.repClear, 1],         test: st => st.repClear >= 1 },
   { id:"zukan17",   name:"見聞",           desc:"17種の怪物を解剖する",             reward:null,                                prog: () => [zukanCount(), 17],       test: () => zukanCount() >= 17 },
-  { id:"zukan34",   name:"怪物博士",       desc:"全61種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 61],       test: () => zukanCount() >= 61 },
+  { id:"zukan34",   name:"怪物博士",       desc:"全65種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 65],       test: () => zukanCount() >= 65 },
   { id:"observe10", name:"観察眼",         desc:"全部位を観察しきった種を10種作る", reward:null,                                prog: (st, m) => [fullyObservedCount(m), 10], test: (st, m) => fullyObservedCount(m) >= 10 },
-  { id:"bossAll",   name:"ボスハンター",   desc:"ボス10種すべてを解剖する",          reward:null,                                prog: st => [(st.bossTypes || []).length, 10], test: st => (st.bossTypes || []).length >= 10 },
+  { id:"bossAll",   name:"ボスハンター",   desc:"ボス14種すべてを解剖する",          reward:null,                                prog: st => [(st.bossTypes || []).length, 14], test: st => (st.bossTypes || []).length >= 14 },
   { id:"both10",    name:"二兎を追う者",   desc:"両方の注文を累計10回達成する",     reward:null,                                prog: st => [st.bothOrders || 0, 10],  test: st => (st.bothOrders || 0) >= 10 },
   { id:"expert1",   name:"熟練の証",       desc:"熟練ランをクリアする",             reward:null,                                prog: st => [st.expertClear || 0, 1],  test: st => (st.expertClear || 0) >= 1 },
   { id:"sales500k", name:"大繁盛",         desc:"累計売上が500,000Gに届く",         reward:null,                                prog: st => [st.sales, 500000],       test: st => st.sales >= 500000 },
@@ -4390,6 +4504,11 @@ function startDay(){
     const cand = mon.blocks.map(d => d.id).filter(id => id !== nameTagBlock);
     const fb = cand[Math.floor(Math.random() * cand.length)];
     blocks[fb].extraMats = [{ name:"名札（偽物）", price:0, fakeTag:true }];
+  }
+  if (mon.kyubi){
+    const tails = shuffle(["tail1","tail2","tail3","tail4","tail5","tail6","tail7","tail8","tail9"].slice());
+    ["石化", "幻", "魅了"].forEach((g, i) => { blocks[tails[i]].kyubiGim = g; });
+    for (const id of tails.slice(3, 5)) blocks[id].parasite = true;
   }
   if (mon.cerberus){
     const gim = shuffle(["放電炉", "火炎炉", "凍結炉", "毒袋", "石化眼"].slice());
@@ -5178,6 +5297,13 @@ function playCard(handIdx){
     S.charming = true;
     setTimeout(() => { S.charming = false; if (S && S.phase === "play"){ log("サキュバスと目が合って魅了された…！", "bad"); charmRandom(); render(); } }, 10);
   }
+  if (b.kyubiGim && (def.cat === "observe" || def.proc > 0) && !b.kyubiFired){
+    b.kyubiFired = true;
+    log(`${b.def.label}の${b.kyubiGim}が発動した！`, "bad");
+    if (b.kyubiGim === "石化") S.petrified = 2;
+    else if (b.kyubiGim === "幻") S.hallucinateUntil = S.actions + 2;
+    else if (b.kyubiGim === "魅了") setTimeout(() => { if (S && S.phase === "play"){ charmRandom(); render(); } }, 10);
+  }
   if (b.cerbGim && def.cat === "observe") log(`${b.def.label}には${b.cerbGim}が宿っている。`, "sys");
   if (b.sandPoison && def.cat === "observe") log(`${b.def.label}の中に毒袋が見える！ 冷やしてから処理すれば安全。`, "sys");
   if (S.mon.sandworm && def.proc > 0 && !b.cooledBlock && b.def.adj){
@@ -5289,6 +5415,14 @@ function endAction(){
   if (mon.curseMouth && !S.blocks[mon.curseMouth.block].done && S.actions > 0 && S.actions % mon.curseMouth.every === 0 && S.hand.length){
     const i = Math.floor(Math.random() * S.hand.length);
     if (S.hand[i] && S.hand[i].name !== "呪いの札"){ log(`腹頭が呪いを唱えた！ 手札の「${S.hand[i].name}」が呪いの札になった。`, "bad"); S.hand[i] = { name:"呪いの札", injured:0 }; }
+  }
+  if (mon.lich && !S.blocks.head.done && S.actions > 0 && S.actions % 3 === 0 && S.hand.length){
+    const i = Math.floor(Math.random() * S.hand.length);
+    if (S.hand[i] && S.hand[i].name !== "呪いの札"){ log(`リッチの呪い！ 手札の「${S.hand[i].name}」が呪いの札になった。`, "bad"); S.hand[i] = { name:"呪いの札", injured:0 }; }
+  }
+  if (mon.kyubi && !S.blocks.head.done && S.actions > 0 && S.actions % 4 === 0 && S.phase === "play"){
+    log("九尾に魅了された…！", "bad");
+    charmRandom();
   }
   if (mon.cerberus && !S.cerbWeakened && ["head1","head2","head3"].some(id => S.blocks[id].done)){
     S.cerbWeakened = true;
@@ -6132,7 +6266,7 @@ function renderTitle(activeTab){
       `}
     </div>
     <div id="paneZukan" style="display:${activeTab === "tabZukan" ? "" : "none"}">
-      <p class="notgot">解剖した種：${zukanCount()} / 61${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
+      <p class="notgot">解剖した種：${zukanCount()} / 65${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
       ${zHtml}
     </div>
     <div id="paneAch" style="display:${activeTab === "tabAch" ? "" : "none"}">
