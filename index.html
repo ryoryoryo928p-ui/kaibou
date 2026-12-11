@@ -4276,7 +4276,8 @@ const RENOVATIONS = [
 ];
 function evolvePrice(){
   const base = hasReno("workshop") ? EVOLVE_PRICE - 300 : EVOLVE_PRICE;
-  return Math.round(base * (hasChallenge("priceUp") ? 1.5 : 1));
+  const n = (typeof S !== "undefined" && S && S.shop) ? (S.shop.evolveCount || (S.shop.evolved ? 1 : 0)) : 0;
+  return Math.round(base * Math.pow(2, n) * (hasChallenge("priceUp") ? 1.5 : 1) * (R && R.bossRush ? 0.5 : 1));
 }
 // チャレンジラン（初クリアで解禁、最大3つ重ねがけ、スコア倍率は掛け算）
 const CHALLENGES = [
@@ -6286,14 +6287,17 @@ function chartNeed(mon){
   return (isBoss ? 4 : 3) - (hasReno("chartshelf") ? 1 : 0);
 }
 function shopEvolve(name){
-  if (!S.shop || S.shop.evolved || R.money < evolvePrice()) return;
+  const cnt = S.shop ? (S.shop.evolveCount || (S.shop.evolved ? 1 : 0)) : 0;
+  if (!S.shop || cnt >= 3 || R.money < evolvePrice()) return;
   const to = EVOLVE[name];
   const i = R.deckNames.indexOf(name);
   if (!to || i < 0) return;
-  R.money -= evolvePrice();
+  const price = evolvePrice();
+  R.money -= price;
   R.deckNames[i] = to;
-  S.shop.evolved = true;
-  se("evolve"); log(`夜：カード「${name}」が「${to}」に進化した（${evolvePrice()}G）。`, "good");
+  S.shop.evolveCount = cnt + 1;
+  S.shop.evolved = S.shop.evolveCount >= 3;
+  se("evolve"); log(`夜：カード「${name}」が「${to}」に進化した（${price}G）。`, "good");
   renderEnd();
 }
 function proceedNext(){
@@ -6733,12 +6737,12 @@ function renderEnd(){
         Object.keys(counts).sort().map(n =>
           `<button data-remove="${n}" ${R.money < SHOP.removePrice ? "disabled" : ""}>${n}×${counts[n]}</button>`).join("") + `</div>`;
     } else secRemove += `<p class="sumline">カード削除：済み</p>`;
-    if (!sh.evolved){
+    if ((sh.evolveCount || (sh.evolved ? 1 : 0)) < 3){
       const evCounts = {};
       for (const n of R.deckNames) if (EVOLVE[n]) evCounts[n] = (evCounts[n] || 0) + 1;
       const evNames = Object.keys(evCounts).sort();
       secEvolve += evNames.length
-        ? `<p>カードを1枚進化させる（${evolvePrice()}G）</p><div class="decklist">` + evNames.map(n =>
+        ? `<p>カードを進化させる（${evolvePrice()}G、1晩3枚まで・2枚目から倍額）</p><div class="decklist">` + evNames.map(n =>
             `<button data-evolve="${n}" ${R.money < evolvePrice() ? "disabled" : ""}>${n}×${evCounts[n]} → ${EVOLVE[n]}（${CARDS[EVOLVE[n]] ? CARDS[EVOLVE[n]].desc : ""}）</button>`).join("") + `</div>`
         : `<p class="notgot">進化できるカードがない</p>`;
     } else secEvolve += `<p class="sumline">カード進化：済み</p>`;
