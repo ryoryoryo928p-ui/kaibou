@@ -3647,7 +3647,7 @@ function rollLineup(expert){
   }
   // ボスも店の格で段階的に増える（一人前で一つ目巨人、熟練でサンダーバード、名店で赤龍）
   const rank = rankOf(loadMeta().totalScore || 0);
-  const bossPool = BOSS_POOL.filter(b => rank >= b.minRank).map(b => b.key);
+  const bossPool = BOSS_POOL.filter(b => rank >= b.minRank && b.minRank >= rank - 1).map(b => b.key);
   const boss = expert ? "reddragon" : (rollLineup.challenges || []).includes("demonBoss") ? "demon" : bossPool[Math.floor(Math.random() * bossPool.length)];
   return [day1].concat(mid, [boss]);
 }
