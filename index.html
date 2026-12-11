@@ -341,6 +341,7 @@ const START_DECKS = {
   bold:     { name:"大胆寄り", cards: ["血抜き","皮剥ぎ","骨切り","骨切り","腹開き","観察","冷やす","押さえて切る","焼き切る","焼き切る"] },
   craftsman:{ name:"職人",     cards: ["血抜き","血抜き","熟練の血抜き","毒腺摘出","丁寧に切る","丁寧に切る","観察","観察","皮剥ぎ","骨切り","腹開き","冷やす"] },
   gambler:  { name:"博徒",     cards: ["大鉈","叩き割る","二枚刃","骨切り","骨切り","焼き切る","焼き切る","血抜き","観察","冷やす"] },
+  god:      { name:"神のデッキ", cards: ["親方の包丁","熟練の血抜き","全身観察","骨ノコ","丁寧に切る+","観察+","氷結","心臓摘出+","毒腺摘出+","蘇生薬"] },
 };
 
 // ---------- 道具（ラン中持続・夜に1枠だけ買える） ----------
@@ -4048,6 +4049,7 @@ function deckUnlocked(key, meta){
   if (key === "standard") return true;
   if (key === "craftsman") return (meta.ach || []).includes("s20");
   if (key === "gambler") return (meta.ach || []).includes("bold100");
+  if (key === "god") return !!meta.bossRushClear;
   return meta.clears >= 1; // 丁寧寄り・大胆寄りは初クリア
 }
 // ---------- 店の改装（貯金で買う永久要素。強さではなく選択肢が広がる） ----------
@@ -5848,6 +5850,7 @@ function finishDay(){
     const prevTitle = titleFor(meta.clears);
     meta.clears += 1;
     if (R.expert) meta.bestScoreExpert = Math.max(meta.bestScoreExpert, score);
+  if (R.bossRush && cleared && !meta.bossRushClear){ meta.bossRushClear = true; unlockNews.push("ボスラッシュ制覇！「神のデッキ」が解禁！"); }
     else meta.bestScore = Math.max(meta.bestScore, score);
     saveMeta(meta);
     clearsNow = meta.clears;
