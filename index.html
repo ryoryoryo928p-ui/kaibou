@@ -350,7 +350,7 @@ const TOOLS = {
   "whetstone":{ name:"研ぎ石", price:2000, desc:"「丁寧に切る」の処理値が1→2になる" },
   "magnifier":{ name:"拡大鏡", price:1800, desc:"観察で隣の部位も一緒に分かる" },
   "gloves":   { name:"革手袋", price:2200, desc:"噛みつきで手札が負傷しなくなる" },
-  "soundproof":{ name:"防音壁", price:2600, desc:"注文を両方落とした日の評判-1がなくなる" },
+  "soundproof":{ name:"防音壁", price:2600, desc:"注文を両方落とした日の評判-2がなくなる" },
   "bigtable": { name:"大きな解剖台", price:3000, desc:"手札+1" },
 };
 // 夜ショップの価格（1ランで追加4〜6枚が目安）
@@ -4735,6 +4735,17 @@ function matStatusText(name, order){
   return `・ ${name}：未取得`;
 }
 function orderStatus(order){ return orderCheck(order).ok; }
+// 小口注文（常連客）：品質B以上の素材を1つでも取れていれば達成。逃すと評判-1
+function smallOrderOk(){
+  for (const def of S.mon.blocks){
+    const b = S.blocks[def.id];
+    for (const name in b.obtained){
+      const q = b.obtained[name].q;
+      if (q === "B" || q === "A" || q === "S") return true;
+    }
+  }
+  return false;
+}
 function finishDay(){
   if (S.phase === "end") return;
   S.phase = "end";
@@ -4762,7 +4773,9 @@ function finishDay(){
   }
   let repDelta = 0, bonusTotal = 0;
   for (const r of orderResults) if (r.ok){ repDelta += r.order.rep; bonusTotal += (r.order.bonus || 0); }
-  if (orderResults.every(r => !r.ok) && !R.tools.includes("soundproof")) repDelta -= 1;
+  if (orderResults.every(r => !r.ok) && !R.tools.includes("soundproof")) repDelta -= 2;
+  const smallOk = smallOrderOk();
+  if (smallOk) bonusTotal += 500; else repDelta -= 1;
   if (S.event && S.event.id === "crowd") bonusTotal = Math.round(bonusTotal * 1.5); // 客足の多い日
   total += bonusTotal; // 注文ボーナスは売上に上乗せ
   // 名札（骸骨）：見つかっていれば身元が判明し、遺族から謝礼（評判+1／+500G）
@@ -4893,7 +4906,7 @@ function finishDay(){
   const bothOkToday = orderResults.every(r => r.ok);
   if (rentNote) flavor.push(rentNote);
   flavor.push(`親方「${pickLine(gameOver ? OYAKATA.gameOver : cleared ? OYAKATA.clear : R.day === 5 ? OYAKATA.bossEve : bothOkToday ? OYAKATA.bothOk : OYAKATA.night)}」`);
-  S.settlement = { total, rows, notGot, orderResults, repDelta, bonusTotal, gameOver, cleared, score,
+  S.settlement = { total, rows, notGot, orderResults, repDelta, bonusTotal, gameOver, cleared, score, smallOk,
                    repBefore: R.rep - repDelta, nameTagFound, flavor,
                    expert: !!R.expert, unlockNews, titleNow, clearsNow };
   S.shop = shop;
@@ -5325,7 +5338,7 @@ function renderEnd(){
     <h2>精算 — ${R.day+1}日目「${S.mon.name}」終了</h2>
     <table class="settle">${rowsHtml}</table>
     <p class="sumline">売上 <b>${st.total}G</b>（所持金 ${R.money}G）${st.bonusTotal ? `<br><span class="notgot">うち注文ボーナス +${st.bonusTotal}G</span>` : ""}</p>
-    <p>${ordersHtml}${st.orderResults.every(r => !r.ok) ? "（両方未達：評判-1）" : ""}<br>
+    <p>${ordersHtml}${st.orderResults.every(r => !r.ok) ? "（両方未達：評判-2）" : ""}<br>小口注文（常連客）：${st.smallOk ? "達成 ボーナス500G" : "未達 評判-1"}<br>
        評判 ${st.repBefore} → <b>${R.rep}</b></p>
     ${st.flavor && st.flavor.length ? `<p class="sumline">${st.flavor.join("<br>")}</p>` : ""}
     ${st.nameTagFound ? `<p class="sumline">🏷️ 名札が見つかり、身元が判明した。遺族から謝礼が届いた（評判+1／+500G）</p>` : ""}
@@ -5475,7 +5488,7 @@ function render(){
     const rw = `評判${o.rep ? "+" + o.rep : "±0"}／ボーナス${o.bonus || 0}G`;
     const exNote = (oe.minQ && oe.minQ !== o.minQ) ? `<br><span class="mstat">熟練条件：品質${oe.minQ}以上</span>` : "";
     return `<div class="order ${chk.ok ? "ok" : ""}"><span class="ttl">注文${o.id} ${clientIcon(o.client, 26)}${o.client}</span> <span class="rw">${rw}</span><br>${o.text}${exNote}<br>${mats}</div>`;
-  }).join("");
+  }).join("") + `<div class="order ${smallOrderOk() ? "ok" : ""}"><span class="ttl">小口注文 常連客</span> <span class="rw">ボーナス500G／未達で評判-1</span><br>品質B以上の素材を1つ（手足でもいい）</div>`;
 
   // ボード
   boardEl.innerHTML = "";
