@@ -3742,6 +3742,13 @@ function startDay(){
   if (S.blocks[S.selected].missing)
     S.selected = mon.blocks.find(d => !S.blocks[d.id].missing).id;
   for (let i=0;i<handSize();i++) drawCard(true);
+  { // 小口注文の指定素材：主注文の素材を除く全素材からランダム
+    const orderMats = new Set(mon.orders.flatMap(o => o.mats));
+    const cand = [];
+    for (const def of mon.blocks) if (!blocks[def.id].missing)
+      for (const m of def.mats) if (!orderMats.has(m.name)) cand.push(m.name);
+    S.smallMat = cand.length ? cand[Math.floor(Math.random() * cand.length)] : null;
+  }
   if (R.day === 0 && !S.hand.some(c => baseCard(c.name) === "観察")){
     const idx = S.deck.findIndex(c => baseCard(c.name) === "観察");
     if (idx >= 0){ const tmp = S.hand[0]; S.hand[0] = S.deck[idx]; S.deck[idx] = tmp; }
@@ -4736,14 +4743,12 @@ function matStatusText(name, order){
   return `・ ${name}：未取得`;
 }
 function orderStatus(order){ return orderCheck(order).ok; }
-// 小口注文（常連客）：品質B以上の素材を1つでも取れていれば達成。逃すと評判-1
+// 小口注文（常連客）：主注文に含まれない素材からランダム指定。品質B以上で達成（+800G）、逃すと評判-1
 function smallOrderOk(){
+  if (!S.smallMat) return true;
   for (const def of S.mon.blocks){
-    const b = S.blocks[def.id];
-    for (const name in b.obtained){
-      const q = b.obtained[name].q;
-      if (q === "B" || q === "A" || q === "S") return true;
-    }
+    const o = S.blocks[def.id].obtained[S.smallMat];
+    if (o && (o.q === "B" || o.q === "A" || o.q === "S")) return true;
   }
   return false;
 }
@@ -4776,7 +4781,7 @@ function finishDay(){
   for (const r of orderResults) if (r.ok){ repDelta += r.order.rep; bonusTotal += (r.order.bonus || 0); }
   if (orderResults.every(r => !r.ok) && !R.tools.includes("soundproof")) repDelta -= 2;
   const smallOk = smallOrderOk();
-  if (smallOk) bonusTotal += 500; else repDelta -= 1;
+  if (smallOk) bonusTotal += 800; else repDelta -= 1;
   if (S.event && S.event.id === "crowd") bonusTotal = Math.round(bonusTotal * 1.5); // 客足の多い日
   total += bonusTotal; // 注文ボーナスは売上に上乗せ
   // 名札（骸骨）：見つかっていれば身元が判明し、遺族から謝礼（評判+1／+500G）
@@ -5350,7 +5355,7 @@ function renderEnd(){
     <h2>精算 — ${R.day+1}日目「${S.mon.name}」終了</h2>
     <table class="settle">${rowsHtml}</table>
     <p class="sumline">売上 <b>${st.total}G</b>（所持金 ${R.money}G）${st.bonusTotal ? `<br><span class="notgot">うち注文ボーナス +${st.bonusTotal}G</span>` : ""}</p>
-    <p>${ordersHtml}${st.orderResults.every(r => !r.ok) ? "（両方未達：評判-2）" : ""}<br>小口注文（常連客）：${st.smallOk ? "達成 ボーナス500G" : "未達 評判-1"}<br>
+    <p>${ordersHtml}${st.orderResults.every(r => !r.ok) ? "（両方未達：評判-2）" : ""}<br>小口注文（常連客）：${st.smallOk ? "達成 ボーナス800G" : "未達 評判-1"}<br>
        評判 ${st.repBefore} → <b>${R.rep}</b></p>
     ${st.flavor && st.flavor.length ? `<p class="sumline">${st.flavor.join("<br>")}</p>` : ""}
     ${st.nameTagFound ? `<p class="sumline">🏷️ 名札が見つかり、身元が判明した。遺族から謝礼が届いた（評判+1／+500G）</p>` : ""}
@@ -5500,7 +5505,7 @@ function render(){
     const rw = `評判${o.rep ? "+" + o.rep : "±0"}／ボーナス${o.bonus || 0}G`;
     const exNote = (oe.minQ && oe.minQ !== o.minQ) ? `<br><span class="mstat">熟練条件：品質${oe.minQ}以上</span>` : "";
     return `<div class="order ${chk.ok ? "ok" : ""}"><span class="ttl">注文${o.id} ${clientIcon(o.client, 26)}${o.client}</span> <span class="rw">${rw}</span><br>${o.text}${exNote}<br>${mats}</div>`;
-  }).join("") + `<div class="order ${smallOrderOk() ? "ok" : ""}"><span class="ttl">小口注文 常連客</span> <span class="rw">ボーナス500G／未達で評判-1</span><br>品質B以上の素材を1つ（手足でもいい）</div>`;
+  }).join("") + `<div class="order ${smallOrderOk() ? "ok" : ""}"><span class="ttl">小口注文 常連客</span> <span class="rw">ボーナス800G／未達で評判-1</span><br>${S.smallMat ? `「${S.smallMat}」を品質B以上で` : "今日は小口注文なし"}</div>`;
 
   // ボード
   boardEl.innerHTML = "";
