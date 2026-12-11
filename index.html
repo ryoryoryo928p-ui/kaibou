@@ -3755,6 +3755,10 @@ function startDay(){
   if (variant) log(`個体差【${variant.label}】${variantDesc(variant)}`, "bad");
   if (hasChart) log(`解剖図（${mon.name}）を持っている：全ブロックのギミック・対処法が最初から分かる。`, "good");
   log(`図鑑メモ：${mon.hint}`, "sys");
+  if (R.day === 0 && !R.testMode){
+    const rent = [5000, 8000, 12000, 18000, 25000][Math.min(4, rankOf(loadMeta().totalScore || 0))];
+    log(`今週の家賃は ${rent}G。7日目を終えたら払う。払えなければ評判-3だ。`, "sys");
+  }
   // フレーバー：親方の一言と注文客の依頼
   const oyaPool = R.day === 0 ? OYAKATA.first : R.day === 6 ? OYAKATA.boss : (R.rep <= 2 ? OYAKATA.lowRep : OYAKATA.morning);
   log(`親方「${pickLine(oyaPool).replace("{mon}", mon.name)}」`, "sys");
@@ -4775,6 +4779,13 @@ function finishDay(){
   R.rep += repDelta;
   R.money += total;
   R.totalSales += total;
+  // 家賃：クリア時に店の格に応じた家賃を払う。払えなければ評判-3
+  let rentNote = "";
+  if (!R.testMode && R.day === 6 && R.rep > 0){
+    const rent = [5000, 8000, 12000, 18000, 25000][Math.min(4, rankOf(loadMeta().totalScore || 0))];
+    if (R.money >= rent){ R.money -= rent; rentNote = `家賃 ${rent}G を払った（残り ${R.money}G）`; }
+    else { rentNote = `家賃 ${rent}G が払えない！ 評判-3（所持金 ${R.money}G）`; R.money = 0; R.rep -= 3; }
+  }
   const gameOver = R.rep <= 0;
   const cleared = !gameOver && (R.day === 6 || !!R.testMode); // 7日目を終えたらクリア（単体テストは1日で終了）
   const rawScore = R.totalSales + R.rep * 500 + Math.max(0, S.freshness) * 100;
@@ -4880,6 +4891,7 @@ function finishDay(){
     if (line) flavor.push(line);
   }
   const bothOkToday = orderResults.every(r => r.ok);
+  if (rentNote) flavor.push(rentNote);
   flavor.push(`親方「${pickLine(gameOver ? OYAKATA.gameOver : cleared ? OYAKATA.clear : R.day === 5 ? OYAKATA.bossEve : bothOkToday ? OYAKATA.bothOk : OYAKATA.night)}」`);
   S.settlement = { total, rows, notGot, orderResults, repDelta, bonusTotal, gameOver, cleared, score,
                    repBefore: R.rep - repDelta, nameTagFound, flavor,
@@ -5139,12 +5151,11 @@ function renderTitle(activeTab){
       <p style="margin-top:14px"><b>単体テスト</b>（1体だけ・道具と持ち込みアイテム全所持・記録はデバッグ枠）</p>
       <select id="testMon" style="width:100%; padding:8px; font-size:14px; margin-bottom:6px;">${MONSTERS.map(m => `<option value="${m.key}">${m.name}</option>`).join("")}</select>
       <button class="bigbtn" id="testBtn">この怪物でテスト開始</button>
-      <button class="subbtn" id="exitDbgBtn">デバッグを抜ける</button>` : "";
-  const transferHtml = `
-      <p style="margin-top:14px"><b>セーブ引き継ぎ</b><br><span class="notgot">別の端末・URLへ記録を移す用。ここで書き出してコピーし、移行先で貼って読み込む（移行先の今の記録は上書きされる）</span></p>
+      <p style="margin-top:14px"><b>セーブ引き継ぎ</b>（通常記録の書き出し／読み込み）</p>
       <textarea id="transferCode" rows="4" style="width:100%; font-size:11px;" placeholder="引き継ぎコード"></textarea>
       <button class="subbtn" id="exportBtn">コードを書き出す</button>
-      <button class="subbtn" id="importBtn">コードを読み込む（上書き）</button>`;
+      <button class="subbtn" id="importBtn">コードを読み込む（上書き）</button>
+      <button class="subbtn" id="exitDbgBtn">デバッグを抜ける</button>` : "";
   const parade = ["lizard","slime","crab","bird","boar","cocoon","skeleton"]
     .map(k => spriteSvg(k, 40)).join("");
   document.getElementById("titleSheet").innerHTML = `
@@ -5172,7 +5183,6 @@ function renderTitle(activeTab){
       ${sv ? `<button class="bigbtn" id="contBtn">つづきから（${sv.R.day+1}日目／評判${sv.R.rep}／${sv.R.money}G${sv.R.expert ? "／熟練ラン" : ""}）</button>` : ""}
       <button class="bigbtn" id="startBtn">開店する（7日間ラン開始）</button>
       ${testHtml}
-      ${transferHtml}
     </div>
     <div id="paneZukan" style="display:none">
       <p class="notgot">解剖した種：${zukanCount()} / 37${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
@@ -5244,33 +5254,31 @@ function renderTitle(activeTab){
     if (tb) tb.addEventListener("click", () => startTest(document.getElementById("testMon").value));
     const xb = document.getElementById("exitDbgBtn");
     if (xb) xb.addEventListener("click", exitDebug);
+    const eb = document.getElementById("exportBtn");
+    if (eb) eb.addEventListener("click", () => {
+      const data = {};
+      for (const k of ["kaibou-meta-v1","kaibou-zukan-v1","kaibou-save-v1"])
+        data[k] = localStorage.getItem(k);
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+      const ta = document.getElementById("transferCode");
+      ta.value = code; ta.select();
+      if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+      alert("引き継ぎコードを書き出した（コピー済み）");
+    });
+    const ib = document.getElementById("importBtn");
+    if (ib) ib.addEventListener("click", () => {
+      try {
+        const code = document.getElementById("transferCode").value.trim();
+        const data = JSON.parse(decodeURIComponent(escape(atob(code))));
+        for (const k of ["kaibou-meta-v1","kaibou-zukan-v1","kaibou-save-v1"]){
+          if (data[k] === null || data[k] === undefined) localStorage.removeItem(k);
+          else localStorage.setItem(k, data[k]);
+        }
+        alert("読み込んだ。デバッグを抜けると通常記録に反映される");
+        exitDebug();
+      } catch (e) { alert("コードが正しくない"); }
+    });
   }
-  // セーブ引き継ぎ（タイトルに常設。デバッグ中でも通常記録を対象にする）
-  const exportBtnEl = document.getElementById("exportBtn");
-  if (exportBtnEl) exportBtnEl.addEventListener("click", () => {
-    const data = {};
-    for (const k of ["kaibou-meta-v1","kaibou-zukan-v1","kaibou-save-v1"])
-      data[k] = localStorage.getItem(k);
-    const code = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
-    const ta = document.getElementById("transferCode");
-    ta.value = code; ta.select();
-    if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
-    alert("引き継ぎコードを書き出した（コピー済み）");
-  });
-  const importBtnEl = document.getElementById("importBtn");
-  if (importBtnEl) importBtnEl.addEventListener("click", () => {
-    try {
-      const code = document.getElementById("transferCode").value.trim();
-      const data = JSON.parse(decodeURIComponent(escape(atob(code))));
-      if (!confirm("今の記録をこのコードの内容で上書きする。いい？")) return;
-      for (const k of ["kaibou-meta-v1","kaibou-zukan-v1","kaibou-save-v1"]){
-        if (data[k] === null || data[k] === undefined) localStorage.removeItem(k);
-        else localStorage.setItem(k, data[k]);
-      }
-      alert("読み込んだ");
-      if (DEBUG) exitDebug(); else renderTitle();
-    } catch (e) { alert("コードが正しくない"); }
-  });
   const tabDefs = [["tabShop","paneShop"],["tabZukan","paneZukan"],["tabHow","paneHow"],["tabAch","paneAch"]];
   for (const [tid, pid] of tabDefs){
     document.getElementById(tid).addEventListener("click", () => {
