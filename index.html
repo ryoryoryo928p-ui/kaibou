@@ -3599,7 +3599,7 @@ const MONSTER_BY_KEY = {};
 for (const m of MONSTERS) MONSTER_BY_KEY[m.key] = m;
 // 通常ランの7日目ボス抽選（minRank=出現する店の格。熟練ランは赤龍固定）
 const BOSS_POOL = [
-  { key:"dragon", minRank:0 }, { key:"octopus", minRank:0 }, { key:"powderturtle", minRank:0 },
+  { key:"dragon", minRank:0 }, { key:"octopus", minRank:1 }, { key:"powderturtle", minRank:0 },
   { key:"cyclops", minRank:1 }, { key:"thunderbird", minRank:2 }, { key:"hydra", minRank:2 }, { key:"reddragon", minRank:3 },
   { key:"demon", minRank:4 }, { key:"arachne", minRank:3 }, { key:"angel", minRank:4 },
 ];
