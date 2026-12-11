@@ -5384,7 +5384,7 @@ function renderEnd(){
     <h2>精算 — ${R.day+1}日目「${S.mon.name}」終了</h2>
     <table class="settle">${rowsHtml}</table>
     <p class="sumline">売上 <b>${st.total}G</b>（所持金 ${R.money}G）${st.bonusTotal ? `<br><span class="notgot">うち注文ボーナス +${st.bonusTotal}G</span>` : ""}</p>
-    <p>${ordersHtml}${st.orderResults.every(r => !r.ok) ? "（両方未達：評判-2）" : ""}<br>小口注文（常連客）：${st.smallOk ? "達成 ボーナス800G" : "未達 評判-1"}<br>
+    <p>${ordersHtml}${st.orderResults.every(r => !r.ok) ? "（両方未達：評判-2）" : ""}<br>小口注文（常連客）：${st.smallOk ? "✅達成（ボーナス+800G）" : "❌未達（評判-1）"}<br>
        評判 ${st.repBefore} → <b>${R.rep}</b></p>
     ${st.flavor && st.flavor.length ? `<p class="sumline">${st.flavor.join("<br>")}</p>` : ""}
     ${st.nameTagFound ? `<p class="sumline">🏷️ 名札が見つかり、身元が判明した。遺族から謝礼が届いた（評判+1／+500G）</p>` : ""}
