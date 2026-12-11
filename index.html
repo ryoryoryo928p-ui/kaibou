@@ -117,6 +117,27 @@
   #warnPop.show{opacity:1; pointer-events:auto; cursor:pointer;
     animation:warnFloat 2.6s ease-in-out .3s infinite alternate;}
   @keyframes warnFloat{from{transform:translate(-50%,0)}to{transform:translate(-50%,-6px)}}
+  @keyframes dealIn{
+    0%{transform:translate(60px,-46px) rotate(14deg) rotateY(90deg) scale(.7);opacity:0}
+    45%{opacity:1}
+    70%{transform:translate(0,4px) rotate(-2deg) rotateY(0) scale(1.04)}
+    100%{transform:translate(0,0) rotate(0) rotateY(0) scale(1);opacity:1}
+  }
+  .card.deal{animation:dealIn .45s cubic-bezier(.2,1.4,.4,1) both;transform-origin:center bottom}
+  @keyframes blockPop{
+    0%{transform:scale(1)}
+    35%{transform:scale(1.13);box-shadow:0 0 22px 6px rgba(255,205,60,.95)}
+    100%{transform:scale(1);box-shadow:none}
+  }
+  .block.pop{animation:blockPop .55s ease-out both;position:relative;z-index:3}
+  @keyframes floatUp{
+    0%{transform:translate(-50%,0) scale(.8);opacity:0}
+    20%{opacity:1;transform:translate(-50%,-14px) scale(1.12)}
+    100%{transform:translate(-50%,-56px) scale(1);opacity:0}
+  }
+  .floatmats{position:absolute;left:50%;top:6px;transform:translateX(-50%);white-space:nowrap;
+    font-weight:bold;color:#ffe27a;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5;
+    animation:floatUp 1.15s ease-out both}
   #warnTitle{font-size:17px; font-weight:bold; color:#ff9d97; margin-bottom:4px;}
   #warnBody{font-size:13.5px; line-height:1.65; color:var(--txt);}
   .bigbtn{display:block; width:100%; background:var(--acc); color:#191407; font-weight:bold;
@@ -3560,7 +3581,10 @@ function drawCard(silent){
     S.freshness -= 2;
     if (!silent) log("山札が切れた。道具探しで時間が経ち、鮮度-2", "bad");
   }
-  S.hand.push(S.deck.pop());
+  const drawn = S.deck.pop();
+  drawn.dealSeq = (S.dealSeq = (S.dealSeq || 0) + 1);
+  drawn.dealAt = Date.now();
+  S.hand.push(drawn);
 }
 function procOf(name){
   let p = (baseCard(name) === "丁寧に切る" && R.tools.includes("whetstone")) ? 2 : CARDS[name].proc; // 研ぎ石
@@ -3571,6 +3595,7 @@ function isDrained(b){ return b.drained; }
 
 // ---------- ブロック完了時の素材確定 ----------
 function completeBlock(key){
+  S.lastCompleted = { key, at: Date.now() };
   const b = S.blocks[key];
   if (b.done) return;
   b.done = true;
@@ -5225,6 +5250,16 @@ function render(){
       ${(!b.done && b.observed && def.counter && !inkHidden) ? `<div class="counter">対処：${def.counter}</div>` : ""}
       <div class="badges">${badges.join("")}</div>`;
     div.addEventListener("click", () => { S.selected = def.id; render(); });
+    if (S.lastCompleted && S.lastCompleted.key === def.id && Date.now() - S.lastCompleted.at < 1200){
+      div.classList.add("pop");
+      const got = Object.keys(b.obtained || {}).map(n => ({ name:n }));
+      if (got.length){
+        const fm = document.createElement("div");
+        fm.className = "floatmats";
+        fm.textContent = "＋" + got.map(m => m.name).join("・");
+        div.appendChild(fm);
+      }
+    }
     boardEl.appendChild(div);
   }
 
@@ -5234,6 +5269,11 @@ function render(){
     const def = CARDS[c.name];
     const btn = document.createElement("button");
     btn.className = "card" + (c.injured > 0 ? " injured" : "") + (c.name.endsWith("+") ? " evolved" : "");
+    if (c.dealAt && Date.now() - c.dealAt < 900){
+      btn.classList.add("deal");
+      const fresh = S.hand.filter(x => x.dealAt && Date.now() - x.dealAt < 900);
+      btn.style.animationDelay = (fresh.indexOf(c) * 80) + "ms";
+    }
     btn.disabled = (c.injured > 0 || S.phase !== "play" || S.petrified > 0);
     const proc = (S.mon.hardFlesh && baseCard(c.name) === "丁寧に切る") ? 0 : procOf(c.name); // 硬い身には丁寧な刃が入らない
     const hallucinating = S.mon.spores && S.actions < (S.hallucinateUntil || 0); // 幻覚胞子：手札が見分けられない
