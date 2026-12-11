@@ -3025,7 +3025,25 @@ function availablePool(){
 function rollLineup(expert){
   // 1日目：本当に最初のランだけ入門のトカゲ固定、以後は通常プールから抽選
   const firstEver = (loadMeta().stats.dissections || 0) === 0;
-  const drawn = shuffle(availablePool()).slice(0, firstEver ? 5 : 6);
+  // 格による重み付け抽選（自格50%／-1:30%／-2:15%／それ以下5%）。伝説では下位ボスも通常枠に混ざる
+  const rankNow = rankOf(loadMeta().totalScore || 0);
+  let poolKeys = availablePool();
+  if (rankNow >= 4) poolKeys = poolKeys.concat(["dragon", "octopus", "powderturtle"]);
+  const weightOf = k => {
+    const m = MONSTER_BY_KEY[k];
+    const t = m && m.tier !== undefined ? m.tier : 4;
+    const d = Math.max(0, rankNow - t);
+    return [50, 30, 15, 5, 5][Math.min(4, d)] / Math.max(1, POOL_TIERS[t] ? POOL_TIERS[t].length : 1);
+  };
+  const drawn = [];
+  const rest = poolKeys.slice();
+  while (drawn.length < (firstEver ? 5 : 6) && rest.length){
+    let total = 0;
+    for (const k of rest) total += weightOf(k);
+    let r = Math.random() * total, idx = 0;
+    for (let i = 0; i < rest.length; i++){ r -= weightOf(rest[i]); if (r <= 0){ idx = i; break; } }
+    drawn.push(rest.splice(idx, 1)[0]);
+  }
   const day1 = firstEver ? "lizard" : drawn[0];
   const mid = firstEver ? drawn : drawn.slice(1);
   // ゴールデンスライム：2〜6日目の各枠5%で置換（1ランに最大1体まで）
