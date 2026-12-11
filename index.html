@@ -1853,6 +1853,18 @@ const MONSTERS = [
     { id:"B", client:"料理屋", text:"胴の肉（九尾）と九尾の尾5", mats:["胴の肉（九尾）","九尾の尾5"], minQ:null, rep:0, bonus:2200 },
   ],
 },
+{ // ツチノコ（超レア1%）：丁寧以外は品質C、超高値
+  key:"tsuchinoko", name:"ツチノコ", fresh:10, tsuchinoko:true,
+  hint:"幻の生物。丁寧に切る以外で処理すると品質Cになる。超高値で売れる",
+  blocks:[
+    { id:"body", label:"体", gauge:6, pos:[2,2], adj:[], tags:{}, gim:"丁寧以外は品質C", counter:"丁寧に切るだけで処理する",
+      mats:[{name:"ツチノコ",price:100000}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"ツチノコ（品質B以上）", mats:["ツチノコ"], minQ:"B", rep:2, bonus:10000 },
+    { id:"B", client:"薬屋", text:"ツチノコ", mats:["ツチノコ"], minQ:null, rep:0, bonus:5000 },
+  ],
+},
 ];
 const FRESH_BY_DAY = [12,12,13,13,14,14,18]; // 仕様の鮮度表（データ側 fresh と一致させる）
 
@@ -3881,7 +3893,7 @@ function rollLineup(expert){
   // ゴールデンスライム：2〜6日目の各枠5%で置換（1ランに最大1体まで）
   let goldUsed = false;
   for (let i = 0; i < mid.length; i++){
-    if (!goldUsed && Math.random() < 0.05){ mid[i] = Math.random() < 0.5 ? "goldslime" : "phoenix"; goldUsed = true; }
+    if (!goldUsed && Math.random() < 0.01){ mid[i] = "tsuchinoko"; goldUsed = true; } else if (!goldUsed && Math.random() < 0.05){ mid[i] = Math.random() < 0.5 ? "goldslime" : "phoenix"; goldUsed = true; }
   }
   // ボスも店の格で段階的に増える（一人前で一つ目巨人、熟練でサンダーバード、名店で赤龍）
   const rank = rankOf(loadMeta().totalScore || 0);
@@ -3996,7 +4008,7 @@ const ACHIEVEMENTS = [
   { id:"gorgon",    name:"目を合わせない者", desc:"ゴルゴーンを石化せずに解剖しきる", reward:null,                             prog: st => [st.gorgonClean, 1],      test: st => st.gorgonClean >= 1 },
   { id:"rep10",     name:"評判の店",       desc:"評判10以上でクリアする",           reward:null,                                prog: st => [st.repClear, 1],         test: st => st.repClear >= 1 },
   { id:"zukan17",   name:"見聞",           desc:"17種の怪物を解剖する",             reward:null,                                prog: () => [zukanCount(), 17],       test: () => zukanCount() >= 17 },
-  { id:"zukan34",   name:"怪物博士",       desc:"全65種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 65],       test: () => zukanCount() >= 65 },
+  { id:"zukan34",   name:"怪物博士",       desc:"全66種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 66],       test: () => zukanCount() >= 66 },
   { id:"observe10", name:"観察眼",         desc:"全部位を観察しきった種を10種作る", reward:null,                                prog: (st, m) => [fullyObservedCount(m), 10], test: (st, m) => fullyObservedCount(m) >= 10 },
   { id:"bossAll",   name:"ボスハンター",   desc:"ボス14種すべてを解剖する",          reward:null,                                prog: st => [(st.bossTypes || []).length, 14], test: st => (st.bossTypes || []).length >= 14 },
   { id:"both10",    name:"二兎を追う者",   desc:"両方の注文を累計10回達成する",     reward:null,                                prog: st => [st.bothOrders || 0, 10],  test: st => (st.bothOrders || 0) >= 10 },
@@ -5284,6 +5296,7 @@ function playCard(handIdx){
     proc = 0;
     log("固まっていないので刃が通らない！ 先に冷やす／氷結で冷やし固める必要がある。", "bad");
   }
+  if (S.mon.tsuchinoko && def.proc > 0 && def.cat !== "careful"){ b.qScore = -10; log("ツチノコが傷ついた！ 品質Cになってしまう…", "bad"); }
   if (S.mon.matango && (def.bold || def.cat === "burn") && def.proc > 0 && !b.cooledBlock){
     for (const d of S.mon.blocks){ const bb = S.blocks[d.id]; if (bb && !bb.done && !bb.missing) bb.qScore -= 1; }
     log("毒の粉が撒き散らされた！ 全ての部位の品質-1（冷やすと防げる）。", "bad");
@@ -6266,7 +6279,7 @@ function renderTitle(activeTab){
       `}
     </div>
     <div id="paneZukan" style="display:${activeTab === "tabZukan" ? "" : "none"}">
-      <p class="notgot">解剖した種：${zukanCount()} / 65${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
+      <p class="notgot">解剖した種：${zukanCount()} / 66${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
       ${zHtml}
     </div>
     <div id="paneAch" style="display:${activeTab === "tabAch" ? "" : "none"}">
