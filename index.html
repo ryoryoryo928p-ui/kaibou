@@ -1101,6 +1101,46 @@ const MONSTERS = [
     { id:"B", client:"料理屋", text:"巨獣の肉（兄）と巨獣の肉（弟）", mats:["巨獣の肉（兄）","巨獣の肉（弟）"], minQ:null, rep:0, bonus:1400 },
   ],
 },
+{ // 結晶蝶（名店）：鱗粉で手札が見分けにくくなり、素材の品質が跳ねる
+  key:"crystalbutterfly", tier:3, name:"結晶蝶", fresh:13, crystal:true,
+  warn:"鱗粉が舞っている。目と手元を惑わされる",
+  hint:"羽の鱗粉が結晶化する蝶。3手ごとに鱗粉が舞い、次の1手は手札が見分けられなくなる（観察済みの部位を切っている間は舞わない）。素材の品質は結晶化でランダムに上下する。鱗剥ぎで羽を取ると品質が安定する",
+  blocks:[
+    { id:"wingR", label:"右羽", gauge:6, pos:[3,1], adj:["torso"], tags:{}, gim:"鱗粉の源", counter:"鱗剥ぎで取ると品質+1。両羽を落とせば鱗粉は止まる",
+      mats:[{name:"結晶の羽（右）",price:1200},{name:"鱗粉",price:500}] },
+    { id:"wingL", label:"左羽", gauge:6, pos:[1,1], adj:["torso"], tags:{}, gim:"鱗粉の源", counter:"鱗剥ぎで取ると品質+1。両羽を落とせば鱗粉は止まる",
+      mats:[{name:"結晶の羽（左）",price:1200},{name:"鱗粉（左）",price:500}] },
+    { id:"torso", label:"胴", gauge:8, pos:[2,2], adj:["wingR","wingL","head"], tags:{}, gim:"結晶の心臓がある（8手まで鼓動）", counter:"鼓動中に取ると品質+1",
+      mats:[{name:"結晶の心臓",price:1500,heart:{deadline:8}},{name:"蝶の胴肉",price:600}] },
+    { id:"head", label:"頭", gauge:4, pos:[2,1], adj:["torso"], tags:{}, gim:"触角が結晶化している", counter:"",
+      mats:[{name:"結晶の触角",price:800},{name:"蝶の目",price:300}] },
+  ],
+  orders:[
+    { id:"A", client:"宝石商", text:"結晶の羽（右）と結晶の羽（左）", mats:["結晶の羽（右）","結晶の羽（左）"], minQ:null, rep:1, bonus:1300 },
+    { id:"B", client:"薬屋", text:"結晶の心臓", mats:["結晶の心臓"], minQ:null, rep:0, bonus:1200 },
+  ],
+},
+{ // 多頭の蛇（ボス・熟練から）：頭は焼かないと再生する。胴を落とせば止まる
+  key:"hydra", name:"多頭の蛇", fresh:19, regen:{ coreBlock:"torso", after:3, headsOnly:true },
+  warn:"頭を落としても再生する。焼くか、胴を止めろ",
+  hint:"3つの頭を持つ大蛇。頭は捌き切ってから3手で再生してしまうが、「焼き切る」で仕上げた頭は再生しない。胴の心臓を取れば再生は止まる。再生した頭を再び捌くと素材が半額で売れる",
+  blocks:[
+    { id:"head1", label:"頭（左）", gauge:6, pos:[1,1], adj:["torso"], tags:{bite:true}, gim:"観察なしで切ると噛まれる／3手で再生", counter:"焼き切るで仕上げると再生しない",
+      mats:[{name:"蛇の牙（左）",price:700},{name:"蛇の目（左）",price:400}] },
+    { id:"head2", label:"頭（中）", gauge:7, pos:[2,1], adj:["torso"], tags:{bite:true}, gim:"観察なしで切ると噛まれる／3手で再生", counter:"焼き切るで仕上げると再生しない",
+      mats:[{name:"蛇の牙（中）",price:800},{name:"蛇の毒腺",price:900}] },
+    { id:"head3", label:"頭（右）", gauge:6, pos:[3,1], adj:["torso"], tags:{bite:true}, gim:"観察なしで切ると噛まれる／3手で再生", counter:"焼き切るで仕上げると再生しない",
+      mats:[{name:"蛇の牙（右）",price:700},{name:"蛇の目（右）",price:400}] },
+    { id:"torso", label:"胴", gauge:13, pos:[2,2], adj:["head1","head2","head3","tail"], tags:{splash:"self"}, gim:"大蛇の心臓がある（10手まで鼓動）", counter:"心臓を取れば再生が止まる",
+      mats:[{name:"大蛇の心臓",price:1700,heart:{deadline:10}},{name:"蛇の胴肉",price:900},{name:"蛇の皮",price:700}] },
+    { id:"tail", label:"尾", gauge:7, pos:[2,3], adj:["torso"], tags:{}, gim:"", counter:"",
+      mats:[{name:"蛇の尾肉",price:700},{name:"蛇の鱗",price:500}] },
+  ],
+  orders:[
+    { id:"A", client:"薬屋", text:"蛇の毒腺と大蛇の心臓", mats:["蛇の毒腺","大蛇の心臓"], minQ:null, rep:1, bonus:1700 },
+    { id:"B", client:"料理屋", text:"蛇の胴肉と蛇の尾肉", mats:["蛇の胴肉","蛇の尾肉"], minQ:null, rep:0, bonus:1800 },
+  ],
+},
 { // 再生する巨獣（伝説）：完了した四肢が4手後に再生する。心臓を取れば止まる。再生部位を再び捌くと素材が半額で売れる
   key:"regen", tier:4, name:"再生する巨獣", fresh:16, regen:{ coreBlock:"torso", after:4 },
   warn:"切り落とした部位が再生する。心臓を止めろ",
@@ -2862,6 +2902,40 @@ SPRITES["regen"] = [
 "................",
 "................",
 "................"];
+SPRITES["crystalbutterfly"] = [
+"................",
+".CC..........CC.",
+".CCCC..KK..CCCC.",
+"..CCCC.KK.CCCC..",
+"...CCC.KK.CCC...",
+"....CC.KK.CC....",
+"..CC...KK...CC..",
+".CCCC..KK..CCCC.",
+".CC....KK....CC.",
+".......KK.......",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................"];
+SPRITES["hydra"] = [
+".GG....GG....GG.",
+".GRG...GRG..GRG.",
+".GGG...GGG..GGG.",
+"..GG...GG...GG..",
+"...GG..GG..GG...",
+"....GGGGGGG....",
+".....GGGGG......",
+"....GGGGGGG.....",
+"...GGGGGGGGG....",
+"....GGGGGGG.....",
+".....GGGGG......",
+"......GGG.......",
+".......G........",
+"................",
+"................",
+"................"];
 function spriteSvg(key, size){
   const rows = SPRITES[key];
   if (!rows) return "";
@@ -2884,7 +2958,7 @@ for (const m of MONSTERS) MONSTER_BY_KEY[m.key] = m;
 // 通常ランの7日目ボス抽選（minRank=出現する店の格。熟練ランは赤龍固定）
 const BOSS_POOL = [
   { key:"dragon", minRank:0 }, { key:"octopus", minRank:0 }, { key:"powderturtle", minRank:0 },
-  { key:"cyclops", minRank:1 }, { key:"thunderbird", minRank:2 }, { key:"reddragon", minRank:3 },
+  { key:"cyclops", minRank:1 }, { key:"thunderbird", minRank:2 }, { key:"hydra", minRank:2 }, { key:"reddragon", minRank:3 },
   { key:"demon", minRank:4 },
 ];
 const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; // 旧セーブ（固定編成時代）の互換用
@@ -3024,7 +3098,7 @@ const ACHIEVEMENTS = [
   { id:"gorgon",    name:"目を合わせない者", desc:"ゴルゴーンを石化せずに解剖しきる", reward:null,                             prog: st => [st.gorgonClean, 1],      test: st => st.gorgonClean >= 1 },
   { id:"rep10",     name:"評判の店",       desc:"評判10以上でクリアする",           reward:null,                                prog: st => [st.repClear, 1],         test: st => st.repClear >= 1 },
   { id:"zukan17",   name:"見聞",           desc:"17種の怪物を解剖する",             reward:null,                                prog: () => [zukanCount(), 17],       test: () => zukanCount() >= 17 },
-  { id:"zukan34",   name:"怪物博士",       desc:"全35種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 35],       test: () => zukanCount() >= 35 },
+  { id:"zukan34",   name:"怪物博士",       desc:"全37種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 37],       test: () => zukanCount() >= 37 },
   { id:"observe10", name:"観察眼",         desc:"全部位を観察しきった種を10種作る", reward:null,                                prog: (st, m) => [fullyObservedCount(m), 10], test: (st, m) => fullyObservedCount(m) >= 10 },
   { id:"bossAll",   name:"ボスハンター",   desc:"ボス7種すべてを解剖する",          reward:null,                                prog: st => [(st.bossTypes || []).length, 7], test: st => (st.bossTypes || []).length >= 7 },
   { id:"both10",    name:"二兎を追う者",   desc:"両方の注文を累計10回達成する",     reward:null,                                prog: st => [st.bothOrders || 0, 10],  test: st => (st.bothOrders || 0) >= 10 },
@@ -3674,7 +3748,8 @@ function isDrained(b){ return b.drained; }
 // ---------- ブロック完了時の素材確定 ----------
 function completeBlock(key){
   S.lastCompleted = { key, at: Date.now() };
-  if (S.mon.regen && key !== S.mon.regen.coreBlock && !S.blocks[S.mon.regen.coreBlock].done){
+  if (S.mon.regen && key !== S.mon.regen.coreBlock && !S.blocks[S.mon.regen.coreBlock].done
+      && (!S.mon.regen.headsOnly || key.startsWith("head")) && !S.blocks[key].burned){
     const rb = S.blocks[key];
     if (rb.regrownOnce){
       const bonus = Math.round(rb.def.mats.reduce((s, m) => s + m.price, 0) / 2);
@@ -3701,6 +3776,7 @@ function completeBlock(key){
   }
   const rotPenalty = (S.freshness <= 3 && !b.preserved && !R.tools.includes("preserve")) ? -1 : 0;
   let base = Math.max(b.qScore + rotPenalty, b.saltFloor === undefined ? -99 : b.saltFloor); // 塩漬け：品質フロア
+  if (mon.crystal) base += Math.floor(Math.random() * 3) - 1; // 結晶化で品質が跳ねる
   if (b.substituteUsed) base = Math.min(base, 0); // 代用手技は品質上限B
   const poisonBlockId = mon.poison ? mon.poison.block : null;
   const contaminatedBlock = (key === poisonBlockId && S.poisonBurst);
@@ -3877,6 +3953,7 @@ function playCard(handIdx){
   const isAction = def.freshCost > 0;
   if (isAction){ S.freshness -= def.freshCost; S.actions += 1; }
   const careful = def.cat === "careful";
+  if (def.cat === "burn") b.burned = true;
   const hard = !!S.mon.hardFlesh; // 巨大魔蛸：身が硬く、大胆・代用の品質低下が起きない
 
   // --- マンドレイク：活動中の個体への刺激（処理1以上）は絶叫の連鎖を招く。頭をこの一手で落とし切る場合だけ叫ばない ---
@@ -4393,6 +4470,13 @@ function endAction(){
         } else log("翼から放電したが、痺れる手札がなかった。", "sys");
       }
     }
+  }
+  // 鱗粉（結晶蝶）：3手ごとに次の1手、手札が見分けられない
+  if (mon.crystal && S.actions > 0 && S.actions % 3 === 0
+      && !(S.blocks["wingR"].done && S.blocks["wingL"].done)){
+    S.hallucinateUntil = S.actions + 2;
+    if (!mon.spores) mon.spores = true;
+    log("鱗粉が舞った！ 次の1手、手札が見分けられない", "bad");
   }
   // 再生（再生する巨獣）：心臓が残っている間、完了した部位が再生する
   if (mon.regen && !S.blocks[mon.regen.coreBlock].done){
@@ -5028,7 +5112,7 @@ function renderTitle(activeTab){
       ${testHtml}
     </div>
     <div id="paneZukan" style="display:none">
-      <p class="notgot">解剖した種：${zukanCount()} / 35${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
+      <p class="notgot">解剖した種：${zukanCount()} / 37${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
       ${zHtml}
     </div>
     <div id="paneAch" style="display:${activeTab === "tabAch" ? "" : "none"}">
