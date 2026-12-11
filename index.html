@@ -338,10 +338,10 @@ const SHOP = { addPrice:900, removePrice:600, startMoney:600 };
 // ---------- 持ち込みアイテム（消耗品。装備品＝道具とは別枠） ----------
 // 夜ショップの消耗品棚で何個でも買ってストックし、解剖中にボタンで使う（鮮度消費なし・行動数にも数えない）
 const ITEMS = {
-  "knife":   { name:"名工の解剖包丁", price:500, desc:"使うとその日だけ、切る系カードの処理+1" },
-  "icebag":  { name:"氷袋",           price:300, desc:"使うと鮮度+2" },
-  "bandage": { name:"包帯",           price:250, desc:"使うと負傷した手札を全部回復する" },
-  "spray":   { name:"防腐スプレー",   price:350, desc:"使うと選択中のブロックが腐りかけ(-1)を受けなくなる" },
+  "knife":   { name:"名工の解剖包丁", price:5000, desc:"使うとその日だけ、切る系カードの処理+1" },
+  "icebag":  { name:"氷袋",           price:3000, desc:"使うと鮮度+2" },
+  "bandage": { name:"包帯",           price:2500, desc:"使うと負傷した手札を全部回復する" },
+  "spray":   { name:"防腐スプレー",   price:3500, desc:"使うと選択中のブロックが腐りかけ(-1)を受けなくなる" },
 };
 // 包丁が効く切る系カード
 const KNIFE_CUT = ["皮剥ぎ","骨切り","腹開き","丁寧に切る","押さえて切る","焼き切る","二度切り","二枚刃","鱗剥ぎ","大鉈","骨ノコ"];
@@ -4664,7 +4664,7 @@ function shopTool(id){
 function shopBuyItem(id){
   if (!S.shop || !S.shop.itemShelf || !S.shop.itemShelf.includes(id)) return;
   const it = ITEMS[id];
-  if (!it || R.money < shopPrice(it.price)) return;
+  if (!it || R.money < shopPrice(it.price) || ((R.items && R.items[id]) || 0) >= 1) return; // 各1個まで
   R.money -= shopPrice(it.price);
   R.items = R.items || {};
   R.items[id] = (R.items[id] || 0) + 1;
@@ -5070,9 +5070,9 @@ function renderEnd(){
     if (R.tools.length) html += `<p class="notgot">所持道具：${R.tools.map(id => TOOLS[id].name).join("、")}</p>`;
     // 持ち込みアイテム棚（消耗品。個数制限なしで何個でも買える）
     if (sh.itemShelf && sh.itemShelf.length){
-      html += `<p>持ち込みアイテム（消耗品・何個でも買える）</p>` + sh.itemShelf.map(id => {
+      html += `<p>持ち込みアイテム（消耗品・各1個まで）</p>` + sh.itemShelf.map(id => {
         const it = ITEMS[id];
-        return `<button class="choice" data-buyitem="${id}" ${R.money < shopPrice(it.price) ? "disabled" : ""}>${itemIcon(id, 26)}<b>${it.name}</b> ${shopPrice(it.price)}G — ${it.desc}（所持 ${(R.items && R.items[id]) || 0}）</button>`;
+        return `<button class="choice" data-buyitem="${id}" ${R.money < shopPrice(it.price) || ((R.items && R.items[id]) || 0) >= 1 ? "disabled" : ""}>${itemIcon(id, 26)}<b>${it.name}</b> ${shopPrice(it.price)}G — ${it.desc}（所持 ${(R.items && R.items[id]) || 0}）</button>`;
       }).join("");
     }
     html += `<button class="bigbtn" id="nextBtn">${R.day+2}日目へ進む</button>`;
