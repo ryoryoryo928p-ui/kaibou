@@ -1101,6 +1101,29 @@ const MONSTERS = [
     { id:"B", client:"料理屋", text:"巨獣の肉（兄）と巨獣の肉（弟）", mats:["巨獣の肉（兄）","巨獣の肉（弟）"], minQ:null, rep:0, bonus:1400 },
   ],
 },
+{ // 再生する巨獣（伝説）：完了した四肢が4手後に再生する。心臓を取れば止まる。再生部位を再び捌くと素材が半額で売れる
+  key:"regen", tier:4, name:"再生する巨獣", fresh:16, regen:{ coreBlock:"torso", after:4 },
+  warn:"切り落とした部位が再生する。心臓を止めろ",
+  hint:"死してなお再生する巨獣。胴以外の部位は、捌き切ってから4手経つと再生してしまう（取った素材は手元に残る）。再生した部位をもう一度捌き切ると、素材が半額で売れる。胴の心臓を取れば再生は止まる。全部を相手にするか、心臓を急ぐか、再生で稼ぐかは腕次第",
+  blocks:[
+    { id:"head", label:"頭", gauge:6, pos:[2,1], adj:["torso"], tags:{bite:true}, gim:"観察なしで切ると噛まれる／4手で再生する", counter:"観察してから切るか、丁寧に切ると噛まれない",
+      mats:[{name:"巨獣の牙",price:800},{name:"巨獣の目",price:500}] },
+    { id:"torso", label:"胴", gauge:12, pos:[2,2], adj:["head","armR","armL","legR","legL"], tags:{splash:"self"}, gim:"再生の心臓がある（9手まで鼓動）", counter:"心臓を取れば再生が止まる。鼓動中に取ると品質+1",
+      mats:[{name:"再生の心臓",price:1800,heart:{deadline:9}},{name:"巨獣の胴肉",price:900},{name:"肋（巨獣）",price:300}] },
+    { id:"armR", label:"右腕", gauge:6, pos:[3,2], adj:["torso"], tags:{}, gim:"4手で再生する", counter:"再生後に再び捌くと素材が半額で売れる",
+      mats:[{name:"巨獣の腕肉（右）",price:700},{name:"巨獣の爪（右）",price:600}] },
+    { id:"armL", label:"左腕", gauge:6, pos:[1,2], adj:["torso"], tags:{}, gim:"4手で再生する", counter:"再生後に再び捌くと素材が半額で売れる",
+      mats:[{name:"巨獣の腕肉（左）",price:700},{name:"巨獣の爪（左）",price:600}] },
+    { id:"legR", label:"右脚", gauge:7, pos:[3,3], adj:["torso"], tags:{}, gim:"4手で再生する", counter:"再生後に再び捌くと素材が半額で売れる",
+      mats:[{name:"巨獣の脚肉（右）",price:800}] },
+    { id:"legL", label:"左脚", gauge:7, pos:[1,3], adj:["torso"], tags:{}, gim:"4手で再生する", counter:"再生後に再び捌くと素材が半額で売れる",
+      mats:[{name:"巨獣の脚肉（左）",price:800}] },
+  ],
+  orders:[
+    { id:"A", client:"薬屋", text:"再生の心臓", mats:["再生の心臓"], minQ:null, rep:1, bonus:1500 },
+    { id:"B", client:"料理屋", text:"巨獣の胴肉と巨獣の脚肉（右）", mats:["巨獣の胴肉","巨獣の脚肉（右）"], minQ:null, rep:0, bonus:1400 },
+  ],
+},
 { // 目覚める古像（伝説・Muse候補をまろが採用）：14手で目覚め、未完了ブロックの素材は全て失われる。取捨選択の怪物
   key:"statue", tier:4, name:"目覚める古像", fresh:16, wake:{ at:14 },
   warn:"眠っている。目覚める前に終わらせろ",
@@ -2822,6 +2845,23 @@ Object.assign(CARD_SPRITES, {
 function cardIcon(name, size){ return iconSvg(CARD_SPRITES[baseCard(name)], size || 40); }
 
 function itemIcon(id, size){ return iconSvg(ITEM_SPRITES[id], size || 24); }
+SPRITES["regen"] = [
+"................",
+".....GG..GG.....",
+"....GGGGGGGG....",
+"....GRGGGGRG...",
+"....GGGGGGGG....",
+"..GG.GWWWWG.GG..",
+".GGG.GGGGGG.GGG.",
+".GG..GGRRGG..GG.",
+".G...GGGGGG...G.",
+".....GG..GG.....",
+"....GG....GG....",
+"...GG......GG...",
+"...G........G...",
+"................",
+"................",
+"................"];
 function spriteSvg(key, size){
   const rows = SPRITES[key];
   if (!rows) return "";
@@ -2984,7 +3024,7 @@ const ACHIEVEMENTS = [
   { id:"gorgon",    name:"目を合わせない者", desc:"ゴルゴーンを石化せずに解剖しきる", reward:null,                             prog: st => [st.gorgonClean, 1],      test: st => st.gorgonClean >= 1 },
   { id:"rep10",     name:"評判の店",       desc:"評判10以上でクリアする",           reward:null,                                prog: st => [st.repClear, 1],         test: st => st.repClear >= 1 },
   { id:"zukan17",   name:"見聞",           desc:"17種の怪物を解剖する",             reward:null,                                prog: () => [zukanCount(), 17],       test: () => zukanCount() >= 17 },
-  { id:"zukan34",   name:"怪物博士",       desc:"全34種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 34],       test: () => zukanCount() >= 34 },
+  { id:"zukan34",   name:"怪物博士",       desc:"全35種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 35],       test: () => zukanCount() >= 35 },
   { id:"observe10", name:"観察眼",         desc:"全部位を観察しきった種を10種作る", reward:null,                                prog: (st, m) => [fullyObservedCount(m), 10], test: (st, m) => fullyObservedCount(m) >= 10 },
   { id:"bossAll",   name:"ボスハンター",   desc:"ボス7種すべてを解剖する",          reward:null,                                prog: st => [(st.bossTypes || []).length, 7], test: st => (st.bossTypes || []).length >= 7 },
   { id:"both10",    name:"二兎を追う者",   desc:"両方の注文を累計10回達成する",     reward:null,                                prog: st => [st.bothOrders || 0, 10],  test: st => (st.bothOrders || 0) >= 10 },
@@ -3634,6 +3674,15 @@ function isDrained(b){ return b.drained; }
 // ---------- ブロック完了時の素材確定 ----------
 function completeBlock(key){
   S.lastCompleted = { key, at: Date.now() };
+  if (S.mon.regen && key !== S.mon.regen.coreBlock && !S.blocks[S.mon.regen.coreBlock].done){
+    const rb = S.blocks[key];
+    if (rb.regrownOnce){
+      const bonus = Math.round(rb.def.mats.reduce((s, m) => s + m.price, 0) / 2);
+      S.bonusGold += bonus;
+      log(`再生した${rb.def.label}を再び捌いた！ 素材が半額で売れた（+${bonus}G）`, "good");
+    }
+    rb.regenAt = S.actions + S.mon.regen.after;
+  }
   const b = S.blocks[key];
   if (b.done) return;
   b.done = true;
@@ -4345,6 +4394,17 @@ function endAction(){
       }
     }
   }
+  // 再生（再生する巨獣）：心臓が残っている間、完了した部位が再生する
+  if (mon.regen && !S.blocks[mon.regen.coreBlock].done){
+    for (const k in S.blocks){
+      const bb = S.blocks[k];
+      if (bb.done && bb.regenAt !== undefined && S.actions >= bb.regenAt){
+        bb.done = false; bb.progress = 0; bb.regenAt = undefined; bb.regrownOnce = true;
+        bb.firstTouched = true;
+        log(`${bb.def.label}が再生した！`, "bad");
+      }
+    }
+  }
   // 目覚め（目覚める古像）：期限で未完了ブロックの素材が全て失われる
   if (mon.wake && !S.awakened){
     if (S.actions >= mon.wake.at){
@@ -4968,7 +5028,7 @@ function renderTitle(activeTab){
       ${testHtml}
     </div>
     <div id="paneZukan" style="display:none">
-      <p class="notgot">解剖した種：${zukanCount()} / 34${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
+      <p class="notgot">解剖した種：${zukanCount()} / 35${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
       ${zHtml}
     </div>
     <div id="paneAch" style="display:${activeTab === "tabAch" ? "" : "none"}">
