@@ -57,8 +57,8 @@
   #passBtn,#prepBtn{background:var(--panel2); color:var(--txt); border:1px solid var(--line);
     border-radius:8px; padding:5px 10px; font-size:12px;}
   #passBtn:disabled,#prepBtn:disabled{opacity:.45;}
-  #hand{display:flex; gap:5px;}
-  .card{flex:1; background:var(--panel); border:2px solid var(--line); border-radius:10px;
+  #hand{display:flex; gap:5px; flex-wrap:wrap;}
+  .card{flex:1 1 17%; min-width:0; background:var(--panel); border:2px solid var(--line); border-radius:10px;
     padding:6px 5px; cursor:pointer; text-align:center; min-height:92px; position:relative;}
   .card:active{border-color:var(--acc);}
   .card .cname{font-weight:bold; font-size:13px;}
@@ -3839,9 +3839,9 @@ function completeBlock(key){
   }
   const rotPenalty = (S.freshness <= 3 && !b.preserved && !R.tools.includes("preserve")) ? -1 : 0;
   b.qNote = ["基本B",
-    b.carefulUsed ? "丁寧+1" : null,
+    b.qScore !== 0 ? `手技の加減${b.qScore > 0 ? "+" : ""}${b.qScore}` : null,
     b.drained ? "血抜き済" : null,
-    b.substituteUsed ? "代用-1・上限B" : null,
+    b.substituteUsed ? "代用・上限B" : null,
     rotPenalty ? "腐りかけ-1" : null,
     b.saltFloor !== undefined && b.saltFloor > -99 ? "塩漬けで保持" : null,
   ].filter(Boolean).join("／");
@@ -5218,6 +5218,7 @@ function renderTitle(activeTab){
     <div id="paneShop" style="display:${activeTab === "tabAch" || activeTab === "tabZukan" ? "none" : ""}">
       ${setupMode ? `
       <p><b>ラン設定</b>（デッキと難易度を選んで開始）</p>
+      <button class="bigbtn" id="beginBtnTop">この設定で1日目を始める</button>
       ${deckHtml}
       ${expertHtml}
       ${challengeHtml}
@@ -5269,6 +5270,8 @@ function renderTitle(activeTab){
   if (startBtnEl) startBtnEl.addEventListener("click", () => { setupMode = true; renderTitle(); });
   const beginBtnEl = document.getElementById("beginBtn");
   if (beginBtnEl) beginBtnEl.addEventListener("click", () => { setupMode = false; startRun(); });
+  const beginTopEl = document.getElementById("beginBtnTop");
+  if (beginTopEl) beginTopEl.addEventListener("click", () => { setupMode = false; startRun(); });
   const setupBackEl = document.getElementById("setupBackBtn");
   if (setupBackEl) setupBackEl.addEventListener("click", () => { setupMode = false; renderTitle(); });
   const cb = document.getElementById("contBtn"); if (cb) cb.addEventListener("click", continueRun);
@@ -5284,7 +5287,10 @@ function renderTitle(activeTab){
       renderTitle();
     }));
   document.querySelectorAll("#titleSheet [data-reno]").forEach(b =>
-    b.addEventListener("click", () => buyReno(b.dataset.reno)));
+    b.addEventListener("click", () => {
+      const r = RENOVATIONS.find(x => x.id === b.dataset.reno);
+      if (r && confirm(`「${r.name}」を ${r.price.toLocaleString()}G で改装する？`)) buyReno(b.dataset.reno);
+    }));
   // デバッグ入口：看板を5回タップでコード入力欄が出る
   const logo = document.getElementById("titleLogo");
   if (logo && !DEBUG){
@@ -5444,7 +5450,10 @@ function renderEnd(){
   sheet.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => shopAdd(b.dataset.add)));
   sheet.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => shopRemove(b.dataset.remove)));
   sheet.querySelectorAll("[data-evolve]").forEach(b => b.addEventListener("click", () => shopEvolve(b.dataset.evolve)));
-  sheet.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => shopTool(b.dataset.tool)));
+  sheet.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => {
+    const t = TOOLS[b.dataset.tool];
+    if (confirm(`「${t.name}」を ${shopPrice(t.price)}G で買う？`)) shopTool(b.dataset.tool);
+  }));
   sheet.querySelectorAll("[data-buyitem]").forEach(b => b.addEventListener("click", () => shopBuyItem(b.dataset.buyitem)));
   const nb = document.getElementById("nextBtn"); if (nb) nb.addEventListener("click", proceedNext);
   const tb = document.getElementById("titleBtn"); if (tb) tb.addEventListener("click", backToTitle);
@@ -5619,7 +5628,7 @@ function render(){
       ${c.injured > 0 ? `<div class="inj">？？？</div>` : ""}`
       : `<div class="cname">${c.name}</div>
       <div class="cart">${cardIcon(c.name, 42)}</div>
-      <div class="cproc">${proc > 0 ? "処理" + proc : "—"}${def.freshCost === 0 ? " / 鮮度0" : ""}</div>
+      <div class="cproc">処理${proc} / 鮮度-${def.freshCost === undefined ? 1 : def.freshCost}</div>
       <div class="cdesc">${def.desc}</div>
       ${c.injured > 0 ? `<div class="inj">${c.injured >= 100 ? "感電・使用不可" : "負傷 あと" + c.injured}</div>` : ""}`;
     btn.addEventListener("click", () => playCard(i));
