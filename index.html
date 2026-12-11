@@ -5075,6 +5075,16 @@ function initBgm(){
     if (seCtx && seCtx.state === "suspended") seCtx.resume();
     if (!bgmMuted && bgmAudio && bgmAudio.paused && bgmScene) bgmAudio.play().catch(() => {});
   });
+  // アプリ切替で止まった音を復帰させる（iOS対策）
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    if (seCtx && seCtx.state === "suspended") seCtx.resume();
+    if (!bgmMuted && bgmAudio && bgmAudio.paused && bgmScene) bgmAudio.play().catch(() => {});
+  });
+  document.addEventListener("pointerdown", () => {
+    if (seCtx && seCtx.state === "suspended") seCtx.resume();
+    if (!bgmMuted && bgmAudio && bgmAudio.paused && bgmScene) bgmAudio.play().catch(() => {});
+  });
 }
 // ---------- SE（WebAudio合成・素材なし。ミュート連動） ----------
 let seCtx = null;
