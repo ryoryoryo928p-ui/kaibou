@@ -180,7 +180,7 @@
     <span>ブロックを選んでから、カードをタップで使う</span>
     <button id="prepBtn">解剖準備：手札を引き直す</button>
     <button id="apprenticeBtn" style="display:none">弟子の観察（無料・1日1回）</button>
-    <button id="passBtn">様子見（鮮度-1）</button>
+    <button id="passBtn">様子見（鮮度-1で手札交換）</button>
   </div>
   <div id="hand"></div>
   <div id="items"></div>
@@ -1386,6 +1386,237 @@ const MONSTERS = [
   orders:[
     { id:"A", client:"退魔師", text:"黒い核と終末の剣", mats:["黒い核","終末の剣"], minQ:null, rep:1, bonus:1900 },
     { id:"B", client:"料理屋", text:"胴の肉（終末）と脚肉（終末・右）", mats:["胴の肉（終末）","脚肉（終末・右）"], minQ:null, rep:0, bonus:2100 },
+  ],
+},
+{ // 古代巨人の右腕（熟練）：ギミックなし、純粋な手数の壁
+  key:"giantarm", tier:2, name:"古代巨人の右腕", fresh:18,
+  hint:"岩に覆われた巨人の右腕。ギミックはない。ただ硬く、手数がいる。処理系カードの出番",
+  blocks:[
+    { id:"thumb", label:"親指", gauge:6, pos:[1,2], adj:["palm"], tags:{shell:true}, gim:"岩に覆われている", counter:"処理3以上の手技が要る",
+      mats:[{name:"巨人の親指の肉",price:800},{name:"岩の欠片（親指）",price:300}] },
+    { id:"index", label:"人差し指", gauge:6, pos:[1,1], adj:["palm"], tags:{shell:true}, gim:"岩に覆われている", counter:"処理3以上の手技が要る",
+      mats:[{name:"巨人の人差し指の肉",price:800},{name:"岩の欠片（人差し）",price:300}] },
+    { id:"middle", label:"中指", gauge:7, pos:[2,1], adj:["palm"], tags:{shell:true}, gim:"岩に覆われている", counter:"処理3以上の手技が要る",
+      mats:[{name:"巨人の中指の肉",price:900},{name:"岩の欠片（中指）",price:300}] },
+    { id:"ring", label:"薬指", gauge:6, pos:[3,1], adj:["palm"], tags:{shell:true}, gim:"岩に覆われている", counter:"処理3以上の手技が要る",
+      mats:[{name:"巨人の薬指の肉",price:800},{name:"岩の欠片（薬指）",price:300}] },
+    { id:"pinky", label:"小指", gauge:5, pos:[3,2], adj:["palm"], tags:{shell:true}, gim:"岩に覆われている", counter:"処理3以上の手技が要る",
+      mats:[{name:"巨人の小指の肉",price:700},{name:"岩の欠片（小指）",price:300}] },
+    { id:"palm", label:"手のひら", gauge:12, pos:[2,2], adj:["thumb","index","middle","ring","pinky"], tags:{shell:true,splash:"self"}, gim:"岩に覆われている", counter:"処理3以上の手技が要る",
+      mats:[{name:"巨人の掌の肉",price:1500},{name:"古代の指輪",price:1800}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"古代の指輪と巨人の掌の肉", mats:["古代の指輪","巨人の掌の肉"], minQ:null, rep:1, bonus:1200 },
+    { id:"B", client:"料理屋", text:"巨人の親指の肉と巨人の中指の肉（品質B以上）", mats:["巨人の親指の肉","巨人の中指の肉"], minQ:"B", rep:0, bonus:1400 },
+  ],
+},
+{ // 不死鳥（レア）：心臓を取るまで鮮度が落ちない。10手で飛び去る
+  key:"phoenix", name:"不死鳥", fresh:99, phoenix:{ heartBlock:"torso", escapeAt:10 },
+  hint:"心臓を摘出するまで鮮度が落ちない。ただし10手を超えると飛び去ってしまう",
+  route:{ block:"torso", at:4, options:[
+    { id:"big", label:"大きく開く", desc:"処理値+1。不死鳥の心臓・炎の核が取れる。胴の肉は取れない。", procBonus:1, lost:["胴の肉（不死鳥）"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"胴の肉が取れる。心臓は品質上限B。炎の核は取れない。", procBonus:0, lost:["炎の核"], caps:{ "不死鳥の心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:5, pos:[2,1], adj:["torso"], tags:{bite:true}, gim:"観察なしで切ると噛まれる", counter:"観察してから切る",
+      mats:[{name:"不死鳥の羽冠",price:2000},{name:"目（不死鳥）",price:800}] },
+    { id:"torso", label:"胴", gauge:9, pos:[2,2], adj:["head","wingR","wingL","legs"], tags:{splash:"self"}, gim:"心臓が再生の源", counter:"心臓を取ると鮮度が減り始めるが、飛び去らなくなる",
+      mats:[{name:"不死鳥の心臓",price:3000,heart:{deadline:99}},{name:"炎の核",price:2500},{name:"胴の肉（不死鳥）",price:1200}] },
+    { id:"wingR", label:"右翼", gauge:6, pos:[1,2], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"炎の羽（右）",price:1800}] },
+    { id:"wingL", label:"左翼", gauge:6, pos:[3,2], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"炎の羽（左）",price:1800}] },
+    { id:"legs", label:"両足", gauge:5, pos:[2,3], adj:["torso"], tags:{grip:true}, gim:"握り込み", counter:"最初は丁寧に切る",
+      mats:[{name:"不死鳥の爪",price:1500,grip:true},{name:"脚肉（不死鳥）",price:800}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"不死鳥の心臓と炎の核", mats:["不死鳥の心臓","炎の核"], minQ:null, rep:1, bonus:2500 },
+    { id:"B", client:"料理屋", text:"胴の肉（不死鳥）と炎の羽（右）", mats:["胴の肉（不死鳥）","炎の羽（右）"], minQ:null, rep:0, bonus:2800 },
+  ],
+},
+{ // 人魚（一人前）：歌で手札が分からなくなる＋シャッフル
+  key:"mermaid", tier:1, name:"人魚", fresh:13, song:{ block:"head" },
+  hint:"歌を聞くと手札が見分けられなくなり、順番も混ざる。頭を解剖しきると歌は止まる",
+  route:{ block:"torso", at:4, options:[
+    { id:"big", label:"大きく開く", desc:"処理値+1。人魚の心臓・真珠が取れる。胴の肉は取れない。", procBonus:1, lost:["胴の肉（人魚）"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"胴の肉が取れる。心臓は品質上限B。真珠は取れない。", procBonus:0, lost:["真珠（人魚）"], caps:{ "人魚の心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:5, pos:[2,1], adj:["torso"], tags:{}, gim:"歌を歌っている", counter:"頭を解剖しきると歌が止まる",
+      mats:[{name:"人魚の髪",price:900},{name:"目（人魚）",price:400}] },
+    { id:"torso", label:"胴", gauge:8, pos:[2,2], adj:["head","armR","armL","tail"], tags:{splash:"self"}, gim:"半分で開き方分岐", counter:"注文を見て開き方を選ぶ",
+      mats:[{name:"人魚の心臓",price:1100,heart:{deadline:7}},{name:"真珠（人魚）",price:1000},{name:"胴の肉（人魚）",price:600}] },
+    { id:"armR", label:"右手", gauge:4, pos:[1,2], adj:["torso"], tags:{grip:true}, gim:"握り込み", counter:"最初は丁寧に切る",
+      mats:[{name:"貝殻の腕輪",price:700,grip:true},{name:"腕肉（人魚・右）",price:400}] },
+    { id:"armL", label:"左手", gauge:4, pos:[3,2], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"腕肉（人魚・左）",price:400}] },
+    { id:"tail", label:"尻尾", gauge:6, pos:[2,3], adj:["torso"], tags:{thrash:{to:"torso"}}, gim:"最初に乱暴に切ると暴れる", counter:"最初は丁寧に切るか冷やす",
+      mats:[{name:"人魚の鱗",price:900},{name:"尾の肉（人魚）",price:600}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"真珠（人魚）と人魚の鱗", mats:["真珠（人魚）","人魚の鱗"], minQ:null, rep:1, bonus:900 },
+    { id:"B", client:"料理屋", text:"胴の肉（人魚）と尾の肉（人魚）", mats:["胴の肉（人魚）","尾の肉（人魚）"], minQ:null, rep:0, bonus:1100 },
+  ],
+},
+{ // キングスライム（一人前）：体6つ、ランダムお宝
+  key:"kingslime", tier:1, name:"キングスライム", fresh:14, kingslime:true,
+  hint:"スライムが集まった巨大スライム。体のどこかにお宝が隠れている。冷やし固めてから切る",
+  chillGate:true,
+  blocks:[
+    { id:"body1", label:"体1", gauge:5, pos:[1,1], adj:["body2","body4"], tags:{}, gim:"冷やさないと刃が通らない", counter:"冷やす／氷結で固める",
+      mats:[{name:"キングスライムの核1",price:700}] },
+    { id:"body2", label:"体2", gauge:5, pos:[2,1], adj:["body1","body3","body5"], tags:{}, gim:"冷やさないと刃が通らない", counter:"冷やす／氷結で固める",
+      mats:[{name:"キングスライムの核2",price:700}] },
+    { id:"body3", label:"体3", gauge:5, pos:[3,1], adj:["body2","body6"], tags:{}, gim:"冷やさないと刃が通らない", counter:"冷やす／氷結で固める",
+      mats:[{name:"キングスライムの核3",price:700}] },
+    { id:"body4", label:"体4", gauge:5, pos:[1,2], adj:["body1","body5"], tags:{}, gim:"冷やさないと刃が通らない", counter:"冷やす／氷結で固める",
+      mats:[{name:"キングスライムの核4",price:700}] },
+    { id:"body5", label:"体5", gauge:6, pos:[2,2], adj:["body2","body4","body6"], tags:{}, gim:"冷やさないと刃が通らない", counter:"冷やす／氷結で固める",
+      mats:[{name:"キングスライムの核5",price:800}] },
+    { id:"body6", label:"体6", gauge:5, pos:[3,2], adj:["body3","body5"], tags:{}, gim:"冷やさないと刃が通らない", counter:"冷やす／氷結で固める",
+      mats:[{name:"キングスライムの核6",price:700}] },
+  ],
+  orders:[
+    { id:"A", client:"薬屋", text:"キングスライムの核5と核2（品質B以上）", mats:["キングスライムの核5","キングスライムの核2"], minQ:"B", rep:1, bonus:900 },
+    { id:"B", client:"収集家", text:"キングスライムの核1と核6", mats:["キングスライムの核1","キングスライムの核6"], minQ:null, rep:0, bonus:1100 },
+  ],
+},
+{ // 火達磨トカゲ（一人前）：燃えている。氷で消火、心臓が炉
+  key:"firelizard", tier:1, name:"火達磨トカゲ", fresh:13, fireBody:{ heartBlock:"torso" },
+  hint:"常に火に包まれている。燃えたまま切ると品質-1。冷やす／氷結で消火でき、心臓（火炎炉）を取れば全部消える",
+  route:{ block:"torso", at:4, options:[
+    { id:"big", label:"大きく開く", desc:"処理値+1。火炎炉の心臓・炎の毒腺が取れる。胴の肉は取れない。", procBonus:1, lost:["胴の肉（火達磨）"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"胴の肉が取れる。心臓は品質上限B。毒腺は取れない。", procBonus:0, lost:["炎の毒腺"], caps:{ "火炎炉の心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:4, pos:[2,1], adj:["torso"], tags:{bite:true,burning:true}, gim:"燃えている／噛みつき", counter:"冷やして消火してから切る。観察で噛みつき回避",
+      mats:[{name:"牙（火達磨）",price:400},{name:"目（火達磨）",price:300}] },
+    { id:"torso", label:"胴", gauge:9, pos:[2,2], adj:["head","front","rear","tail"], tags:{splash:"self",burning:true}, gim:"心臓が火炎炉／半分で分岐", counter:"心臓を取れば全身の火が消える",
+      mats:[{name:"火炎炉の心臓",price:1200,heart:{deadline:7}},{name:"炎の毒腺",price:900,poisonGland:true},{name:"胴の肉（火達磨）",price:600}] },
+    { id:"front", label:"前脚", gauge:5, pos:[1,2], adj:["torso"], tags:{grip:true,burning:true}, gim:"燃えている／握り込み", counter:"消火してから丁寧に切る",
+      mats:[{name:"爪（火達磨）",price:400,grip:true},{name:"前脚の肉（火達磨）",price:500}] },
+    { id:"rear", label:"後脚", gauge:5, pos:[3,2], adj:["torso","tail"], tags:{burning:true}, gim:"燃えている", counter:"消火してから切る",
+      mats:[{name:"後脚の肉（火達磨）",price:500},{name:"皮（火達磨）",price:400}] },
+    { id:"tail", label:"尻尾", gauge:6, pos:[2,3], adj:["torso","rear"], tags:{burning:true,thrash:{to:"rear"}}, gim:"燃えている／暴れる", counter:"消火してから丁寧に切る",
+      mats:[{name:"尾の肉（火達磨）",price:500},{name:"炎の鱗",price:600}] },
+  ],
+  orders:[
+    { id:"A", client:"鍛冶屋", text:"火炎炉の心臓と炎の鱗", mats:["火炎炉の心臓","炎の鱗"], minQ:null, rep:1, bonus:1000 },
+    { id:"B", client:"料理屋", text:"胴の肉（火達磨）と尾の肉（火達磨）", mats:["胴の肉（火達磨）","尾の肉（火達磨）"], minQ:null, rep:0, bonus:1200 },
+  ],
+},
+{ // 二口鬼（名店）：腹頭が呪いを唱える
+  key:"futakuchi", tier:3, name:"二口鬼", fresh:16, curseMouth:{ block:"bellyhead", every:2 },
+  hint:"腹の頭が2手ごとに手札1枚を呪いの札に変える。腹頭を先に解剖しきると止まる",
+  route:{ block:"torso", at:5, options:[
+    { id:"big", label:"大きく開く", desc:"処理値+1。鬼の心臓・呪いの核が取れる。胴の肉は取れない。", procBonus:1, lost:["胴の肉（鬼）"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"胴の肉が取れる。心臓は品質上限B。呪いの核は取れない。", procBonus:0, lost:["呪いの核"], caps:{ "鬼の心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:6, pos:[2,1], adj:["torso"], tags:{bite:true}, gim:"観察なしで切ると噛まれる", counter:"観察してから切る",
+      mats:[{name:"鬼の角",price:1300},{name:"目（鬼）",price:500}] },
+    { id:"torso", label:"上半身", gauge:10, pos:[2,2], adj:["head","bellyhead","armR","armL"], tags:{splash:"self"}, gim:"半分で開き方分岐", counter:"注文を見て開き方を選ぶ",
+      mats:[{name:"鬼の心臓",price:1500,heart:{deadline:8}},{name:"呪いの核",price:1600},{name:"胴の肉（鬼）",price:800}] },
+    { id:"bellyhead", label:"腹頭", gauge:6, pos:[2,3], adj:["torso","legR","legL"], tags:{bite:true}, gim:"呪いを唱えている", counter:"腹頭を解剖しきると呪いが止まる",
+      mats:[{name:"腹頭の舌",price:1200},{name:"呪いの牙",price:900}] },
+    { id:"armR", label:"右腕", gauge:5, pos:[1,2], adj:["torso"], tags:{grip:true}, gim:"握り込み", counter:"最初は丁寧に切る",
+      mats:[{name:"鬼の爪（右）",price:800,grip:true},{name:"腕肉（鬼・右）",price:600}] },
+    { id:"armL", label:"左腕", gauge:5, pos:[3,2], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"腕肉（鬼・左）",price:600}] },
+    { id:"legR", label:"右足", gauge:6, pos:[1,3], adj:["bellyhead"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉（鬼・右）",price:600}] },
+    { id:"legL", label:"左足", gauge:6, pos:[3,3], adj:["bellyhead"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉（鬼・左）",price:600}] },
+  ],
+  orders:[
+    { id:"A", client:"退魔師", text:"呪いの核と腹頭の舌", mats:["呪いの核","腹頭の舌"], minQ:null, rep:1, bonus:1500 },
+    { id:"B", client:"料理屋", text:"胴の肉（鬼）と脚肉（鬼・右）", mats:["胴の肉（鬼）","脚肉（鬼・右）"], minQ:null, rep:0, bonus:1700 },
+  ],
+},
+{ // サンドワーム（名店）：毒袋ランダム＋汁跳ね
+  key:"sandworm", tier:3, name:"サンドワーム", fresh:16, sandworm:true,
+  hint:"胴のどこかに毒袋が隠れている（観察で分かる）。胴を処理すると汁が跳ねて隣の品質-1。冷やすと防げる",
+  blocks:[
+    { id:"head", label:"頭", gauge:6, pos:[2,1], adj:["body1"], tags:{bite:true}, gim:"観察なしで切ると噛まれる", counter:"観察してから切る",
+      mats:[{name:"ワームの牙",price:1100},{name:"目（ワーム）",price:400}] },
+    { id:"body1", label:"胴1", gauge:7, pos:[2,2], adj:["head","body2"], tags:{splash:"self"}, gim:"汁が跳ねる", counter:"冷やしてから処理すると跳ねない",
+      mats:[{name:"胴肉1（ワーム）",price:700}] },
+    { id:"body2", label:"胴2", gauge:7, pos:[2,3], adj:["body1","body3"], tags:{splash:"self"}, gim:"汁が跳ねる", counter:"冷やしてから処理すると跳ねない",
+      mats:[{name:"ポンプ式心臓",price:1500,heart:{deadline:9}},{name:"胴肉2（ワーム）",price:700}] },
+    { id:"body3", label:"胴3", gauge:7, pos:[1,3], adj:["body2","body4"], tags:{splash:"self"}, gim:"汁が跳ねる", counter:"冷やしてから処理すると跳ねない",
+      mats:[{name:"胴肉3（ワーム）",price:700}] },
+    { id:"body4", label:"胴4", gauge:7, pos:[1,2], adj:["body3","tail"], tags:{splash:"self"}, gim:"汁が跳ねる", counter:"冷やしてから処理すると跳ねない",
+      mats:[{name:"胴肉4（ワーム）",price:700}] },
+    { id:"tail", label:"尾", gauge:6, pos:[1,1], adj:["body4"], tags:{thrash:{to:"body4"}}, gim:"暴れる", counter:"最初は丁寧に切るか冷やす",
+      mats:[{name:"尾の肉（ワーム）",price:700},{name:"ワームの鱗",price:800}] },
+  ],
+  orders:[
+    { id:"A", client:"薬屋", text:"ポンプ式心臓とワームの鱗（品質B以上）", mats:["ポンプ式心臓","ワームの鱗"], minQ:"B", rep:1, bonus:1500 },
+    { id:"B", client:"料理屋", text:"胴肉2（ワーム）と胴肉4（ワーム）", mats:["胴肉2（ワーム）","胴肉4（ワーム）"], minQ:null, rep:0, bonus:1700 },
+  ],
+},
+{ // アラクネイド（ボス）：足8本、棘、糸
+  key:"arachne", name:"アラクネイド", fresh:19, arachne:true,
+  hint:"観察前に切りかかると糸に絡まって刃が通らない。足は棘に覆われ、大胆な手技で先に棘を破壊する必要がある",
+  route:{ block:"torso", at:5, options:[
+    { id:"big", label:"大きく開く", desc:"処理値+1。蜘蛛の心臓・糸の核が取れる。胴の肉は取れない。", procBonus:1, lost:["胴の肉（蜘蛛）"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"胴の肉が取れる。心臓は品質上限B。糸の核は取れない。", procBonus:0, lost:["糸の核"], caps:{ "蜘蛛の心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:6, pos:[2,1], adj:["torso"], tags:{bite:true}, gim:"観察なしで切ると噛まれる／糸", counter:"観察してから切る",
+      mats:[{name:"蜘蛛の牙",price:1200},{name:"目（蜘蛛）",price:600}] },
+    { id:"torso", label:"胴", gauge:11, pos:[2,2], adj:["head","leg1","leg2","leg3","leg4","leg5","leg6","leg7","leg8"], tags:{splash:"self"}, gim:"半分で開き方分岐／糸", counter:"観察してから切る",
+      mats:[{name:"蜘蛛の心臓",price:1600,heart:{deadline:9}},{name:"糸の核",price:1700},{name:"胴の肉（蜘蛛）",price:800}] },
+    { id:"leg1", label:"足1", gauge:4, pos:[1,1], adj:["torso"], tags:{thorn:true}, gim:"棘に覆われている", counter:"大胆な手技で棘を破壊してから",
+      mats:[{name:"蜘蛛の脚1",price:600}] },
+    { id:"leg2", label:"足2", gauge:4, pos:[3,1], adj:["torso"], tags:{thorn:true}, gim:"棘に覆われている", counter:"大胆な手技で棘を破壊してから",
+      mats:[{name:"蜘蛛の脚2",price:600}] },
+    { id:"leg3", label:"足3", gauge:4, pos:[1,2], adj:["torso"], tags:{thorn:true}, gim:"棘に覆われている", counter:"大胆な手技で棘を破壊してから",
+      mats:[{name:"蜘蛛の脚3",price:600}] },
+    { id:"leg4", label:"足4", gauge:4, pos:[3,2], adj:["torso"], tags:{thorn:true}, gim:"棘に覆われている", counter:"大胆な手技で棘を破壊してから",
+      mats:[{name:"蜘蛛の脚4",price:600}] },
+    { id:"leg5", label:"足5", gauge:4, pos:[1,3], adj:["torso"], tags:{thorn:true}, gim:"棘に覆われている", counter:"大胆な手技で棘を破壊してから",
+      mats:[{name:"蜘蛛の脚5",price:600}] },
+    { id:"leg6", label:"足6", gauge:4, pos:[3,3], adj:["torso"], tags:{thorn:true}, gim:"棘に覆われている", counter:"大胆な手技で棘を破壊してから",
+      mats:[{name:"蜘蛛の脚6",price:600}] },
+    { id:"leg7", label:"足7", gauge:4, pos:[1,4], adj:["torso"], tags:{thorn:true}, gim:"棘に覆われている", counter:"大胆な手技で棘を破壊してから",
+      mats:[{name:"蜘蛛の脚7",price:600}] },
+    { id:"leg8", label:"足8", gauge:4, pos:[3,4], adj:["torso"], tags:{thorn:true}, gim:"棘に覆われている", counter:"大胆な手技で棘を破壊してから",
+      mats:[{name:"蜘蛛の脚8",price:600}] },
+  ],
+  orders:[
+    { id:"A", client:"織物屋", text:"糸の核と蜘蛛の脚1", mats:["糸の核","蜘蛛の脚1"], minQ:null, rep:1, bonus:1800 },
+    { id:"B", client:"料理屋", text:"胴の肉（蜘蛛）と蜘蛛の脚5", mats:["胴の肉（蜘蛛）","蜘蛛の脚5"], minQ:null, rep:0, bonus:2000 },
+  ],
+},
+{ // 天使（伝説ボス）：鮮度2倍減、アイテム・道具・改装封印
+  key:"angel", name:"天使", fresh:20, angel:true,
+  hint:"鮮度が2倍の速さで減る。持ち込みアイテム・道具・店の改装は封じられ、カードのみで勝負する",
+  route:{ block:"torso", at:5, options:[
+    { id:"big", label:"大きく開く", desc:"処理値+1。天使の心臓・光の核が取れる。胴の肉は取れない。", procBonus:1, lost:["胴の肉（天使）"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"胴の肉が取れる。心臓は品質上限B。光の核は取れない。", procBonus:0, lost:["光の核"], caps:{ "天使の心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:6, pos:[2,1], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"天使の輪",price:2000},{name:"目（天使）",price:700}] },
+    { id:"torso", label:"胴", gauge:12, pos:[2,2], adj:["head","armR","armL","legR","legL","wingR","wingL"], tags:{splash:"self"}, gim:"半分で開き方分岐", counter:"注文を見て開き方を選ぶ",
+      mats:[{name:"天使の心臓",price:2200,heart:{deadline:8}},{name:"光の核",price:2400},{name:"胴の肉（天使）",price:1000}] },
+    { id:"armR", label:"右腕", gauge:6, pos:[1,2], adj:["torso"], tags:{grip:true}, gim:"握り込み", counter:"最初は丁寧に切る",
+      mats:[{name:"光の剣",price:1800,grip:true},{name:"腕肉（天使・右）",price:700}] },
+    { id:"armL", label:"左腕", gauge:6, pos:[3,2], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"腕肉（天使・左）",price:700}] },
+    { id:"legR", label:"右足", gauge:6, pos:[1,3], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉（天使・右）",price:700}] },
+    { id:"legL", label:"左足", gauge:6, pos:[3,3], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉（天使・左）",price:700}] },
+    { id:"wingR", label:"右翼", gauge:7, pos:[1,1], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"天使の羽（右）",price:1900}] },
+    { id:"wingL", label:"左翼", gauge:7, pos:[3,1], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"天使の羽（左）",price:1900}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"光の核と天使の輪", mats:["光の核","天使の輪"], minQ:null, rep:1, bonus:2400 },
+    { id:"B", client:"料理屋", text:"胴の肉（天使）と天使の羽（右）", mats:["胴の肉（天使）","天使の羽（右）"], minQ:null, rep:0, bonus:2600 },
   ],
 },
 ];
@@ -3060,6 +3291,159 @@ SPRITES["doomknight"] = [
 "................",
 "................",
 "................"];
+SPRITES["giantarm"] = [
+"................",
+"..KK.KK.KK.KK...",
+"..KK.KK.KK.KK.K.",
+"..KK.KK.KK.KK.K.",
+"..KKKKKKKKKKKK..",
+"..KKKKKKKKKKK...",
+"...KKKKKKKKK....",
+"....KKKKKK......",
+"....KKKKK.......",
+"...KKKKKK.......",
+"..KKKKKK........",
+"................",
+"................",
+"................",
+"................",
+"................"];
+SPRITES["phoenix"] = [
+"................",
+".......RR.......",
+"......RYYR......",
+"......RYRY......",
+".......RR.......",
+"..R...RRRR...R..",
+".RRR.RYYYYR.RRR.",
+"RRRRRYYYYYYRRRRR",
+".RRR.RYYYYR.RRR.",
+"..R...RRRR...R..",
+".......YY.......",
+"......Y..Y......",
+".....Y....Y.....",
+"................",
+"................",
+"................"];
+SPRITES["mermaid"] = [
+"................",
+"......KKKK......",
+".....KWWWWK.....",
+".....KWKWK......",
+"......WWWW......",
+".....WWWWWW.....",
+"....WWWWWWWW....",
+"......WWWW......",
+".....CCCCCC.....",
+"....CCCCCCCC....",
+"...CCCCCCCCCC...",
+"....CCCCCC......",
+".....CCCC.......",
+"......CC........",
+"................",
+"................"];
+SPRITES["kingslime"] = [
+"................",
+".......YY.......",
+"......YYYY......",
+".....CCCCCC.....",
+"...CCCCCCCCCC...",
+"..CCCCCCCCCCCC..",
+"..CKCCCCCCCCKC..",
+"..CCCCCCCCCCCC..",
+".CCCCCCCCCCCCCC.",
+".CCCCCCCCCCCCCC.",
+".CCCCCCCCCCCCCC.",
+"................",
+"................",
+"................",
+"................",
+"................"];
+SPRITES["firelizard"] = [
+"................",
+".....R.RR.R.....",
+"....RYYYYR......",
+"....RYKYYR..R...",
+".....YYYYR.RR...",
+"..R.YYYYYYR.....",
+".RR.YYYYYY......",
+"....YYYYYY..R...",
+"...YY.YY.YYRR...",
+"..YY...YY...R...",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................"];
+SPRITES["futakuchi"] = [
+"................",
+"......GGGG......",
+".....GGGGGG.....",
+".....GKGKG......",
+"......GGGG......",
+"....GGGGGGGG....",
+"...GGGGGGGGGG...",
+"...GGGKKKKGGG...",
+"...GGKWWWWKGG...",
+"...GGGKKKKGGG...",
+"....GGGGGGGG....",
+".....GG..GG.....",
+".....GG..GG.....",
+"....GGG..GGG....",
+"................",
+"................"];
+SPRITES["sandworm"] = [
+"................",
+".....YYYY.......",
+"....YKKKKY......",
+"....YYYYYY......",
+".....YYYY.......",
+"......YYYY......",
+".......YYYY.....",
+"........YYYY....",
+".......YYYY.....",
+"......YYYY......",
+".....YYYY.......",
+"....YYYY........",
+"...YYYY.........",
+"................",
+"................",
+"................"];
+SPRITES["arachne"] = [
+"................",
+"..K....KK....K..",
+"...K..KKKK..K...",
+"....K.KKKK.K....",
+".K...KKKKKK...K.",
+"..K.KKRKKRK.K...",
+"...KKKKKKKKK....",
+".K.KKKKKKKKK.K..",
+"..K.KKKKKKK.K...",
+".K...KKKK...K...",
+"....K.KK.K......",
+"...K......K.....",
+"..K........K....",
+"................",
+"................",
+"................"];
+SPRITES["angel"] = [
+"................",
+"......YYYY......",
+".....WWWWWW.....",
+".....WKWKW......",
+"......WWWW......",
+".WW..WWWWWW..WW.",
+"WWWW.WWWWWW.WWWW",
+".WW.WWWWWWWW.WW.",
+"....WWWWWWWW....",
+"......WWWW......",
+".....WW..WW.....",
+".....WW..WW.....",
+"....WWW..WWW....",
+"................",
+"................",
+"................"];
 SPRITES["regen"] = [
 "................",
 ".....GG..GG.....",
@@ -3180,7 +3564,7 @@ for (const m of MONSTERS) MONSTER_BY_KEY[m.key] = m;
 const BOSS_POOL = [
   { key:"dragon", minRank:0 }, { key:"octopus", minRank:0 }, { key:"powderturtle", minRank:0 },
   { key:"cyclops", minRank:1 }, { key:"thunderbird", minRank:2 }, { key:"hydra", minRank:2 }, { key:"reddragon", minRank:3 },
-  { key:"demon", minRank:4 },
+  { key:"demon", minRank:4 }, { key:"arachne", minRank:3 }, { key:"angel", minRank:4 },
 ];
 const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; // 旧セーブ（固定編成時代）の互換用
 // 通常プールは店の格で段階的に広がる（最初から全部は出ない）
@@ -3222,7 +3606,7 @@ function rollLineup(expert){
   // ゴールデンスライム：2〜6日目の各枠5%で置換（1ランに最大1体まで）
   let goldUsed = false;
   for (let i = 0; i < mid.length; i++){
-    if (!goldUsed && Math.random() < 0.05){ mid[i] = "goldslime"; goldUsed = true; }
+    if (!goldUsed && Math.random() < 0.05){ mid[i] = Math.random() < 0.5 ? "goldslime" : "phoenix"; goldUsed = true; }
   }
   // ボスも店の格で段階的に増える（一人前で一つ目巨人、熟練でサンダーバード、名店で赤龍）
   const rank = rankOf(loadMeta().totalScore || 0);
@@ -3337,9 +3721,9 @@ const ACHIEVEMENTS = [
   { id:"gorgon",    name:"目を合わせない者", desc:"ゴルゴーンを石化せずに解剖しきる", reward:null,                             prog: st => [st.gorgonClean, 1],      test: st => st.gorgonClean >= 1 },
   { id:"rep10",     name:"評判の店",       desc:"評判10以上でクリアする",           reward:null,                                prog: st => [st.repClear, 1],         test: st => st.repClear >= 1 },
   { id:"zukan17",   name:"見聞",           desc:"17種の怪物を解剖する",             reward:null,                                prog: () => [zukanCount(), 17],       test: () => zukanCount() >= 17 },
-  { id:"zukan34",   name:"怪物博士",       desc:"全41種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 41],       test: () => zukanCount() >= 41 },
+  { id:"zukan34",   name:"怪物博士",       desc:"全50種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 50],       test: () => zukanCount() >= 50 },
   { id:"observe10", name:"観察眼",         desc:"全部位を観察しきった種を10種作る", reward:null,                                prog: (st, m) => [fullyObservedCount(m), 10], test: (st, m) => fullyObservedCount(m) >= 10 },
-  { id:"bossAll",   name:"ボスハンター",   desc:"ボス8種すべてを解剖する",          reward:null,                                prog: st => [(st.bossTypes || []).length, 8], test: st => (st.bossTypes || []).length >= 8 },
+  { id:"bossAll",   name:"ボスハンター",   desc:"ボス10種すべてを解剖する",          reward:null,                                prog: st => [(st.bossTypes || []).length, 10], test: st => (st.bossTypes || []).length >= 10 },
   { id:"both10",    name:"二兎を追う者",   desc:"両方の注文を累計10回達成する",     reward:null,                                prog: st => [st.bothOrders || 0, 10],  test: st => (st.bothOrders || 0) >= 10 },
   { id:"expert1",   name:"熟練の証",       desc:"熟練ランをクリアする",             reward:null,                                prog: st => [st.expertClear || 0, 1],  test: st => (st.expertClear || 0) >= 1 },
   { id:"sales500k", name:"大繁盛",         desc:"累計売上が500,000Gに届く",         reward:null,                                prog: st => [st.sales, 500000],       test: st => st.sales >= 500000 },
@@ -3411,7 +3795,7 @@ function hasChallenge(id){ return !!(R && R.challenges && R.challenges.includes(
 function challengeMult(ids){ return (ids || []).reduce((m, id) => m * (CHALLENGES.find(c => c.id === id) || { mult:1 }).mult, 1); }
 function shopPrice(base){ return Math.round(base * (hasChallenge("priceUp") ? 1.5 : 1)); }
 function handSize(){ return hasChallenge("hand4") ? 4 : (hasReno("workbench") ? 6 : 5) + (R && R.tools.includes("bigtable") ? 1 : 0); }
-function hasReno(id){ return (loadMeta().reno || []).includes(id); }
+function hasReno(id){ if (typeof S !== "undefined" && S && S.mon && S.mon.angel) return false; return (loadMeta().reno || []).includes(id); }
 function buyReno(id){
   const meta = loadMeta();
   const r = RENOVATIONS.find(x => x.id === id);
@@ -3822,6 +4206,8 @@ function startDay(){
     blocks[def.id] = blockRt(def);
     if (def.armor) blocks[def.id].armor = def.armor; // 骸骨の鎧レイヤー
     if (def.slimy) blocks[def.id].slimy = true; // 悪魔のヌメヌメ部位
+    if (def.tags && def.tags.burning) blocks[def.id].burning = true;
+    if (def.tags && def.tags.thorn) blocks[def.id].thorn = true;
   }
   if (mon.frozenAll) for (const id in blocks) blocks[id].frozen = mon.frozenAll; // 氷漬けの凍結レイヤー
   if (mon.parasites) for (const id of mon.parasites) if (blocks[id]) blocks[id].parasite = true;
@@ -3837,6 +4223,16 @@ function startDay(){
     const cand = mon.blocks.map(d => d.id);
     const tb = cand[Math.floor(Math.random() * cand.length)];
     blocks[tb].extraMats = [{ name: mon.treasure.name, price: mon.treasure.price, treasure:true }];
+  }
+  if (mon.kingslime){
+    const cand = mon.blocks.map(d => d.id);
+    const tb = cand[Math.floor(Math.random() * cand.length)];
+    blocks[tb].extraMats = [{ name:"スライムのお宝", price:2000, treasure:true }];
+  }
+  if (mon.sandworm){
+    const cand = ["body1","body2","body3","body4"];
+    const tb = cand[Math.floor(Math.random() * cand.length)];
+    blocks[tb].sandPoison = true;
   }
   // 心臓の鼓動期限（素材名→期限）
   const heartDeadlines = {};
@@ -4208,6 +4604,21 @@ function observeBlock(key){
 // ---------- カード使用 ----------
 function playCard(handIdx){
   if (!S || S.phase !== "play") return;
+  if (S.swapMode && S.petrified <= 0){
+    const c = S.hand[handIdx];
+    if (!c) return;
+    S.swapMode = false;
+    S.hand.splice(handIdx, 1);
+    S.deck.push(c);
+    S.deck = shuffle(S.deck);
+    drawCard();
+    S.freshness -= (S.mon.phoenix && !S.blocks[S.mon.phoenix.heartBlock].done ? 0 : 1);
+    S.actions += 1;
+    log(`様子見：「${c.name}」を山札に戻して引き直した（鮮度-1）。`, "sys");
+    endAction();
+    afterPlay();
+    return;
+  }
   if (S.petrified > 0) return; // 石化中はカードを使えない（様子見のみ）
   const card = S.hand[handIdx];
   if (!card || card.injured > 0) return;
@@ -4221,7 +4632,7 @@ function playCard(handIdx){
   se(def.proc > 0 ? "cut" : "tap");
   if (def.bold) S.boldPlays = (S.boldPlays || 0) + 1; // 実績「豪快な手さばき」用
   const isAction = def.freshCost > 0;
-  if (isAction){ S.freshness -= def.freshCost; S.actions += 1; }
+  if (isAction){ S.freshness -= (S.mon.angel ? def.freshCost * 2 : (S.mon.phoenix && !S.blocks[S.mon.phoenix.heartBlock].done ? 0 : def.freshCost)); S.actions += 1; }
   const careful = def.cat === "careful";
   if (def.cat === "burn") b.burned = true;
   const hard = !!S.mon.hardFlesh; // 巨大魔蛸：身が硬く、大胆・代用の品質低下が起きない
@@ -4272,6 +4683,7 @@ function playCard(handIdx){
     S.chilled = true; S.stasis = true;
     b.cooledBlock = true; // 冷やした部位はキノコの胞子を出さない
     if (b.slimy){ b.slimy = false; log(`${b.def.label}のヌメヌメが固まって剥がれた（もう刃が通る）。`, "good"); }
+    if (b.burning){ b.burning = false; log(`${b.def.label}の火が消えた。`, "good"); }
     if (S.mon.chillGate && !b.chilledGate){ b.chilledGate = true; log(`${b.def.label}を冷やし固めた！ 刃が通るようになった。`, "good"); }
     else if (S.mon.mandrake && b.def.grp && S.mandrake && S.mandrake[b.def.grp] && !S.mandrake[b.def.grp].frozen && !S.mandrake[b.def.grp].dead){
       S.mandrake[b.def.grp].frozen = true; log(`${b.def.label}の個体を凍結させた。その個体はもう叫ばない。`, "good");
@@ -4577,6 +4989,17 @@ function playCard(handIdx){
     proc = 0;
     log("固まっていないので刃が通らない！ 先に冷やす／氷結で冷やし固める必要がある。", "bad");
   }
+  if (b.burning && def.proc > 0 && def.cat !== "cool"){ b.qScore -= 1; log(`${b.def.label}は燃えている！ 焦げて品質-1（冷やすで消火できる）。`, "bad"); }
+  if (b.sandPoison && def.cat === "observe") log(`${b.def.label}の中に毒袋が見える！ 冷やしてから処理すれば安全。`, "sys");
+  if (S.mon.sandworm && def.proc > 0 && !b.cooledBlock && b.def.adj){
+    for (const aid of b.def.adj){ const ab = S.blocks[aid]; if (ab && !ab.done && !ab.missing){ ab.qScore -= 1; } }
+    log("汁が跳ねて隣の部位の品質-1（冷やすと防げる）。", "bad");
+  }
+  if (S.mon.arachne && def.proc > 0 && !b.observed){ proc = 0; log("糸に絡まって刃が通らない！ 先に観察が必要。", "bad"); }
+  else if (b.thorn && def.proc > 0){
+    if (def.bold){ b.thorn = false; log(`${b.def.label}の棘を破壊した！`, "good"); }
+    else { proc = Math.max(0, proc - 1); log(`${b.def.label}の棘で刃が通りにくい（処理-1）。大胆な手技で棘を破壊できる。`, "bad"); }
+  }
   if (S.mon.reflect && !S.blocks[S.mon.reflect.block].done && key !== S.mon.reflect.block && KNIFE_CUT.includes(baseCard(card.name)) && proc > 0){
     proc = Math.floor(proc / 2);
     log("鏡の鎧が刃を反射した（処理は半分）。鎧を解剖しきると消える。", "bad");
@@ -4664,6 +5087,14 @@ function playCard(handIdx){
 function dischargePeriod(remain){ return remain >= 4 ? 2 : remain >= 2 ? 3 : 4; } // サンダーバードの放電周期
 function endAction(){
   const mon = S.mon;
+  if (mon.curseMouth && !S.blocks[mon.curseMouth.block].done && S.actions > 0 && S.actions % mon.curseMouth.every === 0 && S.hand.length){
+    const i = Math.floor(Math.random() * S.hand.length);
+    if (S.hand[i] && S.hand[i].name !== "呪いの札"){ log(`腹頭が呪いを唱えた！ 手札の「${S.hand[i].name}」が呪いの札になった。`, "bad"); S.hand[i] = { name:"呪いの札", injured:0 }; }
+  }
+  if (mon.phoenix && !S.blocks[mon.phoenix.heartBlock].done && S.actions > mon.phoenix.escapeAt && S.phase === "play"){
+    log("不死鳥が飛び去ってしまった…！ 取れた素材だけが残る。", "bad");
+    S.freshness = 0;
+  }
   if (mon.doom && !S.blocks[mon.doom.block].done && S.actions > 0 && S.actions % mon.doom.every === 0){
     const cand = mon.blocks.filter(d => !S.blocks[d.id].done && !S.blocks[d.id].missing);
     if (cand.length){
@@ -4863,10 +5294,9 @@ document.getElementById("passBtn").addEventListener("click", () => {
     afterPlay();
     return;
   }
-  S.freshness -= 1; S.actions += 1;
-  log("様子を見た（鮮度-1）", "sys");
-  endAction();
-  afterPlay();
+  S.swapMode = !S.swapMode;
+  log(S.swapMode ? "様子見：交換したい手札を選んで（鮮度-1で山札に戻して引く）。もう一度押すとキャンセル。" : "様子見をキャンセルした。", "sys");
+  render();
 });
 
 // 解剖準備：その日の最初の行動前（actions==0）に1回だけ、手札を全部引き直せる。鮮度コストなし（デバッグ中は何度でも）
@@ -4894,6 +5324,7 @@ document.getElementById("apprenticeBtn").addEventListener("click", () => {
 // ---------- 持ち込みアイテム使用（鮮度消費なし・行動数にも数えない） ----------
 function useItem(id){
   if (!S || S.phase !== "play") return;
+  if (S.mon.angel){ log("天使の力で持ち込みアイテムが使えない。", "bad"); return; }
   if (S.petrified > 0) return; // 石化中はアイテムも使えない
   if (!R.items || !(R.items[id] > 0)) return;
   const b = S.blocks[S.selected];
@@ -5474,7 +5905,7 @@ function renderTitle(activeTab){
       `}
     </div>
     <div id="paneZukan" style="display:${activeTab === "tabZukan" ? "" : "none"}">
-      <p class="notgot">解剖した種：${zukanCount()} / 41${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
+      <p class="notgot">解剖した種：${zukanCount()} / 50${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
       ${zHtml}
     </div>
     <div id="paneAch" style="display:${activeTab === "tabAch" ? "" : "none"}">
@@ -5874,7 +6305,7 @@ function render(){
     c.dealAt = 0;
     btn.disabled = (c.injured > 0 || S.phase !== "play" || S.petrified > 0);
     const proc = (S.mon.hardFlesh && baseCard(c.name) === "丁寧に切る") ? 0 : procOf(c.name); // 硬い身には丁寧な刃が入らない
-    const hallucinating = (S.mon.spores && S.actions < (S.hallucinateUntil || 0)) || (S.mon.pollen && !S.blocks[S.mon.pollen.block].done && !S.blocks[S.mon.pollen.block].cooledBlock); // 幻覚胞子・花粉：手札が見分けられない
+    const hallucinating = (S.mon.spores && S.actions < (S.hallucinateUntil || 0)) || (S.mon.pollen && !S.blocks[S.mon.pollen.block].done && !S.blocks[S.mon.pollen.block].cooledBlock) || (S.mon.song && !S.blocks[S.mon.song.block].done); // 幻覚胞子・花粉：手札が見分けられない
     btn.innerHTML = hallucinating
       ? `<div class="cname">？？？</div>
       <div class="cproc">？？？</div>
@@ -5906,7 +6337,7 @@ function render(){
       b.addEventListener("click", () => useItem(b.dataset.useitem)));
   }
   document.getElementById("passBtn").disabled = (S.phase !== "play");
-  document.getElementById("passBtn").textContent = S.petrified > 0 ? `${S.mon.gaze ? "石化" : "行動不能"}（あと${S.petrified}手）：様子見でやり過ごす` : "様子見（鮮度-1）";
+  document.getElementById("passBtn").textContent = S.petrified > 0 ? `${S.mon.gaze ? "石化" : "行動不能"}（あと${S.petrified}手）：様子見でやり過ごす` : "様子見（鮮度-1で手札交換）";
   const pb = document.getElementById("prepBtn");
   pb.disabled = !(S.phase === "play" && (DEBUG || (S.actions === 0 && (S.mulliganUsed || 0) < (hasReno("prepRoom") ? 2 : 1))));
   pb.textContent = DEBUG ? "手札シャッフル（DEBUG・何度でも）" : (S.mulliganUsed || 0) >= (hasReno("prepRoom") ? 2 : 1) ? "解剖準備：使用済み" : S.actions > 0 ? "解剖準備：最初のカードを使う前だけ" : `解剖準備：手札を引き直す（残${(hasReno("prepRoom") ? 2 : 1) - (S.mulliganUsed || 0)}回）`;
