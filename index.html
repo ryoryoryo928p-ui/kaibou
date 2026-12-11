@@ -6782,7 +6782,7 @@ function render(){
     ${S.event ? `<span class="stat warn">今日：<b>${S.event.name}</b></span>` : ""}
     ${S.hasChart ? `<span class="stat">解剖図あり</span>` : ""}
     ${S.knifeActive ? `<span class="stat warn">包丁：切る系+1</span>` : ""}
-    <span class="stat ${S.freshness <= 3 ? "danger" : ""}">鮮度 <b>${Math.max(0, S.freshness)}</b></span>
+    <span class="stat ${S.freshness <= 3 ? "danger" : ""}">鮮度 <b>${Math.max(0, S.freshness)}</b>${S.freshness <= 3 ? "（腐りかけ：完成部位の品質-1）" : ""}</span>
     <span class="stat">評判 <b>${R.rep}</b></span>
     <span class="stat">所持金 <b>${R.money}G</b></span>
     <span class="stat">山札 <b>${S.deck.length}</b> / 捨て <b>${S.discard.length}</b></span>
