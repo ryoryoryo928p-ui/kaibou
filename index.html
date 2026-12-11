@@ -237,9 +237,21 @@ Object.assign(CARDS, {
 });
 const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","二度切り","熟練の血抜き","防腐薬を塗る","胃を開く","大鉈","氷結","手際"];
 // 店の格で解禁される上位カード（格が上がる楽しみ）
+Object.assign(CARDS, {
+  "氷水":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, drawExtra:1, desc:"冷やす＋1枚引く。鮮度消費なし" },
+  "蘇生薬":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, desc:"鮮度+3。鮮度消費なし" },
+  "親方の包丁":{ proc:3, cut:true,  bold:false, cat:"careful", freshCost:1, qPlus:1, desc:"処理3・品質+1・事故なし。伝説の包丁" },
+  "全身観察": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:1, desc:"全ブロックを一括で観察する" },
+  "氷水+":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, drawExtra:2, desc:"進化。冷やす＋2枚引く" },
+  "蘇生薬+":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, reviveN:5, desc:"進化。鮮度+5" },
+  "親方の包丁+":{ proc:4, cut:true, bold:false, cat:"careful", freshCost:1, qPlus:1, desc:"進化。処理4・品質+1・事故なし" },
+  "全身観察+": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:0, desc:"進化。鮮度消費なしで全ブロック観察" },
+});
 const RANK_CARDS = [
-  { name:"駆虫薬", minRank:1 }, { name:"塩漬け", minRank:1 },
-  { name:"止血帯", minRank:2 }, { name:"骨ノコ", minRank:3 },
+  { name:"駆虫薬", minRank:1 }, { name:"塩漬け", minRank:1 }, { name:"氷水", minRank:1 },
+  { name:"止血帯", minRank:2 },
+  { name:"骨ノコ", minRank:3 }, { name:"蘇生薬", minRank:3 },
+  { name:"親方の包丁", minRank:4 }, { name:"全身観察", minRank:4 },
 ];
 // クリア解禁カード（横変化のサイドグレード。報酬プールにだけ混ざる）
 Object.assign(CARDS, {
@@ -284,6 +296,7 @@ const EVOLVE = {
   "防腐薬を塗る":"防腐薬を塗る+", "胃を開く":"胃を開く+", "大鉈":"大鉈+", "手際":"手際+",
   "血止め":"血止め+", "二枚刃":"二枚刃+", "標本瓶":"標本瓶+",
   "駆虫薬":"駆虫薬+", "止血帯":"止血帯+", "骨ノコ":"骨ノコ+", "塩漬け":"塩漬け+",
+  "氷水":"氷水+", "蘇生薬":"蘇生薬+", "親方の包丁":"親方の包丁+", "全身観察":"全身観察+",
 };
 const EVOLVE_PRICE = 1200;
 function baseCard(name){ return name.endsWith("+") ? name.slice(0, -1) : name; } // 進化カードの素の名前
@@ -314,6 +327,10 @@ const TOOLS = {
   "icebox":   { name:"氷室",   price:2400, desc:"毎朝、鮮度+1で解剖を始められる" },
   "preserve": { name:"防腐剤", price:1600, desc:"鮮度残り3以下の「腐りかけ」品質-1がなくなる" },
   "whetstone":{ name:"研ぎ石", price:2000, desc:"「丁寧に切る」の処理値が1→2になる" },
+  "magnifier":{ name:"拡大鏡", price:1800, desc:"観察で隣の部位も一緒に分かる" },
+  "gloves":   { name:"革手袋", price:2200, desc:"噛みつきで手札が負傷しなくなる" },
+  "soundproof":{ name:"防音壁", price:2600, desc:"注文を両方落とした日の評判-1がなくなる" },
+  "bigtable": { name:"大きな解剖台", price:3000, desc:"手札+1" },
 };
 // 夜ショップの価格（1ランで追加4〜6枚が目安）
 const SHOP = { addPrice:900, removePrice:600, startMoney:600 };
@@ -2649,6 +2666,138 @@ Object.assign(CARD_SPRITES, {
 "................",
 "................"],
 });
+Object.assign(ITEM_SPRITES, {
+"magnifier": [
+"....BBBBBB......",
+"...BBssssBB.....",
+"..BssBBBBssB....",
+"..BsBBBBBBsB....",
+"..BssBBBBssB....",
+"...BBssssBB.....",
+"....BBBBBB......",
+"......DD........",
+".....DD.........",
+"....DD..........",
+"...DD...........",
+"................",
+"................",
+"................",
+"................"],
+"gloves": [
+"....DDDD........",
+"...DDDDDD.......",
+"...DDDDDD.......",
+"...DDDDDDDD.....",
+"...DDDDDDDDD....",
+"...DDDDDDDD.....",
+"....DDDDDD......",
+"....DDDDDD......",
+"....CCCCCC......",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................"],
+"soundproof": [
+"...bbbbbbbbbb...",
+"..bbbbbbbbbbbb..",
+"..bbKbbKbbKbbb..",
+"..bbbbbbbbbbbb..",
+"..bKbbKbbKbbbb..",
+"..bbbbbbbbbbbb..",
+"..bbKbbKbbKbbb..",
+"..bbbbbbbbbbbb..",
+"...bbbbbbbbbb...",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................"],
+"bigtable": [
+"..DDDDDDDDDDDD..",
+"..DDDDDDDDDDDD..",
+"...DD......DD...",
+"...DD......DD...",
+"...DD......DD...",
+"...DD......DD...",
+"..DDDD....DDDD..",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................"],
+});
+Object.assign(CARD_SPRITES, {
+"氷水": [
+".....ssssss.....",
+"....sBBBBBBs....",
+"....sBWWBBBs....",
+"....sBBBBBBs....",
+"....sBBWWBBs....",
+"....sBBBBBBs....",
+".....ssssss.....",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................"],
+"蘇生薬": [
+"......KKKK......",
+".....KRRRRK.....",
+".....RRRRRR.....",
+"....RRRRRRRR....",
+"....RRWWWWRR....",
+"....RRWKKWRR....",
+"....RRWWWWRR....",
+"....RRRRRRRR....",
+".....RRRRRR.....",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................"],
+"親方の包丁": [
+"..........YY....",
+".........YssY...",
+"........sss.....",
+".......sss......",
+"......sss.......",
+".....sss........",
+"....sss.........",
+"...DDD..........",
+"..DDDD..........",
+".DDDD...........",
+"DDD.............",
+"................",
+"................",
+"................",
+"................"],
+"全身観察": [
+"..WWBBBBBBBBWW..",
+".WWBBKKKKKKBBWW.",
+"WWBBKKWWWWKKBBWW",
+".WWBBKKKKKKBBWW.",
+"..WWBBBBBBBBWW..",
+"...BBBBBBBBBB...",
+"..BB.BB..BB.BB..",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................"],
+});
 function cardIcon(name, size){ return iconSvg(CARD_SPRITES[baseCard(name)], size || 40); }
 
 function itemIcon(id, size){ return iconSvg(ITEM_SPRITES[id], size || 24); }
@@ -2860,6 +3009,7 @@ const RENOVATIONS = [
   { id:"toolshelf",  name:"道具棚の拡張",     price:14000, icon:"🧰", desc:"夜ショップの道具の購入枠が2枠になる" },
   { id:"workbench",  name:"解剖台の拡張",     price:15000, icon:"🔪", desc:"手札が6枚になる" },
   { id:"apprentice", name:"弟子の雇用",       price:20000, icon:"🧑‍🎓", desc:"1日1回、弟子が無料で1部位を観察してくれる" },
+  { id:"prepRoom",   name:"仕度部屋",         price:12000, icon:"🎒", desc:"解剖準備（手札の引き直し）が1日2回使える" },
 ];
 function evolvePrice(){
   const base = hasReno("workshop") ? EVOLVE_PRICE - 300 : EVOLVE_PRICE;
@@ -2880,7 +3030,7 @@ let selChallenges = [];
 function hasChallenge(id){ return !!(R && R.challenges && R.challenges.includes(id)); }
 function challengeMult(ids){ return (ids || []).reduce((m, id) => m * (CHALLENGES.find(c => c.id === id) || { mult:1 }).mult, 1); }
 function shopPrice(base){ return Math.round(base * (hasChallenge("priceUp") ? 1.5 : 1)); }
-function handSize(){ return hasChallenge("hand4") ? 4 : hasReno("workbench") ? 6 : 5; }
+function handSize(){ return hasChallenge("hand4") ? 4 : (hasReno("workbench") ? 6 : 5) + (R && R.tools.includes("bigtable") ? 1 : 0); }
 function hasReno(id){ return (loadMeta().reno || []).includes(id); }
 function buyReno(id){
   const meta = loadMeta();
@@ -3344,7 +3494,7 @@ function startDay(){
       - (variant && variant.id === "scarred" ? 2 : 0),
     actions:0,
     poison:0, poisonBurst:false, poisonResolved:false, chilled:false, stasis:false,
-    observed:hasChart, route:null, mulliganUsed:false,
+    observed:hasChart, route:null, mulliganUsed:0,
     variant, hasChart, knifeActive:false,
     powderShock:0, powderExplosions:0,
     gazeOpen: mon.gaze ? Math.random() < 0.5 : false,
@@ -3644,7 +3794,8 @@ function playCard(handIdx){
   if (S.mon.gaze && key === S.mon.gaze.hairBlock && def.cut && !careful && !S.eyesExtracted && S.gazeOpen && b.lastBiteCycle !== S.gazeCycle){
     b.lastBiteCycle = S.gazeCycle;
     const targets = S.hand.filter(c => c.injured === 0);
-    if (targets.length){
+    if (R.tools.includes("gloves")) log("髪の蛇が噛みついたが、革手袋が守った。", "good");
+    else if (targets.length){
       const t = targets[Math.floor(Math.random()*targets.length)];
       t.injured = 2; t.injuredAt = S.actions;
       log(`髪の蛇が噛みついた！ 手札の「${t.name}」が負傷（2アクション使用不可）`, "bad");
@@ -3680,7 +3831,9 @@ function playCard(handIdx){
     else if (b.charged){ b.charged = false; log(`${b.def.label}を冷やして放電した。`, "good"); }
     else if (!b.firstTouched && b.def.tags.thrash){ b.firstTouched = true; b.calmed = true; log(`${b.def.label}を冷やして鎮めた。もう暴れない。`, "good"); }
     else log("冷やした。毒・寄生・帯電の進行を次で止める。", "sys");
-    drawCard(); afterPlay(); return;
+    drawCard();
+    for (let i = 0; i < (def.drawExtra || 0); i++) drawCard();
+    afterPlay(); return;
   }
   if (def.cat === "observe"){
     if (card.name === "解剖図の写し"){
@@ -3690,7 +3843,7 @@ function playCard(handIdx){
       log(n ? "解剖図の写しで全ブロックの癖が分かった。" : "解剖図の写し：もう全部観察済みだ。", n ? "good" : "sys");
     } else {
       if (!observeBlock(key)) log(`${b.def.label}は観察済みだ。`, "sys");
-      if (def.observeAdj){ // 観察+：隣の部位1つも同時に見る
+      if (def.observeAdj || R.tools.includes("magnifier")){ // 観察+／拡大鏡：隣の部位1つも同時に見る
         const nb = (b.def.adj || []).find(id => { const x = S.blocks[id]; return x && !x.done && !x.missing && !x.observed; });
         if (nb) observeBlock(nb);
       }
@@ -3719,6 +3872,19 @@ function playCard(handIdx){
   }
   if (def.cat === "junk"){ // 呪いの札：何も起きない
     log("呪いの札を使ったが、何も起きなかった……。", "bad");
+    if (isAction) endAction();
+    drawCard(); afterPlay(); return;
+  }
+  if (def.cat === "revive"){
+    S.freshness += (def.reviveN || 3);
+    log(`蘇生薬で鮮度が戻った（鮮度${S.freshness}）。`, "good");
+    drawCard(); afterPlay(); return;
+  }
+  if (def.cat === "observeAll"){
+    let n = 0;
+    for (const d2 of S.mon.blocks) if (observeBlock(d2.id)) n++;
+    S.observed = true;
+    log(n ? "全身観察で全ブロックの癖が分かった。" : "全身観察：もう全部観察済みだ。", n ? "good" : "sys");
     if (isAction) endAction();
     drawCard(); afterPlay(); return;
   }
@@ -3770,7 +3936,8 @@ function playCard(handIdx){
     b.firstTouched = true;
     if (b.def.tags.bite && def.cut && !careful && !b.observed && !S.observed){
       const targets = S.hand.filter(c => c.injured === 0);
-      if (targets.length){
+      if (R.tools.includes("gloves")) log(`${b.def.label}が噛みついたが、革手袋が守った。`, "good");
+      else if (targets.length){
         const t = targets[Math.floor(Math.random()*targets.length)];
         t.injured = 2; t.injuredAt = S.actions;
         log(`${b.def.label}が反射で噛みついた！ 手札の「${t.name}」が負傷（2アクション使用不可）`, "bad");
@@ -4216,8 +4383,9 @@ document.getElementById("passBtn").addEventListener("click", () => {
 // 解剖準備：その日の最初の行動前（actions==0）に1回だけ、手札を全部引き直せる。鮮度コストなし（デバッグ中は何度でも）
 document.getElementById("prepBtn").addEventListener("click", () => {
   if (!S || S.phase !== "play") return;
-  if (!DEBUG && (S.actions !== 0 || S.mulliganUsed)) return;
-  if (!DEBUG) S.mulliganUsed = true;
+  const mulliganLimit = hasReno("prepRoom") ? 2 : 1;
+  if (!DEBUG && (S.actions !== 0 || (S.mulliganUsed || 0) >= mulliganLimit)) return;
+  if (!DEBUG) S.mulliganUsed = (S.mulliganUsed || 0) + 1;
   S.deck = shuffle(S.deck.concat(S.hand)); // 手札を山札に戻して混ぜ直す
   S.hand = [];
   for (let i=0;i<handSize();i++) drawCard(true);
@@ -4326,7 +4494,7 @@ function finishDay(){
   }
   let repDelta = 0, bonusTotal = 0;
   for (const r of orderResults) if (r.ok){ repDelta += r.order.rep; bonusTotal += (r.order.bonus || 0); }
-  if (orderResults.every(r => !r.ok)) repDelta -= 1;
+  if (orderResults.every(r => !r.ok) && !R.tools.includes("soundproof")) repDelta -= 1;
   if (S.event && S.event.id === "crowd") bonusTotal = Math.round(bonusTotal * 1.5); // 客足の多い日
   total += bonusTotal; // 注文ボーナスは売上に上乗せ
   // 名札（骸骨）：見つかっていれば身元が判明し、遺族から謝礼（評判+1／+500G）
@@ -5098,8 +5266,8 @@ function render(){
   document.getElementById("passBtn").disabled = (S.phase !== "play");
   document.getElementById("passBtn").textContent = S.petrified > 0 ? `${S.mon.gaze ? "石化" : "行動不能"}（あと${S.petrified}手）：様子見でやり過ごす` : "様子見（鮮度-1）";
   const pb = document.getElementById("prepBtn");
-  pb.disabled = !(S.phase === "play" && (DEBUG || (S.actions === 0 && !S.mulliganUsed)));
-  pb.textContent = DEBUG ? "手札シャッフル（DEBUG・何度でも）" : S.mulliganUsed ? "解剖準備：使用済み" : "解剖準備：手札を引き直す";
+  pb.disabled = !(S.phase === "play" && (DEBUG || (S.actions === 0 && (S.mulliganUsed || 0) < (hasReno("prepRoom") ? 2 : 1))));
+  pb.textContent = DEBUG ? "手札シャッフル（DEBUG・何度でも）" : (S.mulliganUsed || 0) >= (hasReno("prepRoom") ? 2 : 1) ? "解剖準備：使用済み" : `解剖準備：手札を引き直す（残${(hasReno("prepRoom") ? 2 : 1) - (S.mulliganUsed || 0)}回）`;
   const ab = document.getElementById("apprenticeBtn");
   if (ab){
     ab.style.display = hasReno("apprentice") ? "" : "none";
