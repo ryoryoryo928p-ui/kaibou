@@ -229,7 +229,13 @@ const CARDS = {
   "解剖図の写し":{ proc:0, cut:false, bold:false, cat:"observe", freshCost:1, desc:"個体の癖を全部開示（観察と同じ効果）" },
 };
 const INITIAL_DECK = ["血抜き","血抜き","皮剥ぎ","骨切り","腹開き","丁寧に切る","観察","冷やす","押さえて切る","焼き切る"];
-const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","二度切り","熟練の血抜き","防腐薬を塗る","胃を開く","大鉈","氷結","手際"];
+Object.assign(CARDS, {
+  "駆虫薬":   { proc:0, cut:false, bold:false, cat:"deworm",     freshCost:1, desc:"その部位の寄生虫を駆除する（焼かずに済む）" },
+  "止血帯":   { proc:2, cut:false, bold:false, cat:"tourniquet", freshCost:1, desc:"血が噴かなくなり、骨切りも綺麗に入る（品質+1）" },
+  "骨ノコ":   { proc:3, cut:true,  bold:false, cat:"bone",       freshCost:2, desc:"処理3。品質は下がらないが鮮度を2消費する。血抜き前は噴く" },
+  "塩漬け":   { proc:0, cut:false, bold:false, cat:"salt",       freshCost:1, desc:"その部位の品質が、これ以上下がらなくなる" },
+});
+const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","二度切り","熟練の血抜き","防腐薬を塗る","胃を開く","大鉈","氷結","手際","駆虫薬","止血帯","骨ノコ","塩漬け"];
 // クリア解禁カード（横変化のサイドグレード。報酬プールにだけ混ざる）
 Object.assign(CARDS, {
   "血止め":   { proc:1, cut:false, bold:false, cat:"stop",     freshCost:1, desc:"その部位は血が噴かなくなる（血抜き扱い・ただし骨切りの品質+1はなし）" },
@@ -259,6 +265,10 @@ Object.assign(CARDS, {
   "血止め+":     { proc:2, cut:false, bold:false, cat:"stop",     freshCost:1, desc:"進化。処理2。その部位は血が噴かなくなる" },
   "二枚刃+":     { proc:3, cut:true,  bold:true,  cat:"twin",     freshCost:1, clean:true, desc:"進化。処理3で一気に切り進める。品質低下なし" },
   "標本瓶+":     { proc:0, cut:false, bold:false, cat:"specimen", freshCost:1, specMult:1.5, desc:"進化。その部位の素材の売却額+50%" },
+  "駆虫薬+":     { proc:0, cut:false, bold:false, cat:"deworm",     freshCost:1, dewormAdj:true, desc:"進化。その部位と隣の部位の寄生虫を駆除する" },
+  "止血帯+":     { proc:3, cut:false, bold:false, cat:"tourniquet", freshCost:1, desc:"進化。処理3。血が噴かなくなり、骨切りも綺麗に入る" },
+  "骨ノコ+":     { proc:4, cut:true,  bold:false, cat:"bone",       freshCost:2, desc:"進化。処理4。品質は下がらないが鮮度を2消費する" },
+  "塩漬け+":     { proc:0, cut:false, bold:false, cat:"salt",       freshCost:1, saltQ:true, desc:"進化。品質+1してから、その部位の品質が下がらなくなる" },
   "呪いの札":    { proc:0, cut:false, bold:false, cat:"junk",     freshCost:1, desc:"お邪魔カード。使っても何も起きない（鮮度だけ減る）。夜ショップで削除できる" },
 });
 const EVOLVE = {
@@ -268,6 +278,7 @@ const EVOLVE = {
   "毒腺摘出":"毒腺摘出+", "心臓摘出":"心臓摘出+", "叩き割る":"叩き割る+", "二度切り":"二度切り+",
   "防腐薬を塗る":"防腐薬を塗る+", "胃を開く":"胃を開く+", "大鉈":"大鉈+", "手際":"手際+",
   "血止め":"血止め+", "二枚刃":"二枚刃+", "標本瓶":"標本瓶+",
+  "駆虫薬":"駆虫薬+", "止血帯":"止血帯+", "骨ノコ":"骨ノコ+", "塩漬け":"塩漬け+",
 };
 const EVOLVE_PRICE = 1200;
 function baseCard(name){ return name.endsWith("+") ? name.slice(0, -1) : name; } // 進化カードの素の名前
@@ -311,7 +322,7 @@ const ITEMS = {
   "spray":   { name:"防腐スプレー",   price:350, desc:"使うと選択中のブロックが腐りかけ(-1)を受けなくなる" },
 };
 // 包丁が効く切る系カード
-const KNIFE_CUT = ["皮剥ぎ","骨切り","腹開き","丁寧に切る","押さえて切る","焼き切る","二度切り","二枚刃","鱗剥ぎ","大鉈"];
+const KNIFE_CUT = ["皮剥ぎ","骨切り","腹開き","丁寧に切る","押さえて切る","焼き切る","二度切り","二枚刃","鱗剥ぎ","大鉈","骨ノコ"];
 // 解剖図は解剖回数で完成する（通常3回／ボス4回）。悪魔は図なし
 
 // ---------- 怪物データ ----------
@@ -2567,6 +2578,72 @@ const CARD_SPRITES = {
 "................",
 "................"],
 };
+Object.assign(CARD_SPRITES, {
+"駆虫薬": [
+"......KKKK......",
+".....KGGGGK.....",
+".....GGGGGG.....",
+"....GGGGGGGG....",
+"....GGKKKKGG....",
+"....GKGGGGKG....",
+"....GGKGGKGG....",
+"....GGGGGGGG....",
+".....GGGGGG.....",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................"],
+"止血帯": [
+"...RRRRRRRRRR...",
+"..RRRRRRRRRRRR..",
+"..RRKRRRRRRKRR..",
+"...RRRRRRRRRR...",
+"......FFFF......",
+".....FFFFFF.....",
+"......FFFF......",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................"],
+"骨ノコ": [
+"..ssssssssssss..",
+"..sKsKsKsKsKsK..",
+"..ssssssssssss..",
+"..DD............",
+"..DD............",
+"..DD............",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................"],
+"塩漬け": [
+".....WWWWWW.....",
+"....WWWWWWWW....",
+"...WWsWWWWsWW...",
+"...WWWWssWWWW...",
+"...WsWWWWWWsW...",
+"...WWWWWWWWWW...",
+"....WWWWWWWW....",
+".....bbbbbb.....",
+"....bbbbbbbb....",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................"],
+});
 function cardIcon(name, size){ return iconSvg(CARD_SPRITES[baseCard(name)], size || 40); }
 
 function itemIcon(id, size){ return iconSvg(ITEM_SPRITES[id], size || 24); }
@@ -3356,7 +3433,7 @@ function completeBlock(key){
     if (belly && !belly.done){ belly.qScore -= 1; log("甲羅を叩き割った反動で、腹の中身が傷んだ（腹の品質-1）", "bad"); }
   }
   const rotPenalty = (S.freshness <= 3 && !b.preserved && !R.tools.includes("preserve")) ? -1 : 0;
-  let base = b.qScore + rotPenalty;
+  let base = Math.max(b.qScore + rotPenalty, b.saltFloor === undefined ? -99 : b.saltFloor); // 塩漬け：品質フロア
   if (b.substituteUsed) base = Math.min(base, 0); // 代用手技は品質上限B
   const poisonBlockId = mon.poison ? mon.poison.block : null;
   const contaminatedBlock = (key === poisonBlockId && S.poisonBurst);
@@ -3640,6 +3717,25 @@ function playCard(handIdx){
     if (isAction) endAction();
     drawCard(); afterPlay(); return;
   }
+  if (def.cat === "deworm"){
+    let n = 0;
+    const targets = def.dewormAdj ? [key].concat(b.def.adj) : [key];
+    for (const tk of targets){ const tb = S.blocks[tk]; if (tb && tb.parasite){ tb.parasite = false; n++; } }
+    log(n ? `駆虫薬で寄生虫を${n}体駆除した。` : "駆虫薬を使ったが、寄生虫はいなかった。", n ? "good" : "sys");
+    if (isAction) endAction();
+    drawCard(); afterPlay(); return;
+  }
+  if (def.cat === "salt"){
+    if (def.saltQ) b.qScore += 1;
+    b.saltFloor = Math.max(b.saltFloor === undefined ? -99 : b.saltFloor, b.qScore);
+    log(`${b.def.label}を塩漬けにした（品質はもう下がらない）。`, "good");
+    if (isAction) endAction();
+    drawCard(); afterPlay(); return;
+  }
+  if (def.cat === "tourniquet"){
+    if (!b.tourniquet){ b.tourniquet = true; b.stopped = true; log(`${b.def.label}に止血帯を巻いた（血は噴かず、骨切りも綺麗に入る）。`, "good"); }
+    else log("止血帯は巻いてある。", "sys");
+  }
   if (def.cat === "preserve"){
     b.preserved = true;
     if (def.preserveQ){ b.qScore += 1; log(`${b.def.label}に防腐薬を塗った（腐りかけ無効＋品質+1）。`, "good"); }
@@ -3706,7 +3802,7 @@ function playCard(handIdx){
   }
   if (def.cat === "bone"){
     const splashSrc = b.def.tags.splash === "torso" ? S.blocks["torso"] : (b.def.tags.splash === "self" ? b : null);
-    const drainedHere = b.drained || b.boneSafe || (splashSrc && splashSrc.drained);
+    const drainedHere = b.drained || b.boneSafe || b.tourniquet || (splashSrc && (splashSrc.drained || splashSrc.tourniquet));
     const stoppedHere = b.stopped || (splashSrc && splashSrc.stopped); // 血止め：噴かないが品質+1もなし
     if (drainedHere){
       if (!b.boneBonusUsed){ b.boneBonusUsed = true; b.qScore += 1; log("血抜き済みで骨切りが綺麗に入った（品質+1）", "good"); }
