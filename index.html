@@ -5325,6 +5325,8 @@ function playCard(handIdx){
     else if (b.kyubiGim === "魅了") setTimeout(() => { if (S && S.phase === "play"){ charmRandom(); render(); } }, 10);
   }
   if (b.cerbGim && def.cat === "observe") log(`${b.def.label}には${b.cerbGim}が宿っている。`, "sys");
+  if (b.cerbGim === "火炎炉" && def.proc > 0 && !b.cooledBlock){ b.qScore -= 1; log("火炎炉の熱で焦げた（品質-1）。冷やすと防げる。", "bad"); }
+  if (b.cerbGim === "石化眼" && (def.cat === "observe" || def.proc > 0) && !b.cerbFired){ b.cerbFired = true; S.petrified = 2; log("石化眼と目が合った！ 石にされた（2手）。", "bad"); }
   if (b.sandPoison && def.cat === "observe") log(`${b.def.label}の中に毒袋が見える！ 冷やしてから処理すれば安全。`, "sys");
   if (S.mon.sandworm && def.proc > 0 && !b.cooledBlock && b.def.adj){
     for (const aid of b.def.adj){ const ab = S.blocks[aid]; if (ab && !ab.done && !ab.missing){ ab.qScore -= 1; } }
@@ -5435,6 +5437,18 @@ function endAction(){
   if (mon.curseMouth && !S.blocks[mon.curseMouth.block].done && S.actions > 0 && S.actions % mon.curseMouth.every === 0 && S.hand.length){
     const i = Math.floor(Math.random() * S.hand.length);
     if (S.hand[i] && S.hand[i].name !== "呪いの札"){ log(`腹頭が呪いを唱えた！ 手札の「${S.hand[i].name}」が呪いの札になった。`, "bad"); S.hand[i] = { name:"呪いの札", injured:0 }; }
+  }
+  if (mon.cerberus){
+    for (const id of ["head1","head2","head3"]){
+      const hb = S.blocks[id];
+      if (!hb || hb.done || hb.missing) continue;
+      if (hb.cerbGim === "放電炉" && S.actions > 0 && S.actions % 3 === 0){
+        const cand = S.hand.filter(c => c.injured <= 0);
+        if (cand.length){ const t = cand[Math.floor(Math.random() * cand.length)]; t.injured = 100; log(`ケルベロスの放電！ 手札の「${t.name}」が感電して使えなくなった。`, "bad"); }
+      }
+      if (hb.cerbGim === "凍結炉" && S.actions > 0 && S.actions % 3 === 0){ S.freshness -= 1; log("ケルベロスの凍結炉で鮮度が余分に減った（-1）。", "bad"); }
+      if (hb.cerbGim === "毒袋" && S.actions > 0 && S.actions % 4 === 0){ hb.qScore -= 1; log("ケルベロスの毒袋が膨らんだ（その頭の品質-1）。", "bad"); }
+    }
   }
   if (mon.lich && !S.blocks.head.done && S.actions > 0 && S.actions % 3 === 0 && S.hand.length){
     const i = Math.floor(Math.random() * S.hand.length);
