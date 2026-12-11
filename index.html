@@ -235,7 +235,12 @@ Object.assign(CARDS, {
   "骨ノコ":   { proc:3, cut:true,  bold:false, cat:"bone",       freshCost:2, desc:"処理3。品質は下がらないが鮮度を2消費する。血抜き前は噴く" },
   "塩漬け":   { proc:0, cut:false, bold:false, cat:"salt",       freshCost:1, desc:"その部位の品質が、これ以上下がらなくなる" },
 });
-const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","二度切り","熟練の血抜き","防腐薬を塗る","胃を開く","大鉈","氷結","手際","駆虫薬","止血帯","骨ノコ","塩漬け"];
+const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","二度切り","熟練の血抜き","防腐薬を塗る","胃を開く","大鉈","氷結","手際"];
+// 店の格で解禁される上位カード（格が上がる楽しみ）
+const RANK_CARDS = [
+  { name:"駆虫薬", minRank:1 }, { name:"塩漬け", minRank:1 },
+  { name:"止血帯", minRank:2 }, { name:"骨ノコ", minRank:3 },
+];
 // クリア解禁カード（横変化のサイドグレード。報酬プールにだけ混ざる）
 Object.assign(CARDS, {
   "血止め":   { proc:1, cut:false, bold:false, cat:"stop",     freshCost:1, desc:"その部位は血が噴かなくなる（血抜き扱い・ただし骨切りの品質+1はなし）" },
@@ -4383,6 +4388,8 @@ function finishDay(){
       if (newRank > prevRank){
         const newOnes = (POOL_TIERS[newRank] || []).map(k => MONSTER_BY_KEY[k].name);
         let extra = newOnes.length ? ` 新しい依頼：${newOnes.join("・")}。` : "";
+        const newCards = RANK_CARDS.filter(c => c.minRank === newRank).map(c => c.name);
+        if (newCards.length) extra += `夜ショップに新カード「${newCards.join("」「")}」が並ぶ。`;
         if (newRank === 1) extra += "ボスの依頼に一つ目巨人が加わる。";
         if (newRank === 2) extra += "ボスの依頼にサンダーバードが加わる。";
         if (newRank === 3) extra += "ボスの依頼に赤龍が加わる。";
@@ -4408,7 +4415,10 @@ function finishDay(){
   // 夜ショップの準備（最終日・敗北時はなし）
   let shop = null;
   if (!gameOver && !cleared){
-    const poolBase = loadMeta().clears >= 1 ? REWARD_POOL.concat(UNLOCK_POOL) : REWARD_POOL;
+    const rankNow = rankOf(loadMeta().totalScore || 0);
+    const poolBase = REWARD_POOL
+      .concat(loadMeta().clears >= 1 ? UNLOCK_POOL : [])
+      .concat(RANK_CARDS.filter(c => rankNow >= c.minRank).map(c => c.name));
     const pool = shuffle(poolBase.slice());
     // 消耗品棚：毎晩ランダムに2〜3種（改装で+1種）。解剖図は解剖回数で完成する（ショップでは売らない）
     const itemShelf = shuffle(Object.keys(ITEMS).slice()).slice(0, (Math.random() < 0.5 ? 2 : 3) + (hasReno("showcase") ? 1 : 0));
