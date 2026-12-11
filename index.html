@@ -4887,7 +4887,7 @@ function finishDay(){
     // 消耗品棚：毎晩ランダムに2〜3種（改装で+1種）。解剖図は解剖回数で完成する（ショップでは売らない）
     const itemShelf = shuffle(Object.keys(ITEMS).slice()).slice(0, (Math.random() < 0.5 ? 2 : 3) + (hasReno("showcase") ? 1 : 0));
     shop = { choices: pool.slice(0, hasReno("route") ? 4 : 3), added:false, removed:false,
-             toolBought:false, toolCount:0, itemShelf };
+             toolBought:false, toolCount:0, itemShelf, rerolls:0 };
   }
   // 解剖図の完成：同じ種を規定回数（通常3回／ボス4回、改装で-1）解剖すると図が貰える。悪魔は図なし
   const chartNews = [];
@@ -4923,6 +4923,23 @@ function finishDay(){
 }
 
 // ---------- 夜ショップ（ロジック） ----------
+// ショップの品揃え振り直し（1回目無料、2回目500G、以降+100G）
+function shopReroll(){
+  const sh = S.shop;
+  if (!sh) return;
+  const cost = (sh.rerolls || 0) === 0 ? 0 : 500 + ((sh.rerolls || 0) - 1) * 100;
+  if (R.money < cost) return;
+  R.money -= cost;
+  sh.rerolls = (sh.rerolls || 0) + 1;
+  const rankNow = rankOf(loadMeta().totalScore || 0);
+  const poolBase = REWARD_POOL
+    .concat(loadMeta().clears >= 1 ? UNLOCK_POOL : [])
+    .concat(RANK_CARDS.filter(c => rankNow >= c.minRank).map(c => c.name));
+  if (!sh.added) sh.choices = shuffle(poolBase.slice()).slice(0, hasReno("route") ? 4 : 3);
+  sh.itemShelf = shuffle(Object.keys(ITEMS).slice()).slice(0, (Math.random() < 0.5 ? 2 : 3) + (hasReno("showcase") ? 1 : 0));
+  se("deal");
+  renderEnd();
+}
 function shopAdd(name){
   if (!S.shop || S.shop.added || R.money < shopPrice(SHOP.addPrice)) return;
   R.money -= shopPrice(SHOP.addPrice);
@@ -5444,6 +5461,10 @@ function renderEnd(){
         return `<button class="choice" data-buyitem="${id}" ${R.money < shopPrice(it.price) || ((R.items && R.items[id]) || 0) >= 1 ? "disabled" : ""}>${itemIcon(id, 26)}<b>${it.name}</b> ${shopPrice(it.price)}G — ${it.desc}（所持 ${(R.items && R.items[id]) || 0}）</button>`;
       }).join("");
     }
+    const rerollCost = (sh.rerolls || 0) === 0 ? 0 : 500 + ((sh.rerolls || 0) - 1) * 100;
+    const rerollBtn = `<button class="subbtn" id="rerollBtn" ${R.money < rerollCost ? "disabled" : ""}>品揃えを振り直す（${rerollCost === 0 ? "無料" : rerollCost + "G"}）</button>`;
+    secAdd += rerollBtn;
+    secItem += rerollBtn;
     const shopTabs = [["add", "カード追加" + (sh.added ? "・済" : "")], ["remove", "削除" + (sh.removed ? "・済" : "")],
       ["evolve", "進化" + (sh.evolved ? "・済" : "")], ["tool", "道具"], ["item", "持ち込み"]];
     html += `<h2>夜のショップ（所持金 ${R.money}G）</h2>
@@ -5453,6 +5474,7 @@ function renderEnd(){
   }
   sheet.innerHTML = html;
   document.getElementById("endModal").classList.add("show");
+  const rb = document.getElementById("rerollBtn"); if (rb) rb.addEventListener("click", shopReroll);
   sheet.querySelectorAll("[data-shoptab]").forEach(b => b.addEventListener("click", () => { shopTab = b.dataset.shoptab; renderEnd(); }));
   sheet.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => shopAdd(b.dataset.add)));
   sheet.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => shopRemove(b.dataset.remove)));
