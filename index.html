@@ -3314,7 +3314,8 @@ let S = null; // 日: 解剖中の状態
 let selDeck = "standard"; // タイトル画面での初期デッキ選択（解禁後のみ有効）
 let selExpert = false;
 let setupMode = false;
-let zukanFilter = "all"; // 解剖図鑑の格フィルタ // 開店する→ラン設定（デッキ/熟練/チャレンジ）→開始    // タイトル画面での熟練ラントグル（解禁後のみ有効）
+let zukanFilter = "all";
+let shopTab = "add"; // 夜ショップのタブ // 解剖図鑑の格フィルタ // 開店する→ラン設定（デッキ/熟練/チャレンジ）→開始    // タイトル画面での熟練ラントグル（解禁後のみ有効）
 const logEl = document.getElementById("log");
 function log(msg, cls){
   const d = document.createElement("div");
@@ -5403,50 +5404,56 @@ function renderEnd(){
       <button class="bigbtn" id="titleBtn">タイトルに戻る</button>`;
   } else {
     const sh = S.shop;
-    html += `<h2>夜のショップ（所持金 ${R.money}G）</h2>`;
-    html += sh.added
+    let secAdd = "", secRemove = "", secEvolve = "", secTool = "", secItem = "";
+    secAdd += sh.added
       ? `<p class="sumline">カード追加：済み</p>`
       : `<p>カードを1枚追加（${shopPrice(SHOP.addPrice)}G）</p>` + sh.choices.map(n =>
           `<button class="choice" data-add="${n}" ${R.money < shopPrice(SHOP.addPrice) ? "disabled" : ""}>${cardIcon(n, 30)}<b>${n}</b>（処理${CARDS[n].proc}${CARDS[n].freshCost === 0 ? "・鮮度0" : ""}）— ${CARDS[n].desc}</button>`).join("");
     if (!sh.removed){
       const counts = {};
       for (const n of R.deckNames) counts[n] = (counts[n] || 0) + 1;
-      html += `<p>カードを1枚外す（${shopPrice(SHOP.removePrice)}G）</p><div class="decklist">` +
+      secRemove += `<p>カードを1枚外す（${shopPrice(SHOP.removePrice)}G）</p><div class="decklist">` +
         Object.keys(counts).sort().map(n =>
           `<button data-remove="${n}" ${R.money < SHOP.removePrice ? "disabled" : ""}>${n}×${counts[n]}</button>`).join("") + `</div>`;
-    } else html += `<p class="sumline">カード削除：済み</p>`;
+    } else secRemove += `<p class="sumline">カード削除：済み</p>`;
     if (!sh.evolved){
       const evCounts = {};
       for (const n of R.deckNames) if (EVOLVE[n]) evCounts[n] = (evCounts[n] || 0) + 1;
       const evNames = Object.keys(evCounts).sort();
-      html += evNames.length
+      secEvolve += evNames.length
         ? `<p>カードを1枚進化させる（${evolvePrice()}G）</p><div class="decklist">` + evNames.map(n =>
             `<button data-evolve="${n}" ${R.money < evolvePrice() ? "disabled" : ""}>${n}×${evCounts[n]} → ${EVOLVE[n]}（${CARDS[EVOLVE[n]] ? CARDS[EVOLVE[n]].desc : ""}）</button>`).join("") + `</div>`
         : `<p class="notgot">進化できるカードがない</p>`;
-    } else html += `<p class="sumline">カード進化：済み</p>`;
+    } else secEvolve += `<p class="sumline">カード進化：済み</p>`;
     const toolList = Object.keys(TOOLS).filter(id => !R.tools.includes(id));
     const tLim = hasReno("toolshelf") ? 2 : 1;
     const tUsed = sh.toolCount || (sh.toolBought ? 1 : 0);
     if (R.tools.length >= (hasReno("toolshelf") ? 4 : 3)){
-      html += `<p class="sumline">道具は所持上限（${hasReno("toolshelf") ? 4 : 3}つ）に達している</p>`;
+      secTool += `<p class="sumline">道具は所持上限（${hasReno("toolshelf") ? 4 : 3}つ）に達している</p>`;
     } else if (tUsed >= tLim){
-      html += `<p class="sumline">道具の購入：済み</p>`;
+      secTool += `<p class="sumline">道具の購入：済み</p>`;
     } else {
-      html += `<p>道具を買う（残り${tLim - tUsed}枠／所持上限${hasReno("toolshelf") ? 4 : 3}つ・現在${R.tools.length}つ）</p>` + toolList.map(id =>
+      secTool += `<p>道具を買う（残り${tLim - tUsed}枠／所持上限${hasReno("toolshelf") ? 4 : 3}つ・現在${R.tools.length}つ）</p>` + toolList.map(id =>
         `<button class="choice" data-tool="${id}" ${R.money < shopPrice(TOOLS[id].price) ? "disabled" : ""}>${itemIcon(id, 26)}<b>${TOOLS[id].name}</b> ${shopPrice(TOOLS[id].price)}G — ${TOOLS[id].desc}</button>`).join("");
     }
-    if (R.tools.length) html += `<p class="notgot">所持道具：${R.tools.map(id => TOOLS[id].name).join("、")}</p>`;
+    if (R.tools.length) secTool += `<p class="notgot">所持道具：${R.tools.map(id => TOOLS[id].name).join("、")}</p>`;
     // 持ち込みアイテム棚（消耗品。個数制限なしで何個でも買える）
     if (sh.itemShelf && sh.itemShelf.length){
-      html += `<p>持ち込みアイテム（消耗品・各1個まで）</p>` + sh.itemShelf.map(id => {
+      secItem += `<p>持ち込みアイテム（消耗品・各1個まで）</p>` + sh.itemShelf.map(id => {
         const it = ITEMS[id];
         return `<button class="choice" data-buyitem="${id}" ${R.money < shopPrice(it.price) || ((R.items && R.items[id]) || 0) >= 1 ? "disabled" : ""}>${itemIcon(id, 26)}<b>${it.name}</b> ${shopPrice(it.price)}G — ${it.desc}（所持 ${(R.items && R.items[id]) || 0}）</button>`;
       }).join("");
     }
-    html += `<button class="bigbtn" id="nextBtn">${R.day+2}日目へ進む</button>`;
+    const shopTabs = [["add", "カード追加" + (sh.added ? "・済" : "")], ["remove", "削除" + (sh.removed ? "・済" : "")],
+      ["evolve", "進化" + (sh.evolved ? "・済" : "")], ["tool", "道具"], ["item", "持ち込み"]];
+    html += `<h2>夜のショップ（所持金 ${R.money}G）</h2>
+      <div class="tabs">${shopTabs.map(([k, label]) => `<button data-shoptab="${k}" class="${shopTab === k ? "on" : ""}">${label}</button>`).join("")}</div>
+      ${shopTab === "add" ? secAdd : shopTab === "remove" ? secRemove : shopTab === "evolve" ? secEvolve : shopTab === "tool" ? secTool : secItem}
+      <button class="bigbtn" id="nextBtn">${R.day+2}日目へ進む</button>`;
   }
   sheet.innerHTML = html;
   document.getElementById("endModal").classList.add("show");
+  sheet.querySelectorAll("[data-shoptab]").forEach(b => b.addEventListener("click", () => { shopTab = b.dataset.shoptab; renderEnd(); }));
   sheet.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => shopAdd(b.dataset.add)));
   sheet.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => shopRemove(b.dataset.remove)));
   sheet.querySelectorAll("[data-evolve]").forEach(b => b.addEventListener("click", () => shopEvolve(b.dataset.evolve)));
