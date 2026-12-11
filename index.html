@@ -3221,7 +3221,7 @@ function buyReno(id){
   meta.reno.push(id);
   saveMeta(meta);
   se("coin");
-  renderTitle("tabAch");
+  renderTitle();
 }
 // ---------- デバッグモード（タイトルの看板を5回タップ→コード 928） ----------
 function seedDebugMeta(){
@@ -5200,7 +5200,8 @@ function renderTitle(activeTab){
       <button class="subbtn" id="setupBackBtn">戻る</button>
       ` : `
       ${sv ? `<button class="bigbtn" id="contBtn">つづきから（${sv.R.day+1}日目／評判${sv.R.rep}／${sv.R.money}G${sv.R.expert ? "／熟練ラン" : ""}）</button>` : ""}
-      <button class="bigbtn" id="startBtn">開店する（7日間ラン開始）</button>
+      <button class="bigbtn" id="startBtn">1日目を始める（7日間ラン）</button>
+      ${renoHtml}
       <p class="notgot">🔊 音量　BGM <input type="range" id="bgmVol" min="0" max="100" value="${Math.round(bgmVol * 100)}" style="vertical-align:middle; width:110px;">　SE <input type="range" id="seVol" min="0" max="100" value="${Math.round(seVol * 100)}" style="vertical-align:middle; width:110px;"></p>
       ${testHtml}
       ${transferHtml}
@@ -5212,7 +5213,6 @@ function renderTitle(activeTab){
     </div>
     <div id="paneAch" style="display:${activeTab === "tabAch" ? "" : "none"}">
       ${achHtml}
-      ${renoHtml}
     </div>
     <div id="paneHow" style="display:none">
       <p><b>目的</b>：7日間、毎日1体の怪物を解剖して部位を売る。評判が0になると店は潰れる。7日目のボスを捌けばクリア。</p>
