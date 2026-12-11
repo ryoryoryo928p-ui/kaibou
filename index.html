@@ -3133,7 +3133,7 @@ function titleFor(clears){
   return "見習い解体屋";
 }
 // ---------- 店の格（累計スコアで上がる。格がないと来ない依頼がある） ----------
-const RANKS = [ { at:0, name:"駆け出し" }, { at:30000, name:"一人前" }, { at:90000, name:"熟練" }, { at:200000, name:"名店" }, { at:400000, name:"伝説" } ];
+const RANKS = [ { at:0, name:"駆け出し" }, { at:60000, name:"一人前" }, { at:200000, name:"熟練" }, { at:500000, name:"名店" }, { at:1200000, name:"伝説" } ];
 function rankOf(totalScore){ let r = 0; for (let i = 0; i < RANKS.length; i++) if ((totalScore || 0) >= RANKS[i].at) r = i; return r; }
 // ---------- 実績（遊んでたら貯まる系＋少し狙う系。報酬はデッキと怪物） ----------
 const ACHIEVEMENTS = [
@@ -3148,13 +3148,19 @@ const ACHIEVEMENTS = [
   { id:"zukan17",   name:"見聞",           desc:"17種の怪物を解剖する",             reward:null,                                prog: () => [zukanCount(), 17],       test: () => zukanCount() >= 17 },
   { id:"zukan34",   name:"怪物博士",       desc:"全37種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 37],       test: () => zukanCount() >= 37 },
   { id:"observe10", name:"観察眼",         desc:"全部位を観察しきった種を10種作る", reward:null,                                prog: (st, m) => [fullyObservedCount(m), 10], test: (st, m) => fullyObservedCount(m) >= 10 },
-  { id:"bossAll",   name:"ボスハンター",   desc:"ボス7種すべてを解剖する",          reward:null,                                prog: st => [(st.bossTypes || []).length, 7], test: st => (st.bossTypes || []).length >= 7 },
+  { id:"bossAll",   name:"ボスハンター",   desc:"ボス8種すべてを解剖する",          reward:null,                                prog: st => [(st.bossTypes || []).length, 8], test: st => (st.bossTypes || []).length >= 8 },
   { id:"both10",    name:"二兎を追う者",   desc:"両方の注文を累計10回達成する",     reward:null,                                prog: st => [st.bothOrders || 0, 10],  test: st => (st.bothOrders || 0) >= 10 },
   { id:"expert1",   name:"熟練の証",       desc:"熟練ランをクリアする",             reward:null,                                prog: st => [st.expertClear || 0, 1],  test: st => (st.expertClear || 0) >= 1 },
   { id:"sales500k", name:"大繁盛",         desc:"累計売上が500,000Gに届く",         reward:null,                                prog: st => [st.sales, 500000],       test: st => st.sales >= 500000 },
   { id:"dissect200",name:"解剖の鬼",       desc:"累計200体を解剖する",              reward:null,                                prog: st => [st.dissections, 200],    test: st => st.dissections >= 200 },
   { id:"renoAll",   name:"改装完了",       desc:"店の改装をすべて終える",           reward:null,                                prog: (st, m) => [(m.reno || []).length, RENOVATIONS.length], test: (st, m) => (m.reno || []).length >= RENOVATIONS.length },
   { id:"appr20",    name:"弟子想い",       desc:"弟子の観察を累計20回使う",         reward:null,                                prog: st => [st.apprenticeUses || 0, 20], test: st => (st.apprenticeUses || 0) >= 20 },
+  { id:"sales1m",   name:"天下の解体屋",   desc:"累計売上が1,000,000Gに届く",       reward:null,                                prog: st => [st.sales, 1000000],      test: st => st.sales >= 1000000 },
+  { id:"dissect400",name:"解剖の神",       desc:"累計400体を解剖する",              reward:null,                                prog: st => [st.dissections, 400],    test: st => st.dissections >= 400 },
+  { id:"s100",      name:"目利きの極み",   desc:"累計でS品質の素材を100個取る",     reward:null,                                prog: st => [st.sCount, 100],         test: st => st.sCount >= 100 },
+  { id:"both30",    name:"二兎の達人",     desc:"両方の注文を累計30回達成する",     reward:null,                                prog: st => [st.bothOrders || 0, 30],  test: st => (st.bothOrders || 0) >= 30 },
+  { id:"bold300",   name:"豪快の極み",     desc:"大胆な手技を累計300回使う",        reward:null,                                prog: st => [st.bold, 300],           test: st => st.bold >= 300 },
+  { id:"observe25", name:"観察の達人",     desc:"全部位を観察しきった種を25種作る", reward:null,                                prog: (st, m) => [fullyObservedCount(m), 25], test: (st, m) => fullyObservedCount(m) >= 25 },
 ];
 function zukanCount(){ return Object.keys(loadZukan()).length; }
 function fullyObservedCount(meta){
