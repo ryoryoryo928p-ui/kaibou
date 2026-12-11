@@ -256,17 +256,23 @@ Object.assign(CARDS, {
   "骨ノコ":   { proc:3, cut:true,  bold:false, cat:"bone",       freshCost:2, desc:"処理3。品質は下がらないが鮮度を2消費する。血抜き前は噴く" },
   "塩漬け":   { proc:0, cut:false, bold:false, cat:"salt",       freshCost:1, desc:"その部位の品質が、これ以上下がらなくなる" },
 });
-const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","二度切り","熟練の血抜き","防腐薬を塗る","胃を開く","大鉈","氷結","手際"];
+const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","二度切り","熟練の血抜き","防腐薬を塗る","胃を開く","大鉈","氷結","手際","深呼吸","応急処置","集中"];
 // 店の格で解禁される上位カード（格が上がる楽しみ）
 Object.assign(CARDS, {
   "氷水":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, drawExtra:1, desc:"冷やす＋1枚引く。鮮度消費なし" },
   "蘇生薬":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, desc:"鮮度+3。鮮度消費なし" },
   "親方の包丁":{ proc:3, cut:true,  bold:false, cat:"careful", freshCost:1, qPlus:1, desc:"処理3・品質+1・事故なし。伝説の包丁" },
   "全身観察": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:1, desc:"ランダムな3部位を観察する。使うと消える" },
+  "深呼吸": { proc:0, cut:false, bold:false, cat:"breathe", freshCost:0, desc:"鮮度+1。使い切り" },
+  "応急処置": { proc:0, cut:false, bold:false, cat:"firstaid", freshCost:0, desc:"負傷した手札を全て回復する" },
+  "集中": { proc:0, cut:false, bold:false, cat:"focus", freshCost:1, desc:"手札を2枚引く" },
   "氷水+":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, drawExtra:2, desc:"進化。冷やす＋2枚引く" },
   "蘇生薬+":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, reviveN:5, desc:"進化。鮮度+5" },
   "親方の包丁+":{ proc:4, cut:true, bold:false, cat:"careful", freshCost:1, qPlus:1, desc:"進化。処理4・品質+1・事故なし" },
   "全身観察+": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:0, desc:"進化。鮮度消費なしでランダムな5部位を観察。使うと消える" },
+  "深呼吸+": { proc:0, cut:false, bold:false, cat:"breathe", freshCost:0, breathePlus:true, desc:"進化。鮮度+2、もう1枚引く。使い切り" },
+  "応急処置+": { proc:0, cut:false, bold:false, cat:"firstaid", freshCost:0, aidPlus:true, desc:"進化。負傷回復＋鮮度+1" },
+  "集中+": { proc:0, cut:false, bold:false, cat:"focus", freshCost:0, desc:"進化。鮮度消費なしで手札を2枚引く" },
 });
 const RANK_CARDS = [
   { name:"駆虫薬", minRank:1 }, { name:"塩漬け", minRank:1 }, { name:"氷水", minRank:1 },
@@ -318,6 +324,7 @@ const EVOLVE = {
   "血止め":"血止め+", "二枚刃":"二枚刃+", "標本瓶":"標本瓶+",
   "駆虫薬":"駆虫薬+", "止血帯":"止血帯+", "骨ノコ":"骨ノコ+", "塩漬け":"塩漬け+",
   "氷水":"氷水+", "蘇生薬":"蘇生薬+", "親方の包丁":"親方の包丁+", "全身観察":"全身観察+",
+  "深呼吸":"深呼吸+", "応急処置":"応急処置+", "集中":"集中+",
 };
 const EVOLVE_PRICE = 1200;
 function baseCard(name){ return name.endsWith("+") ? name.slice(0, -1) : name; } // 進化カードの素の名前
@@ -5269,6 +5276,28 @@ function playCard(handIdx){
     log("呪いの札を使ったが、何も起きなかった……。", "bad");
     if (isAction) endAction();
     drawCard(); afterPlay(); return;
+  }
+  if (def.cat === "breathe"){
+    S.freshness += def.breathePlus ? 2 : 1;
+    S.discard = S.discard.filter(c => c !== card);
+    const di = R.deckNames.indexOf(card.name);
+    if (di >= 0) R.deckNames.splice(di, 1);
+    log(`深呼吸した（鮮度+${def.breathePlus ? 2 : 1}、カードは消えた）。`, "good");
+    drawCard(); if (def.breathePlus) drawCard();
+    afterPlay(); return;
+  }
+  if (def.cat === "firstaid"){
+    let n = 0;
+    for (const c of S.hand) if (c.injured > 0){ c.injured = 0; n++; }
+    if (def.aidPlus) S.freshness += 1;
+    log(n ? `応急処置で手札${n}枚が回復した。` : "応急処置を使ったが、負傷した手札はなかった。", n ? "good" : "sys");
+    drawCard(); afterPlay(); return;
+  }
+  if (def.cat === "focus"){
+    log("集中した（手札を2枚引く）。", "sys");
+    if (isAction) endAction();
+    drawCard(); drawCard(); drawCard();
+    afterPlay(); return;
   }
   if (def.cat === "revive"){
     S.freshness += (def.reviveN || 3);
