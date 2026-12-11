@@ -4206,7 +4206,16 @@ function titleFor(clears){
 }
 // ---------- 店の格（累計スコアで上がる。格がないと来ない依頼がある） ----------
 const RANKS = [ { at:0, name:"駆け出し" }, { at:60000, name:"一人前" }, { at:200000, name:"熟練" }, { at:500000, name:"名店" }, { at:1200000, name:"伝説" } ];
-function rankOf(totalScore){ let r = 0; for (let i = 0; i < RANKS.length; i++) if ((totalScore || 0) >= RANKS[i].at) r = i; return r; }
+function rankOf(totalScore){
+  let r = 0; for (let i = 0; i < RANKS.length; i++) if ((totalScore || 0) >= RANKS[i].at) r = i;
+  // 格上げ条件：名店はボス5種解剖、伝説は実績20個
+  try {
+    const m = loadMeta();
+    if (r >= 3 && ((m.stats && m.stats.bossTypes) || []).length < 5) r = 2;
+    if (r >= 4 && (m.ach || []).length < 20) r = 3;
+  } catch(e){}
+  return r;
+}
 // ---------- 実績（遊んでたら貯まる系＋少し狙う系。報酬はデッキと怪物） ----------
 const ACHIEVEMENTS = [
   { id:"s20",       name:"職人の目",       desc:"累計でS品質の素材を20個取る",     reward:"初期デッキ「職人」解禁",           prog: st => [st.sCount, 20],          test: st => st.sCount >= 20 },
@@ -4501,7 +4510,7 @@ function startRun(){
   const challenges = meta.clears >= 1 && !selExpert ? selChallenges.slice(0, 3) : [];
   rollLineup.challenges = challenges;
   const expert = meta.clears >= 1 && selExpert && !selBossRush;
-  const bossRush = meta.clears >= 1 && selBossRush;
+  const bossRush = !!meta.legendClear && selBossRush;
   R = { day:0, money:SHOP.startMoney, rep:(challenges.includes("rep3") ? 3 : 5) + (hasReno("signboard") ? 1 : 0), totalSales:0, boldPlays:0,
         deckNames: START_DECKS[deckKey].cards.slice(), tools:[], items:{},
         deckType: deckKey, expert, bossRush, challenges: bossRush ? [] : challenges, lineup: bossRush ? shuffle(BOSS_POOL.slice().sort((a,b) => a.minRank - b.minRank).slice(-7).map(b => b.key)) : rollLineup(expert) };
@@ -6116,6 +6125,7 @@ function finishDay(){
     meta.clears += 1;
     if (R.expert) meta.bestScoreExpert = Math.max(meta.bestScoreExpert, score);
   if (R.bossRush && cleared && !meta.bossRushClear){ meta.bossRushClear = true; unlockNews.push("ボスラッシュ制覇！「神のデッキ」が解禁！"); }
+  if (cleared && rankOf(meta.totalScore || 0) >= 4 && !meta.legendClear){ meta.legendClear = true; unlockNews.push("伝説の格でクリア！「ボスラッシュ」が解禁！"); }
     else meta.bestScore = Math.max(meta.bestScore, score);
     saveMeta(meta);
     clearsNow = meta.clears;
@@ -6501,9 +6511,9 @@ function renderTitle(activeTab){
   const expertHtml = unlocked
     ? `<button class="choice" id="expertBtn" ${selExpert ? 'style="border-color:var(--bad)"' : ""}><b>熟練ラン：${selExpert ? "ON" : "OFF"}</b><br><span class="notgot">鮮度-1／注文の品質条件+1段階／売却価格×1.3／スコア×2</span></button>`
     : `<p class="notgot">熟練ランはクリアで解禁</p>`;
-  const bossRushHtml = unlocked
+  const bossRushHtml = meta.legendClear
     ? `<button class="choice" id="bossRushBtn" ${selBossRush ? 'style="border-color:var(--bad)"' : ""}><b>ボスラッシュ：${selBossRush ? "ON" : "OFF"}</b><br><span class="notgot">7日間すべてボス／夜ショップ半額／スコア×2</span></button>`
-    : `<p class="notgot">ボスラッシュはクリアで解禁</p>`;
+    : `<p class="notgot">ボスラッシュは伝説の格でクリアすると解禁</p>`;
   const challengeHtml = unlocked
     ? `<p style="margin-top:10px">⚔️ <b>チャレンジラン</b>（最大3つ・スコア倍率は掛け算${selChallenges.length ? `／現在 ×${challengeMult(selChallenges).toFixed(2)}` : ""}）</p><div class="decklist">` +
       CHALLENGES.map(c => `<button data-challenge="${c.id}" ${selChallenges.includes(c.id) ? 'style="border-color:var(--bad)"' : ""}>${selChallenges.includes(c.id) ? "✓ " : ""}${c.name} ×${c.mult}</button>`).join("") + `</div>`
