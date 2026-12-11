@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>怪物解剖屋</title>
 <style>
   :root{
@@ -11,6 +11,7 @@
     --warn:#e0b45c; --cont:#b07fe0;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{overscroll-behavior:none; touch-action:manipulation; -webkit-text-size-adjust:100%;}
   body{margin:0; background:var(--bg); color:var(--txt);
     font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
     font-size:14px; line-height:1.45;}
