@@ -118,18 +118,18 @@
     animation:warnFloat 2.6s ease-in-out .3s infinite alternate;}
   @keyframes warnFloat{from{transform:translate(-50%,0)}to{transform:translate(-50%,-6px)}}
   @keyframes dealIn{
-    0%{transform:translate(60px,-46px) rotate(14deg) rotateY(90deg) scale(.7);opacity:0}
-    45%{opacity:1}
-    70%{transform:translate(0,4px) rotate(-2deg) rotateY(0) scale(1.04)}
-    100%{transform:translate(0,0) rotate(0) rotateY(0) scale(1);opacity:1}
+    0%{transform:translate(46px,-34px) rotate(10deg) scale(.72);opacity:0}
+    55%{opacity:1}
+    75%{transform:translate(0,3px) rotate(-1.5deg) scale(1.03)}
+    100%{transform:translate(0,0) rotate(0) scale(1);opacity:1}
   }
   .card.deal{animation:dealIn .45s cubic-bezier(.2,1.4,.4,1) both;transform-origin:center bottom;will-change:transform,opacity}
   @keyframes blockPop{
-    0%{transform:scale(1);filter:brightness(1)}
-    35%{transform:scale(1.1);filter:brightness(1.9)}
-    100%{transform:scale(1);filter:brightness(1)}
+    0%{transform:scale(1)}
+    35%{transform:scale(1.08)}
+    100%{transform:scale(1)}
   }
-  .block.pop{animation:blockPop .55s ease-out both;position:relative;z-index:3;will-change:transform,filter}
+  .block.pop{animation:blockPop .45s ease-out both;position:relative;z-index:3}
   @keyframes floatUp{
     0%{transform:translate(-50%,0) scale(.8);opacity:0}
     20%{opacity:1;transform:translate(-50%,-14px) scale(1.12)}
