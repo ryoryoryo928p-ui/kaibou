@@ -123,13 +123,13 @@
     70%{transform:translate(0,4px) rotate(-2deg) rotateY(0) scale(1.04)}
     100%{transform:translate(0,0) rotate(0) rotateY(0) scale(1);opacity:1}
   }
-  .card.deal{animation:dealIn .45s cubic-bezier(.2,1.4,.4,1) both;transform-origin:center bottom}
+  .card.deal{animation:dealIn .45s cubic-bezier(.2,1.4,.4,1) both;transform-origin:center bottom;will-change:transform,opacity}
   @keyframes blockPop{
-    0%{transform:scale(1)}
-    35%{transform:scale(1.13);box-shadow:0 0 22px 6px rgba(255,205,60,.95)}
-    100%{transform:scale(1);box-shadow:none}
+    0%{transform:scale(1);filter:brightness(1)}
+    35%{transform:scale(1.1);filter:brightness(1.9)}
+    100%{transform:scale(1);filter:brightness(1)}
   }
-  .block.pop{animation:blockPop .55s ease-out both;position:relative;z-index:3}
+  .block.pop{animation:blockPop .55s ease-out both;position:relative;z-index:3;will-change:transform,filter}
   @keyframes floatUp{
     0%{transform:translate(-50%,0) scale(.8);opacity:0}
     20%{opacity:1;transform:translate(-50%,-14px) scale(1.12)}
@@ -5281,6 +5281,7 @@ function render(){
       btn.classList.add("deal");
       const fresh = S.hand.filter(x => x.dealAt && Date.now() - x.dealAt < 900);
       btn.style.animationDelay = (fresh.indexOf(c) * 80) + "ms";
+      c.dealAt = 0; // 再描画で再生しない
     }
     btn.disabled = (c.injured > 0 || S.phase !== "play" || S.petrified > 0);
     const proc = (S.mon.hardFlesh && baseCard(c.name) === "丁寧に切る") ? 0 : procOf(c.name); // 硬い身には丁寧な刃が入らない
