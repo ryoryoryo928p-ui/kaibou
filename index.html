@@ -363,6 +363,8 @@ const ITEMS = {
   "icebag":  { name:"氷袋",           price:1500, desc:"使うと鮮度+2" },
   "bandage": { name:"包帯",           price:1250, desc:"使うと負傷した手札を全部回復する" },
   "spray":   { name:"防腐スプレー",   price:1750, desc:"使うと選択中のブロックが腐りかけ(-1)を受けなくなる" },
+  "burner":  { name:"バーナー",       price:1500, desc:"使うと選択中のブロックの寄生虫を焼く（品質-1）" },
+  "cooler":  { name:"冷却スプレー",   price:1500, desc:"使うと選択中のブロックを冷やす（冷やすカードの代わり）" },
 };
 // 包丁が効く切る系カード
 const KNIFE_CUT = ["皮剥ぎ","骨切り","腹開き","丁寧に切る","押さえて切る","焼き切る","二度切り","二枚刃","鱗剥ぎ","大鉈","骨ノコ"];
@@ -4703,6 +4705,17 @@ function useItem(id){
     if (b.done || b.preserved) return;
     R.items[id] -= 1; b.preserved = true;
     log(`${b.def.label}に防腐スプレーを吹いた（腐りかけ無効）。`, "good");
+  } else if (id === "burner"){
+    if (b.done || !b.parasite) return;
+    R.items[id] -= 1; b.parasite = false; b.burned = true; b.qScore -= 1;
+    log(`${b.def.label}の寄生虫をバーナーで焼いた（品質-1）。`, "good");
+  } else if (id === "cooler"){
+    if (b.done) return;
+    R.items[id] -= 1;
+    S.chilled = true; S.stasis = true; b.cooledBlock = true;
+    if (b.slimy){ b.slimy = false; log(`${b.def.label}のヌメヌメが固まって剥がれた。`, "good"); }
+    if (S.mon.chillGate && !b.chilledGate){ b.chilledGate = true; log(`${b.def.label}を冷やし固めた！ 刃が通るようになった。`, "good"); }
+    log(`${b.def.label}に冷却スプレーを吹いた。`, "good");
   } else return;
   render();
 }
