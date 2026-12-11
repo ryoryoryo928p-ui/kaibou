@@ -5480,7 +5480,8 @@ function renderEnd(){
     secItem += rerollBtn;
     const shopTabs = [["add", "カード追加" + (sh.added ? "・済" : "")], ["remove", "削除" + (sh.removed ? "・済" : "")],
       ["evolve", "進化" + (sh.evolved ? "・済" : "")], ["tool", "道具"], ["item", "持ち込み"]];
-    html += `<h2>夜のショップ（所持金 ${R.money}G）</h2>
+    const rentNow = [5000, 9000, 15000, 24000, 38000][Math.min(4, rankOf(loadMeta().totalScore || 0))];
+    html += `<h2>夜のショップ（所持金 ${R.money}G／家賃 ${rentNow}G${R.money < rentNow ? `・あと${rentNow - R.money}G` : "・確保済み"}）</h2>
       <div class="tabs">${shopTabs.map(([k, label]) => `<button data-shoptab="${k}" class="${shopTab === k ? "on" : ""}">${label}</button>`).join("")}</div>
       ${shopTab === "add" ? secAdd : shopTab === "remove" ? secRemove : shopTab === "evolve" ? secEvolve : shopTab === "tool" ? secTool : secItem}
       <button class="bigbtn" id="nextBtn">${R.day+2}日目へ進む</button>`;
