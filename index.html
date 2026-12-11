@@ -4233,6 +4233,9 @@ const ACHIEVEMENTS = [
   { id:"both30",    name:"二兎の達人",     desc:"両方の注文を累計30回達成する",     reward:null,                                prog: st => [st.bothOrders || 0, 30],  test: st => (st.bothOrders || 0) >= 30 },
   { id:"bold300",   name:"豪快の極み",     desc:"大胆な手技を累計300回使う",        reward:null,                                prog: st => [st.bold, 300],           test: st => st.bold >= 300 },
   { id:"observe25", name:"観察の達人",     desc:"全部位を観察しきった種を25種作る", reward:null,                                prog: (st, m) => [fullyObservedCount(m), 25], test: (st, m) => fullyObservedCount(m) >= 25 },
+  { id:"bossRush1", name:"ボスハンターの極み", desc:"ボスラッシュをクリアする",     reward:"初期デッキ「神のデッキ」解禁",     prog: (st, m) => [m.bossRushClear ? 1 : 0, 1], test: (st, m) => !!m.bossRushClear },
+  { id:"tsuchi1",   name:"幻との邂逅",     desc:"ツチノコを解剖する",               reward:null,                                prog: () => [loadZukan()["ツチノコ"] ? 1 : 0, 1], test: () => !!loadZukan()["ツチノコ"] },
+  { id:"phoenix1",  name:"不死鳥狩り",     desc:"不死鳥を解剖する",                 reward:null,                                prog: () => [loadZukan()["不死鳥"] ? 1 : 0, 1], test: () => !!loadZukan()["不死鳥"] },
 ];
 function zukanCount(){ return Object.keys(loadZukan()).length; }
 function fullyObservedCount(meta){
