@@ -1284,6 +1284,110 @@ const MONSTERS = [
     { id:"B", client:"収集家", text:"悪魔の翼膜（右）と悪魔のツノ", mats:["悪魔の翼膜（右）","悪魔のツノ"], minQ:null, rep:0, bonus:2000 },
   ],
 },
+{ // 寄生花（熟練）：花粉で手札が見分けられない。花を先に取ると止まる
+  key:"pollenflower", tier:2, name:"寄生花", fresh:14, pollen:{ block:"flower" },
+  hint:"花粉で手札が見分けられない。花を先に解剖しきると花粉は止まる",
+  route:{ block:"stem", at:4, options:[
+    { id:"big", label:"大きく開く", desc:"処理値+1。寄生の心臓・蜜が取れる。茎の繊維は取れない。", procBonus:1, lost:["茎の繊維"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"茎の繊維が取れる。心臓は品質上限B。蜜は取れない。", procBonus:0, lost:["蜜"], caps:{ "寄生の心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"flower", label:"花", gauge:6, pos:[2,1], adj:["stem"], tags:{}, gim:"花粉で手札が見分けられない", counter:"花を解剖しきると花粉が止まる。冷やすでもその日は止まる",
+      mats:[{name:"花弁",price:700},{name:"花粉袋",price:900}] },
+    { id:"stem", label:"幹", gauge:9, pos:[2,2], adj:["flower","leafR","leafL","root"], tags:{splash:"self"}, gim:"半分で開き方分岐", counter:"注文を見て開き方を選ぶ",
+      mats:[{name:"寄生の心臓",price:1200,heart:{deadline:8}},{name:"蜜",price:800},{name:"茎の繊維",price:600}] },
+    { id:"leafR", label:"右葉", gauge:4, pos:[1,2], adj:["stem"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"葉（右）",price:400}] },
+    { id:"leafL", label:"左葉", gauge:4, pos:[3,2], adj:["stem"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"葉（左）",price:400}] },
+    { id:"root", label:"根", gauge:5, pos:[2,3], adj:["stem"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"寄生根",price:600},{name:"根の肉",price:400}] },
+  ],
+  orders:[
+    { id:"A", client:"薬屋", text:"花粉袋と寄生の心臓（品質B以上）", mats:["花粉袋","寄生の心臓"], minQ:"B", rep:1, bonus:1000 },
+    { id:"B", client:"織物屋", text:"茎の繊維と葉（右）", mats:["茎の繊維","葉（右）"], minQ:null, rep:0, bonus:1200 },
+  ],
+},
+{ // 鏡の騎士（名店）：鎧が刃を反射。鎧を割ると消える
+  key:"mirrorknight", tier:3, name:"鏡の騎士", fresh:16, reflect:{ block:"armor" },
+  hint:"鏡の鎧が刃を反射して切る系の処理が半分になる。鎧を解剖しきると反射は消える",
+  route:{ block:"torso", at:5, options:[
+    { id:"big", label:"大きく開く", desc:"処理値+1。騎士の心臓・鏡の核が取れる。胴の肉は取れない。", procBonus:1, lost:["胴の肉（騎士）"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"胴の肉が取れる。心臓は品質上限B。鏡の核は取れない。", procBonus:0, lost:["鏡の核"], caps:{ "騎士の心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:5, pos:[2,1], adj:["torso"], tags:{bite:true}, gim:"観察なしで切ると噛まれる", counter:"観察してから切る",
+      mats:[{name:"騎士の兜",price:900},{name:"目（騎士）",price:400}] },
+    { id:"armor", label:"鏡の鎧", gauge:7, pos:[2,2], adj:["head","torso","armR","armL"], tags:{shell:true}, gim:"刃を反射する", counter:"鎧を解剖しきると反射が消える。叩き割るが速い",
+      mats:[{name:"鏡の欠片",price:1000},{name:"鎧の破片",price:600}] },
+    { id:"torso", label:"胴", gauge:10, pos:[2,3], adj:["armor","legR","legL"], tags:{splash:"self"}, gim:"半分で開き方分岐", counter:"注文を見て開き方を選ぶ",
+      mats:[{name:"騎士の心臓",price:1400,heart:{deadline:8}},{name:"鏡の核",price:1500},{name:"胴の肉（騎士）",price:700}] },
+    { id:"armR", label:"右腕", gauge:5, pos:[1,2], adj:["armor"], tags:{grip:true}, gim:"握り込み", counter:"最初は丁寧に切る",
+      mats:[{name:"剣（騎士）",price:1100,grip:true},{name:"腕肉（騎士・右）",price:500}] },
+    { id:"armL", label:"左腕", gauge:5, pos:[3,2], adj:["armor"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"盾（騎士）",price:900},{name:"腕肉（騎士・左）",price:500}] },
+    { id:"legR", label:"右足", gauge:5, pos:[1,3], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉（騎士・右）",price:500}] },
+    { id:"legL", label:"左足", gauge:5, pos:[3,3], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉（騎士・左）",price:500}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"鏡の核と鏡の欠片", mats:["鏡の核","鏡の欠片"], minQ:null, rep:1, bonus:1400 },
+    { id:"B", client:"料理屋", text:"胴の肉（騎士）と脚肉（騎士・右）", mats:["胴の肉（騎士）","脚肉（騎士・右）"], minQ:null, rep:0, bonus:1600 },
+  ],
+},
+{ // 無貌の王（伝説）：注文が精算まで見えない
+  key:"facelessking", tier:4, name:"無貌の王", fresh:16, hiddenOrders:true,
+  hint:"顔がなく、注文の内容が精算まで分からない。小口注文だけは見える",
+  route:{ block:"torso", at:5, options:[
+    { id:"big", label:"大きく開く", desc:"処理値+1。王の心臓・無貌の仮面が取れる。胴の肉は取れない。", procBonus:1, lost:["胴の肉（王）"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"胴の肉が取れる。心臓は品質上限B。仮面は取れない。", procBonus:0, lost:["無貌の仮面"], caps:{ "王の心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:6, pos:[2,1], adj:["torso"], tags:{}, gim:"顔がない", counter:"特になし",
+      mats:[{name:"王冠",price:1500},{name:"無貌の皮",price:800}] },
+    { id:"torso", label:"胴", gauge:11, pos:[2,2], adj:["head","armR","armL","legR","legL"], tags:{splash:"self"}, gim:"半分で開き方分岐", counter:"注文が見えないので賭けになる",
+      mats:[{name:"王の心臓",price:1600,heart:{deadline:8}},{name:"無貌の仮面",price:1700},{name:"胴の肉（王）",price:800}] },
+    { id:"armR", label:"右腕", gauge:5, pos:[1,2], adj:["torso"], tags:{grip:true}, gim:"握り込み", counter:"最初は丁寧に切る",
+      mats:[{name:"王笏",price:1300,grip:true},{name:"腕肉（王・右）",price:600}] },
+    { id:"armL", label:"左腕", gauge:5, pos:[3,2], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"指輪（王）",price:1000},{name:"腕肉（王・左）",price:600}] },
+    { id:"legR", label:"右足", gauge:6, pos:[1,3], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉（王・右）",price:600}] },
+    { id:"legL", label:"左足", gauge:6, pos:[3,3], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉（王・左）",price:600}] },
+  ],
+  orders:[
+    { id:"A", client:"収集家", text:"？？？", mats:["無貌の仮面","王冠"], minQ:null, rep:1, bonus:1800 },
+    { id:"B", client:"料理屋", text:"？？？", mats:["胴の肉（王）","脚肉（王・右）"], minQ:null, rep:0, bonus:2000 },
+  ],
+},
+{ // 終末の騎士（伝説）：4手ごとに部位の品質-1。剣を取ると止まる
+  key:"doomknight", tier:4, name:"終末の騎士", fresh:17, doom:{ block:"swordArm", every:4 },
+  hint:"終末の瘴気が4手ごとにランダムな部位の品質を下げる。剣を持つ右腕を解剖しきると止まる",
+  route:{ block:"torso", at:5, options:[
+    { id:"big", label:"大きく開く", desc:"処理値+1。終末の心臓・黒い核が取れる。胴の肉は取れない。", procBonus:1, lost:["胴の肉（終末）"], caps:{} },
+    { id:"small", label:"小さく開く", desc:"胴の肉が取れる。心臓は品質上限B。黒い核は取れない。", procBonus:0, lost:["黒い核"], caps:{ "終末の心臓":"B" } },
+  ]},
+  blocks:[
+    { id:"head", label:"頭", gauge:6, pos:[2,1], adj:["torso"], tags:{bite:true}, gim:"観察なしで切ると噛まれる", counter:"観察してから切る",
+      mats:[{name:"終末の兜",price:1200},{name:"目（終末）",price:500}] },
+    { id:"torso", label:"胴", gauge:11, pos:[2,2], adj:["head","swordArm","armL","legR","legL"], tags:{splash:"self"}, gim:"半分で開き方分岐", counter:"注文を見て開き方を選ぶ",
+      mats:[{name:"終末の心臓",price:1700,heart:{deadline:8}},{name:"黒い核",price:1800},{name:"胴の肉（終末）",price:800}] },
+    { id:"swordArm", label:"右腕（剣）", gauge:6, pos:[1,2], adj:["torso"], tags:{grip:true}, gim:"終末の瘴気の源", counter:"右腕を解剖しきると瘴気が止まる",
+      mats:[{name:"終末の剣",price:1600,grip:true},{name:"腕肉（終末・右）",price:600}] },
+    { id:"armL", label:"左腕", gauge:5, pos:[3,2], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"終末の盾",price:1100},{name:"腕肉（終末・左）",price:600}] },
+    { id:"legR", label:"右足", gauge:6, pos:[1,3], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉（終末・右）",price:600}] },
+    { id:"legL", label:"左足", gauge:6, pos:[3,3], adj:["torso"], tags:{}, gim:"", counter:"特になし",
+      mats:[{name:"脚肉（終末・左）",price:600}] },
+  ],
+  orders:[
+    { id:"A", client:"退魔師", text:"黒い核と終末の剣", mats:["黒い核","終末の剣"], minQ:null, rep:1, bonus:1900 },
+    { id:"B", client:"料理屋", text:"胴の肉（終末）と脚肉（終末・右）", mats:["胴の肉（終末）","脚肉（終末・右）"], minQ:null, rep:0, bonus:2100 },
+  ],
+},
 ];
 const FRESH_BY_DAY = [12,12,13,13,14,14,18]; // 仕様の鮮度表（データ側 fresh と一致させる）
 
@@ -2887,6 +2991,75 @@ Object.assign(CARD_SPRITES, {
 function cardIcon(name, size){ return iconSvg(CARD_SPRITES[baseCard(name)], size || 40); }
 
 function itemIcon(id, size){ return iconSvg(ITEM_SPRITES[id], size || 24); }
+
+SPRITES["pollenflower"] = [
+"................",
+".....PP..PP.....",
+"....PPPPPPPP....",
+"....PPYPPYPP....",
+".....PPPPPP.....",
+".......GG.......",
+"..GG...GG...GG..",
+".GGGG..GG..GGGG.",
+".......GG.......",
+".......GG.......",
+"......GGGG......",
+".....GG..GG.....",
+"....GG....GG....",
+"................",
+"................",
+"................"];
+SPRITES["mirrorknight"] = [
+"................",
+"......SSSS......",
+".....SSSSSS.....",
+".....SKSSKS.....",
+"......SSSS......",
+"....CCCCCCCC....",
+"...CCWCCCCWCC...",
+"...CCCCCCCCCC...",
+"...CC.CCCC.CC...",
+"......CCCC......",
+".....CC..CC.....",
+".....CC..CC.....",
+"....CCC..CCC....",
+"................",
+"................",
+"................"];
+SPRITES["facelessking"] = [
+"................",
+"....Y.Y..Y.Y....",
+"....YYYYYYYY....",
+".....WWWWWW.....",
+".....WWWWWW.....",
+"......WWWW......",
+"....RRRRRRRR....",
+"...RRWRRRRWRR...",
+"...RRRRRRRRRR...",
+"...RR.RRRR.RR...",
+"......RRRR......",
+".....RR..RR.....",
+".....RR..RR.....",
+"....RRR..RRR....",
+"................",
+"................"];
+SPRITES["doomknight"] = [
+"................",
+"......KKKK......",
+".....KKKKKK.....",
+".....KRKKRK.....",
+"......KKKK......",
+"....KKKKKKKK..S.",
+"...KKWKKKKWKK.S.",
+"...KKKKKKKKKKS..",
+"...KK.KKKK.K....",
+"......KKKK......",
+".....KK..KK.....",
+".....KK..KK.....",
+"....KKK..KKK....",
+"................",
+"................",
+"................"];
 SPRITES["regen"] = [
 "................",
 ".....GG..GG.....",
@@ -3164,7 +3337,7 @@ const ACHIEVEMENTS = [
   { id:"gorgon",    name:"目を合わせない者", desc:"ゴルゴーンを石化せずに解剖しきる", reward:null,                             prog: st => [st.gorgonClean, 1],      test: st => st.gorgonClean >= 1 },
   { id:"rep10",     name:"評判の店",       desc:"評判10以上でクリアする",           reward:null,                                prog: st => [st.repClear, 1],         test: st => st.repClear >= 1 },
   { id:"zukan17",   name:"見聞",           desc:"17種の怪物を解剖する",             reward:null,                                prog: () => [zukanCount(), 17],       test: () => zukanCount() >= 17 },
-  { id:"zukan34",   name:"怪物博士",       desc:"全37種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 37],       test: () => zukanCount() >= 37 },
+  { id:"zukan34",   name:"怪物博士",       desc:"全41種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 41],       test: () => zukanCount() >= 41 },
   { id:"observe10", name:"観察眼",         desc:"全部位を観察しきった種を10種作る", reward:null,                                prog: (st, m) => [fullyObservedCount(m), 10], test: (st, m) => fullyObservedCount(m) >= 10 },
   { id:"bossAll",   name:"ボスハンター",   desc:"ボス8種すべてを解剖する",          reward:null,                                prog: st => [(st.bossTypes || []).length, 8], test: st => (st.bossTypes || []).length >= 8 },
   { id:"both10",    name:"二兎を追う者",   desc:"両方の注文を累計10回達成する",     reward:null,                                prog: st => [st.bothOrders || 0, 10],  test: st => (st.bothOrders || 0) >= 10 },
@@ -4404,6 +4577,10 @@ function playCard(handIdx){
     proc = 0;
     log("固まっていないので刃が通らない！ 先に冷やす／氷結で冷やし固める必要がある。", "bad");
   }
+  if (S.mon.reflect && !S.blocks[S.mon.reflect.block].done && key !== S.mon.reflect.block && KNIFE_CUT.includes(baseCard(card.name)) && proc > 0){
+    proc = Math.floor(proc / 2);
+    log("鏡の鎧が刃を反射した（処理は半分）。鎧を解剖しきると消える。", "bad");
+  }
   if (b.slimy && KNIFE_CUT.includes(baseCard(card.name)) && proc > 0){
     proc = Math.floor(proc / 2);
     log("ヌメヌメで刃が滑り、あまり進まなかった（処理は半分）。冷やすか焼き切るで除去できる。", "bad");
@@ -4487,6 +4664,14 @@ function playCard(handIdx){
 function dischargePeriod(remain){ return remain >= 4 ? 2 : remain >= 2 ? 3 : 4; } // サンダーバードの放電周期
 function endAction(){
   const mon = S.mon;
+  if (mon.doom && !S.blocks[mon.doom.block].done && S.actions > 0 && S.actions % mon.doom.every === 0){
+    const cand = mon.blocks.filter(d => !S.blocks[d.id].done && !S.blocks[d.id].missing);
+    if (cand.length){
+      const t = cand[Math.floor(Math.random() * cand.length)];
+      S.blocks[t.id].qScore -= 1;
+      log(`終末の瘴気が${t.label}を蝕んだ（品質-1）。`, "bad");
+    }
+  }
   // ゴルゴーンの目：3〜5手の周期で開閉する（状態は盤面に出ない。他部位の観察でのみ分かる）
   if (mon.gaze && !S.eyesExtracted){
     S.gazeTimer -= 1;
@@ -5289,7 +5474,7 @@ function renderTitle(activeTab){
       `}
     </div>
     <div id="paneZukan" style="display:${activeTab === "tabZukan" ? "" : "none"}">
-      <p class="notgot">解剖した種：${zukanCount()} / 37${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
+      <p class="notgot">解剖した種：${zukanCount()} / 41${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
       ${zHtml}
     </div>
     <div id="paneAch" style="display:${activeTab === "tabAch" ? "" : "none"}">
@@ -5596,14 +5781,16 @@ function render(){
   document.getElementById("menuBtn").addEventListener("click", () => { saveGame(); renderTitle(); });
 
   // 注文（素材ごとの状態つき。判定は精算と同一の orderCheck を使うので表示と結果がズレない）
-  document.getElementById("orders").innerHTML = mon.orders.map(o => {
+  document.getElementById("orders").innerHTML = (mon.hiddenOrders
+    ? mon.orders.map(o => `<div class="order"><span class="ttl">注文${o.id} ？？？</span><br>内容は精算まで分からない</div>`).join("")
+    : mon.orders.map(o => {
     const oe = effOrder(o);
     const chk = orderCheck(oe);
     const mats = oe.mats.map(name => `<span class="mstat">${matStatusText(name, oe)}</span>`).join("<br>");
     const rw = `評判${o.rep ? "+" + o.rep : "±0"}／ボーナス${o.bonus || 0}G`;
     const exNote = (oe.minQ && oe.minQ !== o.minQ) ? `<br><span class="mstat">熟練条件：品質${oe.minQ}以上</span>` : "";
     return `<div class="order ${chk.ok ? "ok" : ""}"><span class="ttl">注文${o.id} ${clientIcon(o.client, 26)}${o.client}</span> <span class="rw">${rw}</span><br>${o.text}${exNote}<br>${mats}</div>`;
-  }).join("") + `<div class="order ${smallOrderOk() ? "ok" : ""}"><span class="ttl">小口注文 常連客</span> <span class="rw">ボーナス800G／未達で評判-1</span><br>${S.smallMat ? `「${S.smallMat}」を品質B以上で` : "今日は小口注文なし"}</div>`;
+  }).join("")) + `<div class="order ${smallOrderOk() ? "ok" : ""}"><span class="ttl">小口注文 常連客</span> <span class="rw">ボーナス800G／未達で評判-1</span><br>${S.smallMat ? `「${S.smallMat}」を品質B以上で` : "今日は小口注文なし"}</div>`;
 
   // ボード
   boardEl.innerHTML = "";
@@ -5687,7 +5874,7 @@ function render(){
     c.dealAt = 0;
     btn.disabled = (c.injured > 0 || S.phase !== "play" || S.petrified > 0);
     const proc = (S.mon.hardFlesh && baseCard(c.name) === "丁寧に切る") ? 0 : procOf(c.name); // 硬い身には丁寧な刃が入らない
-    const hallucinating = S.mon.spores && S.actions < (S.hallucinateUntil || 0); // 幻覚胞子：手札が見分けられない
+    const hallucinating = (S.mon.spores && S.actions < (S.hallucinateUntil || 0)) || (S.mon.pollen && !S.blocks[S.mon.pollen.block].done && !S.blocks[S.mon.pollen.block].cooledBlock); // 幻覚胞子・花粉：手札が見分けられない
     btn.innerHTML = hallucinating
       ? `<div class="cname">？？？</div>
       <div class="cproc">？？？</div>
