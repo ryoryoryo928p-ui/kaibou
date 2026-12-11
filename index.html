@@ -330,7 +330,7 @@ const EVENTS = [
   { id:"poisonseason", name:"毒の季節",     desc:"毒袋の膨張が1手速い" },
   { id:"dry",          name:"乾燥した日",   desc:"鮮度-1、売却価格+10%" },
   { id:"insight",      name:"職人の閃き",   desc:"デッキのランダムな1枚が進化する" },
-  { id:"loss",         name:"道具の紛失",   desc:"デッキからランダムな1枚を失う（+400G）" },
+  { id:"loss",         name:"道具の紛失",   desc:"デッキからランダムな1枚を失う（+800G、進化カードなら+1600G）" },
   { id:"curse",        name:"呪いの荷物",   desc:"デッキに「呪いの札」が混ざる" },
 ];
 
@@ -4599,9 +4599,10 @@ function startDay(){
       R.deckNames[i] = EVOLVE[R.deckNames[i]];
     } else if (dayEvent.id === "loss"){
       const i = Math.floor(Math.random() * R.deckNames.length);
-      dayEvent = { ...dayEvent, note: `「${R.deckNames[i]}」を失くした（拾った人が400Gで買い取ってくれた）` };
+      const pay = R.deckNames[i].endsWith("+") ? 1600 : 800;
+      dayEvent = { ...dayEvent, note: `「${R.deckNames[i]}」を失くした（拾った人が${pay}Gで買い取ってくれた）` };
       R.deckNames.splice(i, 1);
-      R.money += 400;
+      R.money += pay;
     } else if (dayEvent.id === "curse"){
       R.deckNames.push("呪いの札");
       dayEvent = { ...dayEvent, note: "デッキに「呪いの札」が1枚混ざった（夜ショップで削除できる）" };
