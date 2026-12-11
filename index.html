@@ -2936,6 +2936,52 @@ SPRITES["hydra"] = [
 "................",
 "................",
 "................"];
+// 部位アイコン（汎用・種の色で着色）
+const PART_SPRITES = {
+  head:["....MMMM....","..MMMMMMMM..","..MRMMMMRM..","..MMMMMMMM..","...MWWWW M...","....MMMM...."],
+  torso:["...MMMMMM...","..MMMMMMMM..","..MMMRMMMM..","..MMMMMMMM..","..MMMMMMMM..","...MMMMMM..."],
+  arm:["....MMMM....","...MMMMMM...","...MMMM.....","..MMMM......","..MMM.......",".MM.M......."],
+  leg:["...MMMM.....","...MMMM.....","...MMMM.....","...MMMM.....","...MMMMMM...","..MMMMMMM..."],
+  wing:[".MM.........",".MMMM.......","..MMMMMM....","...MMMMMMM..","....MMMMMM..",".....MMMM..."],
+  tail:["..........MM","........MMMM","......MMMM..","....MMMM....","..MMMM......",".MMM........"],
+  shell:["....MMMM....","..MMMMMMMM..",".MMKMMMMKMM.",".MMMMMMMMMM.","..MMMMMMMM..","...MMMMMM..."],
+  tentacle:["....MMMM....","...MMMMMM...","....MMMM....","...MMMM.....","....MMMM....","...MM..MM..."],
+  fin:[".....MM.....","....MMMM....","...MMMMMM...","..MMMMMMMM..",".MMMMMMMMMM.","..MMMMMMMM.."],
+  horn:[".....MM.....","....MMMM....","....MMMM....","...MMMMMM...","..MMMMMMMM..","..MMMMMMMM.."],
+  body:["...MMMMMM...","..MMMMMMMM..",".MMMMMMMMMM.",".MMMMMMMMMM.","..MMMMMMMM..","...MMMMMM..."],
+};
+const SPECIES_COLOR = { slime:"#5aa7e0", goldslime:"#e8c33c", reddragon:"#c0392b", dragon:"#4a7c59",
+  octopus:"#8e5aa8", vampire:"#7a2e3a", unicorn:"#e8e2d4", merman:"#3a8a8a", crystalbutterfly:"#7fd4e8",
+  hydra:"#4a7c59", regen:"#6a8a4a", demon:"#5a2e6e", thunderbird:"#e8c33c", cyclops:"#a87a4a" };
+function partIcon(label, monKey){
+  let kind = "body";
+  if (/頭|首/.test(label)) kind = "head";
+  else if (/翼|羽/.test(label)) kind = "wing";
+  else if (/尾|しっぽ/.test(label)) kind = "tail";
+  else if (/甲羅|殻|背甲|腹甲/.test(label)) kind = "shell";
+  else if (/触手|足[0-9]|脚[0-9]/.test(label) && /蛸|触/.test(label)) kind = "tentacle";
+  else if (/ヒレ|鰭|エラ/.test(label)) kind = "fin";
+  else if (/角|ツノ/.test(label)) kind = "horn";
+  else if (/腕|手|前脚|前足/.test(label)) kind = "arm";
+  else if (/脚|足|後脚|後足|腰/.test(label)) kind = "leg";
+  else if (/胴|腹|胸|背中|体|幹|根|傘/.test(label)) kind = "torso";
+  const rows = PART_SPRITES[kind];
+  const col = SPECIES_COLOR[monKey] || "#9a8a6a";
+  let rects = "";
+  rows.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length){
+      const ch = row[x];
+      if (ch === "." || ch === " "){ x++; continue; }
+      let x2 = x;
+      while (x2 < row.length && row[x2] === ch) x2++;
+      const fill = ch === "M" ? col : (SPRITE_PAL[ch] || "#f0f");
+      rects += `<rect x="${x}" y="${y}" width="${x2-x}" height="1" fill="${fill}"/>`;
+      x = x2;
+    }
+  });
+  return `<svg width="26" height="15" viewBox="0 0 12 6" style="shape-rendering:crispEdges;vertical-align:-3px">${rects}</svg>`;
+}
 function spriteSvg(key, size){
   const rows = SPRITES[key];
   if (!rows) return "";
@@ -5457,7 +5503,7 @@ function render(){
       badges.push(`<span class="badge">${opt.label}</span>`);
     }
     if (b.done) badges.push(`<span class="badge good">解剖済</span>`);
-    div.innerHTML = `<span class="bname">${def.label}</span> <span class="gnum">${b.gauge}/${b.maxGauge}</span>
+    div.innerHTML = `${partIcon(def.label, mon.key)}<span class="bname">${def.label}</span> <span class="gnum">${b.gauge}/${b.maxGauge}</span>
       <div class="gauge"><i style="width:${Math.round(b.gauge / b.maxGauge * 100)}%"></i></div>
       <div class="mats">${mats}</div>
       <div class="gim ${b.observed ? "" : "vague"}">${b.done ? "" : (inkHidden ? "墨で様子が分からない" : (b.observed ? (def.gim || "") : "未観察：様子が分からない"))}</div>
