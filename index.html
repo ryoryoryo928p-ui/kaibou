@@ -4501,6 +4501,8 @@ function startDay(){
     if (def.tags && def.tags.burning) blocks[def.id].burning = true;
     if (def.tags && def.tags.thorn) blocks[def.id].thorn = true;
     if (def.chargedStart) blocks[def.id].charged = true;
+    { const rankDiff = Math.max(0, rankOf(loadMeta().totalScore || 0) - (mon.tier !== undefined ? mon.tier : 4));
+      if (rankDiff > 0) blocks[def.id].maxGauge = blocks[def.id].gauge = Math.round(blocks[def.id].gauge * (1 + 0.1 * rankDiff)); }
   }
   if (mon.frozenAll) for (const id in blocks) blocks[id].frozen = mon.frozenAll; // 氷漬けの凍結レイヤー
   if (mon.parasites) for (const id of mon.parasites) if (blocks[id]) blocks[id].parasite = true;
