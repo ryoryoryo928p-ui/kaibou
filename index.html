@@ -3313,7 +3313,8 @@ let R = null; // ラン: {day, money, rep, totalSales, deckNames[], tools[], dec
 let S = null; // 日: 解剖中の状態
 let selDeck = "standard"; // タイトル画面での初期デッキ選択（解禁後のみ有効）
 let selExpert = false;
-let setupMode = false; // 開店する→ラン設定（デッキ/熟練/チャレンジ）→開始    // タイトル画面での熟練ラントグル（解禁後のみ有効）
+let setupMode = false;
+let zukanFilter = "all"; // 解剖図鑑の格フィルタ // 開店する→ラン設定（デッキ/熟練/チャレンジ）→開始    // タイトル画面での熟練ラントグル（解禁後のみ有効）
 const logEl = document.getElementById("log");
 function log(msg, cls){
   const d = document.createElement("div");
@@ -5129,15 +5130,24 @@ function renderTitle(activeTab){
   const z = loadZukan();
   const names = Object.keys(z);
   const chartsOwned = loadMeta().charts || [];
-  const zHtml = names.length
-    ? names.map(n => {
+  const zFilterBtns = `<div class="decklist">` + [["all","全て"],["0","駆け出し"],["1","一人前"],["2","熟練"],["3","名店"],["4","伝説"],["boss","ボス・レア"]]
+    .map(([k, label]) => `<button data-zfilter="${k}" ${zukanFilter === k ? 'style="border-color:var(--acc)"' : ""}>${label}</button>`).join("") + `</div>`;
+  const zNames = names.filter(n => {
+    if (zukanFilter === "all") return true;
+    const m = MONSTERS.find(x => x.name === n);
+    if (!m) return false;
+    if (zukanFilter === "boss") return m.tier === undefined;
+    return m.tier === Number(zukanFilter);
+  });
+  const zHtml = zFilterBtns + (zNames.length
+    ? zNames.map(n => {
         const m = MONSTERS.find(x => x.name === n);
         const obsMem = ((loadMeta().observed || {})[n] || []).length;
         const prog = chartsOwned.includes(n) ? ' <span class="badge good">図あり</span>'
           : (m && !m.randomGimmicks) ? ` <span class="badge">図まであと${Math.max(0, chartNeed(m) - z[n].count)}回</span> <span class="badge">観察済み ${obsMem}/${m.blocks.length}部位</span>` : "";
         return `<p class="notgot">${m ? spriteSvg(m.key, 24) : "📖"} <b>${n}</b>（解剖 ${z[n].count} 回）${prog}<br>${z[n].hint}</p>`;
       }).join("")
-    : `<p class="notgot">まだ解剖した怪物はいない。</p>`;
+    : `<p class="notgot">この格の怪物はまだ解剖していない。</p>`);
   const sv = loadSave();
   const meta = loadMeta();
   const unlocked = meta.clears >= 1;
@@ -5200,12 +5210,12 @@ function renderTitle(activeTab){
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
     評判が0になると店は潰れる。怪物は毎回抽選で変わり、7日目には巨大なボスが来る。</p>
     <div class="tabs">
-      <button id="tabShop" class="${activeTab === "tabAch" ? "" : "on"}">お店</button>
-      <button id="tabZukan">解剖図鑑（${names.length}）</button>
+      <button id="tabShop" class="${activeTab === "tabAch" || activeTab === "tabZukan" ? "" : "on"}">お店</button>
+      <button id="tabZukan" class="${activeTab === "tabZukan" ? "on" : ""}">解剖図鑑（${names.length}）</button>
       <button id="tabHow">遊び方</button>
       <button id="tabAch" class="${activeTab === "tabAch" ? "on" : ""}">実績・店の格</button>
     </div>
-    <div id="paneShop" style="display:${activeTab === "tabAch" ? "none" : ""}">
+    <div id="paneShop" style="display:${activeTab === "tabAch" || activeTab === "tabZukan" ? "none" : ""}">
       ${setupMode ? `
       <p><b>ラン設定</b>（デッキと難易度を選んで開始）</p>
       ${deckHtml}
@@ -5222,7 +5232,7 @@ function renderTitle(activeTab){
       ${transferHtml}
       `}
     </div>
-    <div id="paneZukan" style="display:none">
+    <div id="paneZukan" style="display:${activeTab === "tabZukan" ? "" : "none"}">
       <p class="notgot">解剖した種：${zukanCount()} / 37${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
       ${zHtml}
     </div>
@@ -5323,6 +5333,8 @@ function renderTitle(activeTab){
       if (DEBUG) exitDebug(); else renderTitle();
     } catch (e) { alert("コードが正しくない"); }
   });
+  document.querySelectorAll("#titleSheet [data-zfilter]").forEach(b =>
+    b.addEventListener("click", () => { zukanFilter = b.dataset.zfilter; renderTitle("tabZukan"); }));
   const tabDefs = [["tabShop","paneShop"],["tabZukan","paneZukan"],["tabHow","paneHow"],["tabAch","paneAch"]];
   for (const [tid, pid] of tabDefs){
     document.getElementById(tid).addEventListener("click", () => {
