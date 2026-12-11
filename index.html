@@ -3312,7 +3312,8 @@ function variantDesc(v){
 let R = null; // ラン: {day, money, rep, totalSales, deckNames[], tools[], deckType, expert}
 let S = null; // 日: 解剖中の状態
 let selDeck = "standard"; // タイトル画面での初期デッキ選択（解禁後のみ有効）
-let selExpert = false;    // タイトル画面での熟練ラントグル（解禁後のみ有効）
+let selExpert = false;
+let setupMode = false; // 開店する→ラン設定（デッキ/熟練/チャレンジ）→開始    // タイトル画面での熟練ラントグル（解禁後のみ有効）
 const logEl = document.getElementById("log");
 function log(msg, cls){
   const d = document.createElement("div");
@@ -5190,14 +5191,20 @@ function renderTitle(activeTab){
       <button id="tabAch" class="${activeTab === "tabAch" ? "on" : ""}">実績・店の格</button>
     </div>
     <div id="paneShop" style="display:${activeTab === "tabAch" ? "none" : ""}">
-      <p class="notgot">🔊 音量　BGM <input type="range" id="bgmVol" min="0" max="100" value="${Math.round(bgmVol * 100)}" style="vertical-align:middle; width:110px;">　SE <input type="range" id="seVol" min="0" max="100" value="${Math.round(seVol * 100)}" style="vertical-align:middle; width:110px;"></p>
+      ${setupMode ? `
+      <p><b>ラン設定</b>（デッキと難易度を選んで開始）</p>
       ${deckHtml}
       ${expertHtml}
       ${challengeHtml}
+      <button class="bigbtn" id="beginBtn">この設定で1日目を始める</button>
+      <button class="subbtn" id="setupBackBtn">戻る</button>
+      ` : `
       ${sv ? `<button class="bigbtn" id="contBtn">つづきから（${sv.R.day+1}日目／評判${sv.R.rep}／${sv.R.money}G${sv.R.expert ? "／熟練ラン" : ""}）</button>` : ""}
       <button class="bigbtn" id="startBtn">開店する（7日間ラン開始）</button>
+      <p class="notgot">🔊 音量　BGM <input type="range" id="bgmVol" min="0" max="100" value="${Math.round(bgmVol * 100)}" style="vertical-align:middle; width:110px;">　SE <input type="range" id="seVol" min="0" max="100" value="${Math.round(seVol * 100)}" style="vertical-align:middle; width:110px;"></p>
       ${testHtml}
       ${transferHtml}
+      `}
     </div>
     <div id="paneZukan" style="display:none">
       <p class="notgot">解剖した種：${zukanCount()} / 37${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
@@ -5233,7 +5240,12 @@ function renderTitle(activeTab){
   if (bv) bv.addEventListener("input", () => { bgmVol = bv.value / 100; applyBgmVol(); saveVol(); });
   if (sv2) sv2.addEventListener("input", () => { seVol = sv2.value / 100; saveVol(); });
   if (sv2) sv2.addEventListener("change", () => se("tap"));
-  document.getElementById("startBtn").addEventListener("click", startRun);
+  const startBtnEl = document.getElementById("startBtn");
+  if (startBtnEl) startBtnEl.addEventListener("click", () => { setupMode = true; renderTitle(); });
+  const beginBtnEl = document.getElementById("beginBtn");
+  if (beginBtnEl) beginBtnEl.addEventListener("click", () => { setupMode = false; startRun(); });
+  const setupBackEl = document.getElementById("setupBackBtn");
+  if (setupBackEl) setupBackEl.addEventListener("click", () => { setupMode = false; renderTitle(); });
   const cb = document.getElementById("contBtn"); if (cb) cb.addEventListener("click", continueRun);
   document.querySelectorAll("#titleSheet [data-deck]").forEach(b =>
     b.addEventListener("click", () => { selDeck = b.dataset.deck; renderTitle(); }));
