@@ -3707,7 +3707,7 @@ function startDay(){
   }
   S = {
     mon, blocks,
-    freshness: mon.fresh - (R.expert ? 1 : 0) - (hasChallenge("freshDown") ? 2 : 0) + (R.tools.includes("icebox") ? 1 : 0)
+    freshness: mon.fresh - (R.day === 6 && !R.testMode ? 2 : 0) - (R.expert ? 1 : 0) - (hasChallenge("freshDown") ? 2 : 0) + (R.tools.includes("icebox") ? 1 : 0)
       - (variant && variant.id === "scarred" ? 2 : 0),
     actions:0,
     poison:0, poisonBurst:false, poisonResolved:false, chilled:false, stasis:false,
@@ -3768,7 +3768,7 @@ function startDay(){
   if (hasChart) log(`解剖図（${mon.name}）を持っている：全ブロックのギミック・対処法が最初から分かる。`, "good");
   log(`図鑑メモ：${mon.hint}`, "sys");
   if (R.day === 0 && !R.testMode){
-    const rent = [5000, 8000, 12000, 18000, 25000][Math.min(4, rankOf(loadMeta().totalScore || 0))];
+    const rent = [5000, 9000, 15000, 24000, 38000][Math.min(4, rankOf(loadMeta().totalScore || 0))];
     log(`今週の家賃は ${rent}G。7日目を終えたら払う。払えなければ評判-3だ。`, "sys");
   }
   // フレーバー：親方の一言と注文客の依頼
@@ -4816,7 +4816,7 @@ function finishDay(){
   // 家賃：クリア時に店の格に応じた家賃を払う。払えなければ評判-3
   let rentNote = "";
   if (!R.testMode && R.day === 6 && R.rep > 0){
-    const rent = [5000, 8000, 12000, 18000, 25000][Math.min(4, rankOf(loadMeta().totalScore || 0))];
+    const rent = [5000, 9000, 15000, 24000, 38000][Math.min(4, rankOf(loadMeta().totalScore || 0))];
     if (R.money >= rent){ R.money -= rent; rentNote = `家賃 ${rent}G を払った（残り ${R.money}G）`; }
     else { rentNote = `家賃 ${rent}G が払えない！ 評判-3（所持金 ${R.money}G）`; R.money = 0; R.rep = Math.max(1, R.rep - 3); }
   }
@@ -4875,7 +4875,7 @@ function finishDay(){
       }
       const saveAmt = Math.floor(R.totalSales * 0.2);
       meta.savings = (meta.savings || 0) + saveAmt;
-      unlockNews.push(`店の貯金に ${saveAmt}G 入った（このランの売上の2割）。タイトルの「実績・店の格」から改装に使える。`);
+      unlockNews.push(`店の貯金に ${saveAmt}G 入った（このランの売上の2割）。タイトルのお店タブから改装に使える。`);
     }
     for (const a of checkAchievements(meta))
       unlockNews.push(`実績「${a.name}」を達成！${a.reward ? " " + a.reward + "。" : ""}`);
