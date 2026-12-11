@@ -3585,6 +3585,13 @@ function drawCard(silent){
   drawn.dealSeq = (S.dealSeq = (S.dealSeq || 0) + 1);
   drawn.dealAt = Date.now();
   S.hand.push(drawn);
+  if (typeof setTimeout !== "undefined" && typeof document !== "undefined"){
+    const nowMs = Date.now();
+    if (!S.dealSeAt || nowMs - S.dealSeAt > 400) S.dealSeCount = 0;
+    S.dealSeAt = nowMs;
+    const dly = (S.dealSeCount++) * 80;
+    setTimeout(() => se("deal"), dly);
+  }
 }
 function procOf(name){
   let p = (baseCard(name) === "丁寧に切る" && R.tools.includes("whetstone")) ? 2 : CARDS[name].proc; // 研ぎ石
@@ -4823,7 +4830,7 @@ function se(name){
       o.connect(g).connect(seCtx.destination);
       o.start(t + (delay || 0)); o.stop(t + (delay || 0) + dur + 0.02);
     };
-    const noise = (dur, vol, freq) => {
+    const noise = (dur, vol, freq, delay) => {
       const len = Math.floor(seCtx.sampleRate * dur);
       const buf = seCtx.createBuffer(1, len, seCtx.sampleRate);
       const d = buf.getChannelData(0);
@@ -4832,9 +4839,10 @@ function se(name){
       const f = seCtx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq || 1800;
       const g = seCtx.createGain(); g.gain.value = (vol || 0.15) * seVol * 2;
       src.connect(f).connect(g).connect(seCtx.destination);
-      src.start(t);
+      src.start(t + (delay || 0));
     };
-    if (name === "tap") tone(880, 0.07, "triangle", 0.14);
+    if (name === "deal"){ noise(0.09, 0.12, 3200); tone(1400, 0.05, "triangle", 0.05, 0.02, 900); }
+    else if (name === "tap") tone(880, 0.07, "triangle", 0.14);
     else if (name === "cut"){ noise(0.12, 0.18, 2400); tone(300, 0.08, "sawtooth", 0.04, 0, 120); }
     else if (name === "get"){ tone(660, 0.09, "triangle", 0.1); tone(990, 0.14, "triangle", 0.1, 0.07); }
     else if (name === "coin"){ tone(1320, 0.07, "square", 0.05); tone(1760, 0.16, "square", 0.05, 0.06); }
