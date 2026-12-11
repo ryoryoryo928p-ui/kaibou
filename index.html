@@ -111,7 +111,7 @@
   .signboard .oyakata{color:#d8c9a3; font-size:13px; margin:6px 0 2px;}
   .signboard .rankline{color:#b7a67f; font-size:12px; margin:2px 0 0;}
   /* 警告ポップ（浮かび上がって数秒で消える。タップでも消える） */
-  #warnPop{position:fixed; left:50%; top:12%; width:min(92vw,440px); z-index:80;
+  #warnPop{position:fixed; left:50%; bottom:18%; width:min(92vw,440px); z-index:80;
     transform:translate(-50%,14px) scale(.97); opacity:0; pointer-events:none;
     background:#2b1616; border:2px solid #e5534b; border-radius:12px; padding:12px 16px;
     box-shadow:0 10px 32px rgba(0,0,0,.55); transition:transform .3s ease, opacity .3s ease;}
@@ -3334,7 +3334,7 @@ function nextWarn(){
   if (!w){ warnBusy = false; el.classList.remove("show"); return; }
   warnBusy = true;
   document.getElementById("warnTitle").textContent = w.title;
-  document.getElementById("warnBody").innerHTML = w.body;
+  document.getElementById("warnBody").innerHTML = w.body + `<div style="text-align:right;font-size:11px;opacity:.7;margin-top:6px">タップで閉じる</div>`;
   el.classList.add("show");
   warnTimer = setTimeout(dismissWarn, 3600);
 }
@@ -3741,6 +3741,10 @@ function startDay(){
   if (S.blocks[S.selected].missing)
     S.selected = mon.blocks.find(d => !S.blocks[d.id].missing).id;
   for (let i=0;i<handSize();i++) drawCard(true);
+  if (R.day === 0 && !S.hand.some(c => baseCard(c.name) === "観察")){
+    const idx = S.deck.findIndex(c => baseCard(c.name) === "観察");
+    if (idx >= 0){ const tmp = S.hand[0]; S.hand[0] = S.deck[idx]; S.deck[idx] = tmp; }
+  }
   document.getElementById("subtitle").textContent =
     `${R.day+1}日目：${mon.name}${variant ? "（" + variant.label + "）" : ""}${dayEvent ? "／" + dayEvent.name : ""}`;
   log(`■ ${R.day+1}日目：${mon.name}が運び込まれた。鮮度${S.freshness}。`, "sys");
@@ -3821,6 +3825,13 @@ function completeBlock(key){
     if (belly && !belly.done){ belly.qScore -= 1; log("甲羅を叩き割った反動で、腹の中身が傷んだ（腹の品質-1）", "bad"); }
   }
   const rotPenalty = (S.freshness <= 3 && !b.preserved && !R.tools.includes("preserve")) ? -1 : 0;
+  b.qNote = ["基本B",
+    b.carefulUsed ? "丁寧+1" : null,
+    b.drained ? "血抜き済" : null,
+    b.substituteUsed ? "代用-1・上限B" : null,
+    rotPenalty ? "腐りかけ-1" : null,
+    b.saltFloor !== undefined && b.saltFloor > -99 ? "塩漬けで保持" : null,
+  ].filter(Boolean).join("／");
   let base = Math.max(b.qScore + rotPenalty, b.saltFloor === undefined ? -99 : b.saltFloor); // 塩漬け：品質フロア
   if (mon.crystal) base += Math.floor(Math.random() * 3) - 1; // 結晶化で品質が跳ねる
   if (b.substituteUsed) base = Math.min(base, 0); // 代用手技は品質上限B
@@ -4742,7 +4753,7 @@ function finishDay(){
         * (S.priceMult || 1) // 個体差：老個体×0.8／傷だらけ・歴戦×1.2
         * (S.variant && S.variant.id === "fat" && m.name.includes("肉") ? 1.5 : 1)); // 肥えた個体：肉は×1.5
       o.price = price; total += price;
-      rows.push({ mat:m.name, q:o.q, price, order:atOrder });
+      rows.push({ mat:m.name, q:o.q, price, order:atOrder, note:b.qNote || "" });
     }
   }
   let repDelta = 0, bonusTotal = 0;
@@ -5288,7 +5299,7 @@ function renderEnd(){
   playBgm(st.cleared ? "clear" : st.gameOver ? "gameover" : "shop");
   const sheet = document.getElementById("endSheet");
   const rowsHtml = st.rows.length
-    ? st.rows.map(r => `<tr><td>${r.mat}${r.order ? "（注文）" : ""}</td><td>${r.q}</td><td class="r">${r.price}G</td></tr>`).join("")
+    ? st.rows.map(r => `<tr><td>${r.mat}${r.order ? "（注文）" : ""}<br><span class="notgot">${r.note || ""}</span></td><td>${r.q}</td><td class="r">${r.price}G</td></tr>`).join("")
     : `<tr><td colspan="3">売れた素材なし</td></tr>`;
   const ordersHtml = st.orderResults.map(r => {
     if (r.ok) return `注文${r.order.id}（${r.order.client}）：✅達成${r.order.rep ? `（評判+${r.order.rep}）` : ""}${r.order.bonus ? `（ボーナス+${r.order.bonus}G）` : ""}`;
@@ -5322,7 +5333,7 @@ function renderEnd(){
     html += sh.added
       ? `<p class="sumline">カード追加：済み</p>`
       : `<p>カードを1枚追加（${shopPrice(SHOP.addPrice)}G）</p>` + sh.choices.map(n =>
-          `<button class="choice" data-add="${n}" ${R.money < shopPrice(SHOP.addPrice) ? "disabled" : ""}><b>${n}</b> — ${CARDS[n].desc}</button>`).join("");
+          `<button class="choice" data-add="${n}" ${R.money < shopPrice(SHOP.addPrice) ? "disabled" : ""}>${cardIcon(n, 30)}<b>${n}</b>（処理${CARDS[n].proc}${CARDS[n].freshCost === 0 ? "・鮮度0" : ""}）— ${CARDS[n].desc}</button>`).join("");
     if (!sh.removed){
       const counts = {};
       for (const n of R.deckNames) counts[n] = (counts[n] || 0) + 1;
@@ -5336,7 +5347,7 @@ function renderEnd(){
       const evNames = Object.keys(evCounts).sort();
       html += evNames.length
         ? `<p>カードを1枚進化させる（${evolvePrice()}G）</p><div class="decklist">` + evNames.map(n =>
-            `<button data-evolve="${n}" ${R.money < evolvePrice() ? "disabled" : ""}>${n}×${evCounts[n]} → ${EVOLVE[n]}</button>`).join("") + `</div>`
+            `<button data-evolve="${n}" ${R.money < evolvePrice() ? "disabled" : ""}>${n}×${evCounts[n]} → ${EVOLVE[n]}（${CARDS[EVOLVE[n]] ? CARDS[EVOLVE[n]].desc : ""}）</button>`).join("") + `</div>`
         : `<p class="notgot">進化できるカードがない</p>`;
     } else html += `<p class="sumline">カード進化：済み</p>`;
     const toolList = Object.keys(TOOLS).filter(id => !R.tools.includes(id));
@@ -5347,7 +5358,7 @@ function renderEnd(){
     } else if (tUsed >= tLim){
       html += `<p class="sumline">道具の購入：済み</p>`;
     } else {
-      html += `<p>道具を買う（残り${tLim - tUsed}枠）</p>` + toolList.map(id =>
+      html += `<p>道具を買う（残り${tLim - tUsed}枠／所持上限${hasReno("toolshelf") ? 4 : 3}つ・現在${R.tools.length}つ）</p>` + toolList.map(id =>
         `<button class="choice" data-tool="${id}" ${R.money < shopPrice(TOOLS[id].price) ? "disabled" : ""}>${itemIcon(id, 26)}<b>${TOOLS[id].name}</b> ${shopPrice(TOOLS[id].price)}G — ${TOOLS[id].desc}</button>`).join("");
     }
     if (R.tools.length) html += `<p class="notgot">所持道具：${R.tools.map(id => TOOLS[id].name).join("、")}</p>`;
@@ -5557,7 +5568,8 @@ function render(){
       if (id === "knife" && S.knifeActive) dis = true;
       if (id === "bandage" && !S.hand.some(c => c.injured > 0)) dis = true;
       if (id === "spray" && (S.blocks[S.selected].done || S.blocks[S.selected].preserved)) dis = true;
-      return `<button data-useitem="${id}" ${dis ? "disabled" : ""}>${itemIcon(id, 22)}${ITEMS[id].name}×${R.items[id]}</button>`;
+      const why = id === "bandage" && dis && S.phase === "play" ? "（負傷した手札がない）" : id === "knife" && S.knifeActive ? "（使用中）" : "";
+      return `<button data-useitem="${id}" ${dis ? "disabled" : ""}>${itemIcon(id, 22)}${ITEMS[id].name}×${R.items[id]}${why}</button>`;
     }).join("");
     itemsEl.querySelectorAll("[data-useitem]").forEach(b =>
       b.addEventListener("click", () => useItem(b.dataset.useitem)));
@@ -5566,7 +5578,7 @@ function render(){
   document.getElementById("passBtn").textContent = S.petrified > 0 ? `${S.mon.gaze ? "石化" : "行動不能"}（あと${S.petrified}手）：様子見でやり過ごす` : "様子見（鮮度-1）";
   const pb = document.getElementById("prepBtn");
   pb.disabled = !(S.phase === "play" && (DEBUG || (S.actions === 0 && (S.mulliganUsed || 0) < (hasReno("prepRoom") ? 2 : 1))));
-  pb.textContent = DEBUG ? "手札シャッフル（DEBUG・何度でも）" : (S.mulliganUsed || 0) >= (hasReno("prepRoom") ? 2 : 1) ? "解剖準備：使用済み" : `解剖準備：手札を引き直す（残${(hasReno("prepRoom") ? 2 : 1) - (S.mulliganUsed || 0)}回）`;
+  pb.textContent = DEBUG ? "手札シャッフル（DEBUG・何度でも）" : (S.mulliganUsed || 0) >= (hasReno("prepRoom") ? 2 : 1) ? "解剖準備：使用済み" : S.actions > 0 ? "解剖準備：最初のカードを使う前だけ" : `解剖準備：手札を引き直す（残${(hasReno("prepRoom") ? 2 : 1) - (S.mulliganUsed || 0)}回）`;
   const ab = document.getElementById("apprenticeBtn");
   if (ab){
     ab.style.display = hasReno("apprentice") ? "" : "none";
