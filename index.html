@@ -321,7 +321,7 @@ const EVOLVE = {
 };
 const EVOLVE_PRICE = 1200;
 function baseCard(name){ return name.endsWith("+") ? name.slice(0, -1) : name; } // 進化カードの素の名前
-// 日替わりイベント（2日目以降、60%で発生。カードに影響するものもある）
+// 日替わりイベント（2日目以降、40%で発生。カードに影響するものもある）
 const EVENTS = [
   { id:"rain",         name:"雨の日",       desc:"鮮度+1" },
   { id:"market",       name:"市場の日",     desc:"売却価格+20%" },
@@ -3484,10 +3484,10 @@ function startDay(){
     const mem = (loadMeta().observed || {})[mon.name] || [];
     for (const id of mem) if (blocks[id]){ blocks[id].observed = true; blocks[id].inkSeen = true; }
   }
-  // 日替わりイベント（2日目以降、60%で発生。カード系はデッキ構築前に適用する）
+  // 日替わりイベント（2日目以降、40%で発生。カード系はデッキ構築前に適用する）
   let dayEvent = null;
   if (dbgPreservedEvent){ dayEvent = dbgPreservedEvent.event; dbgPreservedEvent = null; } // デバッグのモンスター変更時は出来事を引き継ぐ
-  else if (R.day >= 1 && Math.random() < (hasChallenge("eventDaily") ? 1 : 0.6)){
+  else if (R.day >= 1 && Math.random() < (hasChallenge("eventDaily") ? 1 : 0.4)){
     const pool = EVENTS.filter(ev => {
       if (ev.id === "insight") return R.deckNames.some(n => EVOLVE[n]);
       if (ev.id === "loss") return R.deckNames.length > 6;
