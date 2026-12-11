@@ -4784,7 +4784,7 @@ function finishDay(){
   if (!R.testMode && R.day === 6 && R.rep > 0){
     const rent = [5000, 8000, 12000, 18000, 25000][Math.min(4, rankOf(loadMeta().totalScore || 0))];
     if (R.money >= rent){ R.money -= rent; rentNote = `家賃 ${rent}G を払った（残り ${R.money}G）`; }
-    else { rentNote = `家賃 ${rent}G が払えない！ 評判-3（所持金 ${R.money}G）`; R.money = 0; R.rep -= 3; }
+    else { rentNote = `家賃 ${rent}G が払えない！ 評判-3（所持金 ${R.money}G）`; R.money = 0; R.rep = Math.max(1, R.rep - 3); }
   }
   const gameOver = R.rep <= 0;
   const cleared = !gameOver && (R.day === 6 || !!R.testMode); // 7日目を終えたらクリア（単体テストは1日で終了）
