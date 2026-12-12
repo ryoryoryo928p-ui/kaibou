@@ -4156,6 +4156,7 @@ function continueRun(){
   if (!d) return;
   R = d.R; S = d.S;
   R.items = R.items || {}; // 旧セーブ互換
+  S.reshuffles = S.reshuffles || 0; // 旧セーブ互換（無ければ0＝次の混ぜ直しが無料）
   if (!Array.isArray(R.lineup)) R.lineup = OLD_LINEUP.slice(); // 固定編成時代のセーブ互換
   if (!(S.mon && S.mon.randomGimmicks)){ // 悪魔はその日のギミック配置をセーブから引き継ぐ
     S.mon = lineupMonster(R.day); // データ定義への参照を張り直す
@@ -4841,7 +4842,7 @@ function startDay(){
     mon, blocks,
     freshness: mon.fresh - (R.day === 6 && !R.testMode ? 2 : 0) - (R.expert ? 1 : 0) - (hasChallenge("freshDown") ? 2 : 0) + (R.tools.includes("icebox") ? 1 : 0)
       - (variant && variant.id === "scarred" ? 2 : 0),
-    actions:0,
+    actions:0, reshuffles:0, // 山札の混ぜ直し回数（1日1回目は無料、2回目以降は鮮度-1）
     poison:0, poisonBurst:false, poisonResolved:false, chilled:false, stasis:false,
     observed:hasChart, route:null, mulliganUsed:0,
     variant, hasChart, knifeActive:false,
@@ -4916,13 +4917,18 @@ function startDay(){
   render();
 }
 
-// ---------- ドロー（山札切れ→混ぜ直しで鮮度-2） ----------
+// ---------- ドロー（山札切れ→混ぜ直し。その日1回目は無料、2回目以降は鮮度-1） ----------
 function drawCard(silent){
   if (S.deck.length === 0){
     if (S.discard.length === 0) return;
     S.deck = shuffle(S.discard); S.discard = [];
-    S.freshness -= 2;
-    if (!silent) log("山札が切れた。道具探しで時間が経ち、鮮度-2", "bad");
+    S.reshuffles = (S.reshuffles || 0) + 1; // 旧セーブ（カウンタなし）は0扱い＝次の混ぜ直しが無料
+    if (S.reshuffles === 1){
+      if (!silent) log("山札が切れた。捨て札を混ぜ直した（今日1回目は鮮度消費なし）", "sys");
+    } else {
+      S.freshness -= 1;
+      if (!silent) log("山札が切れた。道具探しで時間が経ち、鮮度-1", "bad");
+    }
   }
   const drawn = S.deck.pop();
   drawn.dealSeq = (S.dealSeq = (S.dealSeq || 0) + 1);
@@ -6606,7 +6612,7 @@ function renderTitle(activeTab){
     </div>
     <div id="paneHow" style="display:none">
       <p><b>目的</b>：7日間、毎日1体の怪物を解剖して部位を売る。評判が0になると店は潰れる。7日目のボスを捌けばクリア。</p>
-      <p><b>手番</b>：手札のカードを選んで、部位（ブロック）に使う。カードを使うたびに鮮度が減り（多くは-1）、山札から1枚引く。鮮度が尽きる前に必要な素材を取り切る。山札が切れると混ぜ直しで鮮度-2。</p>
+      <p><b>手番</b>：手札のカードを選んで、部位（ブロック）に使う。カードを使うたびに鮮度が減り（多くは-1）、山札から1枚引く。鮮度が尽きる前に必要な素材を取り切る。山札が切れると捨て札を混ぜ直す（その日1回目は鮮度消費なし、2回目以降は鮮度-1）。</p>
       <p><b>品質</b>：素材の品質は S＞A＞B＞C で、値段は ×1.5／×1.0／×0.7／×0.4。丁寧に切ると上がり、乱暴な手技・血まみれ・鮮度が残り少ない状態で取ると下がる。</p>
       <p><b>注文</b>：毎朝2件の注文が来る。素材が揃い、品質条件を満たせばボーナスと評判が入る。2件は両立しないことが多い——胴の「開き方」が排他ルートになっていて、片方を選ぶともう片方の素材は取れない。どちらに絞るかがこのゲームの芯。</p>
       <p><b>観察</b>：『観察』カードで部位を調べると、ギミックと対処法が分かる。初見の怪物ほど観察が効く。危ないギミックは初遭遇時に警告ポップが出る（1回だけ）。</p>
@@ -6868,7 +6874,7 @@ function render(){
     <span class="stat ${S.freshness <= 3 ? "danger" : ""}">鮮度 <b>${Math.max(0, S.freshness)}</b>${S.freshness <= 3 ? "（腐りかけ：完成部位の品質-1）" : ""}</span>
     <span class="stat">評判 <b>${R.rep}</b></span>
     <span class="stat">所持金 <b>${R.money}G</b></span>
-    <span class="stat">山札 <b>${S.deck.length}</b> / 捨て <b>${S.discard.length}</b></span>
+    <span class="stat">山札 <b>${S.deck.length}</b> / 捨て <b>${S.discard.length}</b>（混ぜ直し${(S.reshuffles || 0) === 0 ? "無料" : "鮮度-1"}）</span>
     <span class="stat">対象 <b>${S.blocks[S.selected].def.label}</b></span>`;
   if (mon.poison){
     const txt = S.poisonResolved ? "毒腺取得済" : S.poisonBurst ? "破裂！" : "●".repeat(S.poison) + "○".repeat(mon.poison.max - S.poison);
