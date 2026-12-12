@@ -4352,8 +4352,8 @@ function effMinQ(order){
 }
 function effOrder(o){
   const mq = effMinQ(o);
-  // B注文は金担当：ボーナス1.6倍（表示・精算ともここで一元化。注文データ自体は変えない）
-  const bonus = o.id === "B" ? Math.round((o.bonus || 0) * 1.6) : o.bonus;
+  // B注文は金担当：ボーナス2.2倍（表示・精算ともここで一元化。注文データ自体は変えない）
+  const bonus = o.id === "B" ? Math.round((o.bonus || 0) * 2.2) : o.bonus;
   return (mq === o.minQ && bonus === o.bonus) ? o : Object.assign({}, o, { minQ: mq, bonus });
 }
 
