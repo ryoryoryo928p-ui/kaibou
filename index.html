@@ -1543,17 +1543,17 @@ const MONSTERS = [
 },
 { // サンドワーム（名店）：毒袋ランダム＋汁跳ね
   key:"sandworm", tier:3, name:"サンドワーム", fresh:16, sandworm:true,
-  hint:"胴のどこかに毒袋が隠れている（観察で分かる）。胴を処理すると汁が跳ねて隣の品質-1。冷やすと防げる",
+  hint:"胴のどこかに毒袋が隠れている（観察で分かる）。冷やさずに切ると破裂して、その胴と隣の品質-2。冷やすか毒腺摘出で防げる（毒腺摘出ならワームの毒腺が取れる）。胴を処理すると汁が跳ねて隣の品質-1。冷やすと防げる",
   blocks:[
     { id:"head", label:"頭", gauge:6, pos:[2,1], adj:["body1"], tags:{bite:true}, gim:"観察なしで切ると噛まれる", counter:"観察してから切る",
       mats:[{name:"ワームの牙",price:1100},{name:"目（ワーム）",price:400}] },
-    { id:"body1", label:"胴1", gauge:7, pos:[2,2], adj:["head","body2"], tags:{splash:"self"}, gim:"汁が跳ねる", counter:"冷やしてから処理すると跳ねない",
+    { id:"body1", label:"胴1", gauge:7, pos:[2,2], adj:["head","body2"], tags:{splash:"self"}, gim:"汁が跳ねる", counter:"冷やしてから処理すると汁も毒袋も防げる。毒袋は毒腺摘出で無力化でき、ワームの毒腺が取れる",
       mats:[{name:"胴肉1（ワーム）",price:700}] },
-    { id:"body2", label:"胴2", gauge:7, pos:[2,3], adj:["body1","body3"], tags:{splash:"self"}, gim:"汁が跳ねる", counter:"冷やしてから処理すると跳ねない",
+    { id:"body2", label:"胴2", gauge:7, pos:[2,3], adj:["body1","body3"], tags:{splash:"self"}, gim:"汁が跳ねる", counter:"冷やしてから処理すると汁も毒袋も防げる。毒袋は毒腺摘出で無力化でき、ワームの毒腺が取れる",
       mats:[{name:"ポンプ式心臓",price:1500,heart:{deadline:9}},{name:"胴肉2（ワーム）",price:700}] },
-    { id:"body3", label:"胴3", gauge:7, pos:[1,3], adj:["body2","body4"], tags:{splash:"self"}, gim:"汁が跳ねる", counter:"冷やしてから処理すると跳ねない",
+    { id:"body3", label:"胴3", gauge:7, pos:[1,3], adj:["body2","body4"], tags:{splash:"self"}, gim:"汁が跳ねる", counter:"冷やしてから処理すると汁も毒袋も防げる。毒袋は毒腺摘出で無力化でき、ワームの毒腺が取れる",
       mats:[{name:"胴肉3（ワーム）",price:700}] },
-    { id:"body4", label:"胴4", gauge:7, pos:[1,2], adj:["body3","tail"], tags:{splash:"self"}, gim:"汁が跳ねる", counter:"冷やしてから処理すると跳ねない",
+    { id:"body4", label:"胴4", gauge:7, pos:[1,2], adj:["body3","tail"], tags:{splash:"self"}, gim:"汁が跳ねる", counter:"冷やしてから処理すると汁も毒袋も防げる。毒袋は毒腺摘出で無力化でき、ワームの毒腺が取れる",
       mats:[{name:"胴肉4（ワーム）",price:700}] },
     { id:"tail", label:"尾", gauge:6, pos:[1,1], adj:["body4"], tags:{thrash:{to:"body4"}}, gim:"暴れる", counter:"最初は丁寧に切るか冷やす",
       mats:[{name:"尾の肉（ワーム）",price:700},{name:"ワームの鱗",price:800}] },
@@ -5135,7 +5135,7 @@ function chooseRoute(id){
 function randomGimText(b){
   if (b.cerbGim) return `${b.cerbGim}が宿っている`;
   if (b.kyubiGim) return `${b.kyubiGim}が宿っている`;
-  if (b.sandPoison) return "毒袋が隠れている";
+  if (b.sandPoison) return b.sandPoisonBurst ? "毒袋が破裂した" : (b.sandPoisonNeutralized ? "毒袋は無力化済み" : "毒袋が隠れている");
   return null;
 }
 function gimDisplayText(b){
@@ -5533,7 +5533,13 @@ function playCard(handIdx){
   }
   if (def.cat === "specPoison"){
     b.specPoison = true;
-    if (S.mon.poison && key === S.mon.poison.block && !S.poisonResolved){
+    if (S.mon.sandworm && b.sandPoison && !b.sandPoisonBurst && !b.sandPoisonNeutralized){
+      // サンドワーム：毒袋を無力化し、完了時にワームの毒腺が取れる（無力化するまで素材表示には出さない）
+      b.sandPoisonNeutralized = true; b.gimRevealed = true;
+      b.extraMats = (b.extraMats || []).concat([{ name:"ワームの毒腺", price:1200, poisonGland:true, sandGland:true }]);
+      log("毒腺を摘出して毒袋を無力化した！ この胴を解剖し切ればワームの毒腺が取れる。", "good");
+    }
+    else if (S.mon.poison && key === S.mon.poison.block && !S.poisonResolved){
       S.poisonResolved = true; log("毒腺を摘出して毒袋を無力化した。もう膨らまない。", "good");
     } else log("毒腺摘出の手つきで進めた。", "sys");
   }
@@ -5619,9 +5625,17 @@ function playCard(handIdx){
   const cerbStopped = S.mon.cerberus && S.blocks.torso && S.blocks.torso.done;
   if (!cerbStopped && b.cerbGim === "火炎炉" && def.proc > 0 && !b.cooledBlock){ b.qScore -= 1; log("火炎炉の熱で焦げた（品質-1）。冷やすと防げる。", "bad"); }
   if (!cerbStopped && b.cerbGim === "石化眼" && (def.cat === "observe" || def.proc > 0) && !b.cerbFired){ b.cerbFired = true; S.petrified = 2; log("石化眼と目が合った！ 石にされた（2手）。", "bad"); }
-  if (S.mon.sandworm && def.proc > 0 && !b.cooledBlock && b.def.adj){
-    for (const aid of b.def.adj){ const ab = S.blocks[aid]; if (ab && !ab.done && !ab.missing){ ab.qScore -= 1; } }
-    log("汁が跳ねて隣の部位の品質-1（冷やすと防げる）。", "bad");
+  if (S.mon.sandworm && ["body1","body2","body3","body4"].includes(key) && def.proc > 0 && !b.cooledBlock){
+    if (b.sandPoison && def.cut && !b.sandPoisonBurst && !b.sandPoisonNeutralized){
+      // 毒袋破裂（1回だけ）：その胴と隣接が品質-2。この手の汁跳ね-1とは重ねない
+      b.sandPoisonBurst = true; b.gimRevealed = true;
+      b.qScore -= 2;
+      for (const aid of b.def.adj){ const ab = S.blocks[aid]; if (ab && !ab.done && !ab.missing){ ab.qScore -= 2; } }
+      log(`毒袋が破裂した！！ ${b.def.label}と隣の部位に毒が回った（品質-2。冷やすか毒腺摘出で防げた）`, "bad");
+    } else {
+      for (const aid of b.def.adj){ const ab = S.blocks[aid]; if (ab && !ab.done && !ab.missing){ ab.qScore -= 1; } }
+      log("汁が跳ねて隣の部位の品質-1（冷やすと防げる）。", "bad");
+    }
   }
   if (S.mon.arachne && def.proc > 0 && !b.observed){ proc = 0; log("糸に絡まって刃が通らない！ 先に観察が必要。", "bad"); }
   else if (b.thorn && def.proc > 0){
@@ -6938,7 +6952,8 @@ function render(){
     const mats = inkHidden
       ? def.mats.map(() => `<span class="mat">？？？</span>`).join("")
       : def.mats.concat(mon.vampire && S.vampRevealed && def.id === S.vampHeartBlock
-          ? [{ name: mon.vampire.heartName }] : []).map(m => {
+          ? [{ name: mon.vampire.heartName }] : [])
+        .concat(b.sandPoisonNeutralized ? (b.extraMats || []).filter(m => m.sandGland) : []).map(m => {
         if (b.obtained[m.name]) return `<span class="mat ${b.obtained[m.name].cont ? "cont" : "got"}">${m.name}${b.obtained[m.name].cont ? "・汚染" : "(" + b.obtained[m.name].q + ")"}</span>`;
         if (b.lost[m.name]) return `<span class="mat lost">${m.name}</span>`;
         return `<span class="mat">${m.name}</span>`;
@@ -6980,7 +6995,7 @@ function render(){
     div.innerHTML = `${partIcon(def.label, mon.key)}<span class="bname">${def.label}</span> <span class="gnum">${b.gauge}/${b.maxGauge}</span>
       <div class="gauge"><i style="width:${Math.round(b.gauge / b.maxGauge * 100)}%"></i></div>
       <div class="mats">${mats}</div>
-      <div class="gim ${b.observed ? "" : "vague"}">${b.done ? "" : (inkHidden ? "墨で様子が分からない" : (b.observed ? gimDisplayText(b) : "未観察：様子が分からない"))}</div>
+      <div class="gim ${b.observed ? "" : "vague"}">${b.done ? "" : (inkHidden ? "墨で様子が分からない" : ((b.observed || b.gimRevealed) ? gimDisplayText(b) : "未観察：様子が分からない"))}</div>
       ${(!b.done && b.observed && def.counter && !inkHidden) ? `<div class="counter">対処：${def.counter}</div>` : ""}
       <div class="badges">${badges.join("")}</div>`;
     div.addEventListener("click", () => { S.selected = def.id; render(); });
