@@ -4157,6 +4157,11 @@ function continueRun(){
   R = d.R; S = d.S;
   R.items = R.items || {}; // 旧セーブ互換
   S.reshuffles = S.reshuffles || 0; // 旧セーブ互換（無ければ0＝次の混ぜ直しが無料）
+  // 旧セーブ互換：小さく開いた後に保存された旧データにも、取得済みの肉へ一度だけ品質+1を適用する
+  if (S.route === "small" && !S.smallMeatBonus){
+    S.smallMeatBonus = true;
+    applySmallMeatBonusToObtained();
+  }
   if (!Array.isArray(R.lineup)) R.lineup = OLD_LINEUP.slice(); // 固定編成時代のセーブ互換
   if (!(S.mon && S.mon.randomGimmicks)){ // 悪魔はその日のギミック配置をセーブから引き継ぐ
     S.mon = lineupMonster(R.day); // データ定義への参照を張り直す
@@ -4847,7 +4852,7 @@ function startDay(){
     actions:0, reshuffles:0, // 山札の混ぜ直し回数（1日1回目は無料、2回目以降は鮮度-1）
     repStart: R.rep, // その日の開始時評判（精算の内訳表示用）
     poison:0, poisonBurst:false, poisonResolved:false, chilled:false, stasis:false,
-    observed:hasChart, route:null, mulliganUsed:0,
+    observed:hasChart, route:null, smallMeatBonus:false, mulliganUsed:0,
     variant, hasChart, knifeActive:false,
     powderShock:0, powderExplosions:0,
     gazeOpen: mon.gaze ? Math.random() < 0.5 : false,
@@ -5012,6 +5017,8 @@ function completeBlock(key){
     let score = base;
     if (b.cFixed) score = -1; // 大鉈：品質C固定（score -1 → C）
     else if (b.cFixedB) score = 0; // 大鉈+：品質B固定
+    // 小さく開いた日は肉素材の品質+1（品質固定・代用の上限Bは優先。老個体の上限Aは後段で適用）
+    else if (S.route === "small" && mat.includes("肉") && !b.substituteUsed) score += 1;
     // 凍結したまま取り出す：凍傷で品質-1。氷結した心臓だけは逆に+1（鮮度が止まっている）
     if (mon.frozenAll && b.frozen > 0){ if (m.iceHeart) score += 1; else score -= 1; }
     // 火炎炉が爆発していたら核は煤まみれ（品質C固定）
@@ -5102,6 +5109,24 @@ function completeBlock(key){
     log(`　取れなかった：${Object.entries(b.lost).map(([m,r])=>`${m}（${r}）`).join("、")}`, "sys");
 }
 
+// 小さく開いた日の肉素材品質+1：取得済みの肉へ一度だけ適用する（以後の取得は完了時に加算）
+// 品質固定（大鉈C／大鉈+B）・代用の上限B・老個体の上限A・汚染素材は優先して上げない
+function applySmallMeatBonusToObtained(){
+  const raised = [];
+  for (const b of Object.values(S.blocks)){
+    let cap = QRANK["S"];
+    if (b.cFixed) cap = QRANK["C"];
+    else if (b.cFixedB || b.substituteUsed) cap = QRANK["B"];
+    if (S.variant && S.variant.id === "old") cap = Math.min(cap, QRANK["A"]);
+    for (const name in (b.obtained || {})){
+      const o = b.obtained[name];
+      if (!name.includes("肉") || o.cont) continue;
+      if (QRANK[o.q] < cap){ o.q = QNAME[QRANK[o.q] + 1]; raised.push(`${name}(${o.q})`); }
+    }
+  }
+  return raised;
+}
+
 // 排他ルート到達チェック
 function checkRoute(key){
   const mon = S.mon;
@@ -5118,7 +5143,12 @@ function chooseRoute(id){
   S.route = id; S.phase = "play";
   document.getElementById("routeModal").classList.remove("show");
   const opt = mon.route.options.find(o => o.id === id);
-  log(`開き方：${opt.label}を選んだ。`, "sys");
+  log(`開き方：${opt.label}を選んだ。${id === "small" ? "肉素材の品質+1（取得済みの肉も含む）。" : ""}`, "sys");
+  if (id === "small" && !S.smallMeatBonus){
+    S.smallMeatBonus = true;
+    const raised = applySmallMeatBonusToObtained();
+    if (raised.length) log(`小さく開いたので、取得済みの肉が傷んでいなかった：${raised.join("、")}`, "good");
+  }
   // 別ブロックへの波及（大繭：大きく開くと繭糸層が傷む）
   if (opt.qPenalty){
     const tb = S.blocks[opt.qPenalty.block];
@@ -6763,7 +6793,7 @@ function renderRoute(){
   const sheet = document.getElementById("routeSheet");
   sheet.innerHTML = `<h2>${S.blocks[mon.route.block].def.label}の開き方を選ぶ（排他・選び直し不可）</h2>` +
     mon.route.options.map(o =>
-      `<button class="choice" data-route="${o.id}"><b>${o.label}</b><br>${o.desc}</button>`).join("");
+      `<button class="choice" data-route="${o.id}"><b>${o.label}</b><br>${o.desc}${o.id === "small" ? " 肉素材の品質+1（取得済みの肉も含む）。" : ""}</button>`).join("");
   document.getElementById("routeModal").classList.add("show");
   sheet.querySelectorAll("[data-route]").forEach(btn => {
     btn.addEventListener("click", () => chooseRoute(btn.dataset.route));
@@ -7006,7 +7036,7 @@ function render(){
     if (b.qScore < 0) badges.push(`<span class="badge bad">品質${b.qScore}</span>`);
     if (mon.route && def.id === mon.route.block && S.route){
       const opt = mon.route.options.find(o => o.id === S.route);
-      badges.push(`<span class="badge">${opt.label}</span>`);
+      badges.push(`<span class="badge">${opt.label}${S.route === "small" ? "・肉品質+1" : ""}</span>`);
     }
     if (b.done) badges.push(`<span class="badge good">解剖済</span>`);
     div.innerHTML = `${partIcon(def.label, mon.key)}<span class="bname">${def.label}</span> <span class="gnum">${b.gauge}/${b.maxGauge}</span>
