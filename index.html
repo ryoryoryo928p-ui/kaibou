@@ -247,7 +247,7 @@ const CARDS = {
   "大鉈":       { proc:3, cut:true,  bold:true,  cat:"bone",    freshCost:0, desc:"鮮度消費なしで切るが、取れる素材は品質C固定" },
   "氷結":       { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, desc:"冷やすの上位。帯電も完全に抜ける" },
   "手際":       { proc:0, cut:false, bold:false, cat:"draw",    freshCost:0, desc:"1枚引く。鮮度消費なし" },
-  "解剖図の写し":{ proc:0, cut:false, bold:false, cat:"observe", freshCost:1, desc:"個体の癖を全部開示（観察と同じ効果）" },
+  "解剖図の写し":{ proc:0, cut:false, bold:false, cat:"observe", freshCost:1, desc:"個体の癖を全部開示（噛みつき回避にはならない）" },
 };
 const INITIAL_DECK = ["血抜き","血抜き","皮剥ぎ","骨切り","腹開き","丁寧に切る","観察","冷やす","押さえて切る","焼き切る"];
 Object.assign(CARDS, {
@@ -4157,6 +4157,7 @@ function continueRun(){
   R = d.R; S = d.S;
   R.items = R.items || {}; // 旧セーブ互換
   S.reshuffles = S.reshuffles || 0; // 旧セーブ互換（無ければ0＝次の混ぜ直しが無料）
+  for (const id in S.blocks) if (S.blocks[id].observedToday === undefined) S.blocks[id].observedToday = false; // 旧セーブ互換
   // 旧セーブ互換：小さく開いた後に保存された旧データにも、取得済みの肉へ一度だけ品質+1を適用する
   if (S.route === "small" && !S.smallMeatBonus){
     S.smallMeatBonus = true;
@@ -4500,7 +4501,7 @@ function blockRt(def){
     firstTouched:false, bloodied:false, clawBroken:false, calmed:false,
     boldUsed:false, carefulUsed:false, smashed:false, preserved:false,
     stopped:false, specimen:false, fragileBroken:false, slimy:false, drainTimer:0, eyelidFrozen:false, lastBiteCycle:-1, cooledBlock:false,
-    charged: !!(def.tags && def.tags.charge), parasite:false, observed:false,
+    charged: !!(def.tags && def.tags.charge), parasite:false, observed:false, observedToday:false,
     specPoison:false, specHeart:false, scaleBonusUsed:false, scaledFirst:false,
     armor:0, frozen:0, cracks:0, chilledGate:false, inkSeen:false,
     furnaceChilled:false, furnaceChecked:false, extraMats:null, missing:false,
@@ -5177,6 +5178,11 @@ function gimDisplayText(b){
   if (b.sandPoison) return (b.def.gim ? b.def.gim + "／" : "") + t;
   return t;
 }
+// まだ観察する意味がある部位か（未観察／ランダム配置未判明／噛みつき部位で今日未観察）
+function needsObserve(x){
+  return !x.observed || (randomGimText(x) && !x.gimRevealed)
+    || !!(x.def.tags && x.def.tags.bite && !x.observedToday && !x.firstTouched);
+}
 function observeBlock(key, revealRandom){
   const b = S.blocks[key];
   if (!b) return false;
@@ -5186,12 +5192,20 @@ function observeBlock(key, revealRandom){
     const t = revealRandom === false ? null : randomGimText(b);
     if (t && !b.gimRevealed){
       b.gimRevealed = true;
+      b.observedToday = true; // 今日その部位を観察した（噛みつき回避に効く）
       log(`観察【${b.def.label}】${gimDisplayText(b)}／対処：${b.def.counter || "特になし"}`, "good");
+      return true;
+    }
+    // 知識（解剖図・記憶）があっても、噛みつき回避にはその日の観察が要る
+    if (revealRandom !== false && b.def.tags && b.def.tags.bite && !b.observedToday){
+      b.observedToday = true;
+      log(`観察【${b.def.label}】今日の動きを見切った。噛みつきは回避できる。`, "good");
       return true;
     }
     return false;
   }
   b.observed = true;
+  if (revealRandom !== false) b.observedToday = true; // 解剖図の写しは「今日の観察」には数えない
   if (revealRandom !== false && randomGimText(b)) b.gimRevealed = true;
   b.inkSeen = true; // 墨で隠れていても、観察した部位だけは様子が分かる
   log(`観察【${b.def.label}】${gimDisplayText(b) || "目立ったギミックはない"}／対処：${b.def.counter || "特になし"}`, "good");
@@ -5324,7 +5338,7 @@ function playCard(handIdx){
     } else {
       if (!observeBlock(key)) log(`${b.def.label}は観察済みだ。`, "sys");
       if (def.observeAdj || R.tools.includes("magnifier")){ // 観察+／拡大鏡：隣の部位1つも同時に見る
-        const nb = (b.def.adj || []).find(id => { const x = S.blocks[id]; return x && !x.done && !x.missing && (!x.observed || (randomGimText(x) && !x.gimRevealed)); });
+        const nb = (b.def.adj || []).find(id => { const x = S.blocks[id]; return x && !x.done && !x.missing && needsObserve(x); });
         if (nb) observeBlock(nb);
       }
     }
@@ -5384,7 +5398,7 @@ function playCard(handIdx){
   }
   if (def.cat === "observeAll"){
     const limit = card.name.endsWith("+") ? 5 : 3;
-    const cand = shuffle(S.mon.blocks.filter(d2 => { const x = S.blocks[d2.id]; return !x.done && !x.missing && (!x.observed || (randomGimText(x) && !x.gimRevealed)); }).slice());
+    const cand = shuffle(S.mon.blocks.filter(d2 => { const x = S.blocks[d2.id]; return !x.done && !x.missing && needsObserve(x); }).slice());
     let n = 0;
     for (const d2 of cand.slice(0, limit)) if (observeBlock(d2.id)) n++;
     S.observed = true;
@@ -5442,7 +5456,7 @@ function playCard(handIdx){
   // --- 最初の接触ギミック ---
   if (!b.firstTouched){
     b.firstTouched = true;
-    if (b.def.tags.bite && def.cut && !careful && !b.observed && !S.observed){
+    if (b.def.tags.bite && def.cut && !careful && !b.observedToday){ // 回避はその日の観察のみ（解剖図・記憶だけでは噛まれる）
       const targets = S.hand.filter(c => c.injured === 0);
       if (R.tools.includes("gloves")) log(`${b.def.label}が噛みついたが、革手袋が守った。`, "good");
       else if (targets.length){
@@ -6046,7 +6060,7 @@ document.getElementById("prepBtn").addEventListener("click", () => {
 });
 document.getElementById("apprenticeBtn").addEventListener("click", () => {
   if (!S || S.phase !== "play" || S.apprenticeUsed || !hasReno("apprentice")) return;
-  { const sb = S.blocks[S.selected]; if (sb.observed && !(randomGimText(sb) && !sb.gimRevealed)){ log("弟子「その部位はもう分かってますよ」", "sys"); return; } }
+  { const sb = S.blocks[S.selected]; if (!needsObserve(sb)){ log("弟子「その部位はもう分かってますよ」", "sys"); return; } }
   S.apprenticeUsed = true;
   { const m2 = loadMeta(); m2.stats.apprenticeUses = (m2.stats.apprenticeUses || 0) + 1; saveMeta(m2); }
   observeBlock(S.selected);
@@ -6681,7 +6695,7 @@ function renderTitle(activeTab){
       <p><b>観察</b>：『観察』カードで部位を調べると、ギミックと対処法が分かる。初見の怪物ほど観察が効く。危ないギミックは初遭遇時に警告ポップが出る（1回だけ）。</p>
       <p><b>解剖準備</b>：1日1回、最初の行動前だけ、手札を無料で引き直せる。</p>
       <p><b>夜のお店</b>：稼いだ金でカードの追加・除去・進化（1晩1枚、進化先はカードごとに固定）、永久の道具、使い切りの持ち込みアイテムが買える。</p>
-      <p><b>解剖図</b>：同じ種を3回（ボスは4回）解剖すると、その種の解剖図が完成する。持っている種は全ブロックのギミック・対処法が最初から分かる。悪魔だけは図が存在しない。観察した部位は次から観察しなくても分かる（部位ごとに記憶される）。</p>
+      <p><b>解剖図</b>：同じ種を3回（ボスは4回）解剖すると、その種の解剖図が完成する。持っている種は全ブロックのギミック・対処法が最初から分かる。悪魔だけは図が存在しない。観察した部位は次から観察しなくても分かる（部位ごとに記憶される）。ただし噛みつきの回避だけは、その日にその部位を観察しないと効かない（解剖図・記憶だけでは噛まれる。丁寧に切る／革手袋は従来通り）。</p>
       <p><b>日替わりイベント</b>：2日目以降、朝にその日の出来事が起きることがある（鮮度や価格の変動、カードの進化・紛失、お邪魔カードの混入など）。</p>
       <p><b>引き継ぎ</b>：ランをまたいで残るのは図鑑・解剖図・称号だけ。強さは引き継がない。</p>
       <p><b>店の格と実績</b>：スコアは全ラン累計で「店の格」に積み上がる。格が上がると、格がないと任せてもらえない怪物が依頼に来るようになる（最初は素直な顔ぶれだけ）。最終日に稼いだ分も格に効くから、ボス相手でも金を取りに行く意味がある。実績を達成すると上位デッキや新しい怪物が解禁される（タイトルの「実績・店の格」タブで進捗が見られる）。ラン終了時に売上の2割が「店の貯金」に入り、改装（選択肢が広がる永久要素）に使える。</p>
@@ -7039,6 +7053,11 @@ function render(){
     if (mon.route && def.id === mon.route.block && S.route){
       const opt = mon.route.options.find(o => o.id === S.route);
       badges.push(`<span class="badge">${opt.label}${S.route === "small" ? "・肉品質+1" : ""}</span>`);
+    }
+    if (def.tags && def.tags.bite && b.observed && !b.done && !b.firstTouched && !inkHidden){
+      badges.push(b.observedToday
+        ? `<span class="badge good">噛みつき見切り済み</span>`
+        : `<span class="badge bad">噛みつき注意：今日の観察で回避</span>`);
     }
     if (b.done) badges.push(`<span class="badge good">解剖済</span>`);
     div.innerHTML = `${partIcon(def.label, mon.key)}<span class="bname">${def.label}</span> <span class="gnum">${b.gauge}/${b.maxGauge}</span>
