@@ -1681,7 +1681,7 @@ const MONSTERS = [
       mats:[{name:"ケルベロスの牙2",price:1000},{name:"目（ケルベロス2）",price:500}] },
     { id:"head3", label:"頭3", gauge:6, pos:[3,1], adj:["torso"], tags:{bite:true}, gim:"何かが宿っている", counter:"観察で分かる",
       mats:[{name:"ケルベロスの牙3",price:1000},{name:"目（ケルベロス3）",price:500}] },
-    { id:"torso", label:"胴", gauge:14, pos:[2,2], adj:["head1","head2","head3","front","rear"], tags:{splash:"self"}, gim:"半分で開き方分岐", counter:"頭を落とすとゲージが半分になる",
+    { id:"torso", label:"胴", gauge:14, pos:[2,2], adj:["head1","head2","head3","front","rear"], tags:{splash:"self"}, gim:"半分で開き方分岐", counter:"頭を落とすと残りゲージが半分になる",
       mats:[{name:"ケルベロスの心臓",price:1700,heart:{deadline:9}},{name:"冥府の核",price:1800},{name:"胴の肉（ケルベロス）",price:900}] },
     { id:"front", label:"両前脚", gauge:6, pos:[1,3], adj:["torso"], tags:{grip:true}, gim:"握り込み", counter:"最初は丁寧に切る",
       mats:[{name:"ケルベロスの爪",price:1000,grip:true},{name:"前脚の肉（ケルベロス）",price:600}] },
@@ -4725,7 +4725,7 @@ function startDay(){
     if (def.tags && def.tags.thorn) blocks[def.id].thorn = true;
     if (def.chargedStart) blocks[def.id].charged = true;
     { const rankDiff = Math.max(0, rankOf(loadMeta().totalScore || 0) - (mon.tier !== undefined ? mon.tier : 4));
-      if (rankDiff > 0) blocks[def.id].maxGauge = blocks[def.id].gauge = Math.round(blocks[def.id].gauge * (1 + 0.1 * rankDiff)); }
+      if (rankDiff > 0) blocks[def.id].maxGauge = Math.round(def.gauge * (1 + 0.1 * rankDiff)); }
   }
   if (mon.frozenAll) for (const id in blocks) blocks[id].frozen = mon.frozenAll; // 氷漬けの凍結レイヤー
   if (mon.parasites) for (const id of mon.parasites) if (blocks[id]) blocks[id].parasite = true;
@@ -5124,12 +5124,38 @@ function chooseRoute(id){
 }
 
 // ---------- 観察（ブロック単位：ギミックと対処法を開示） ----------
-function observeBlock(key){
+// ランダム配置ギミック（ケルベロス／九尾／サンドワーム）は観察した時だけ実名が分かる。
+// 解剖図・観察記憶で最初から観察済みの部位は gimRevealed が立たないので実名は出ない。
+function randomGimText(b){
+  if (b.cerbGim) return `${b.cerbGim}が宿っている`;
+  if (b.kyubiGim) return `${b.kyubiGim}が宿っている`;
+  if (b.sandPoison) return "毒袋が隠れている";
+  return null;
+}
+function gimDisplayText(b){
+  const t = b.gimRevealed ? randomGimText(b) : null;
+  if (!t) return b.def.gim || "";
+  if (b.sandPoison) return (b.def.gim ? b.def.gim + "／" : "") + t;
+  return t;
+}
+function observeBlock(key, revealRandom){
   const b = S.blocks[key];
-  if (!b || b.observed) return false;
+  if (!b) return false;
+  if (b.observed){
+    // 解剖図・観察記憶で観察済みでも、ランダム配置だけは改めて観察すれば分かる
+    // （解剖図の写し経由 revealRandom===false では分からない）
+    const t = revealRandom === false ? null : randomGimText(b);
+    if (t && !b.gimRevealed){
+      b.gimRevealed = true;
+      log(`観察【${b.def.label}】${gimDisplayText(b)}／対処：${b.def.counter || "特になし"}`, "good");
+      return true;
+    }
+    return false;
+  }
   b.observed = true;
+  if (revealRandom !== false && randomGimText(b)) b.gimRevealed = true;
   b.inkSeen = true; // 墨で隠れていても、観察した部位だけは様子が分かる
-  log(`観察【${b.def.label}】${b.def.gim || "目立ったギミックはない"}／対処：${b.def.counter || "特になし"}`, "good");
+  log(`観察【${b.def.label}】${gimDisplayText(b) || "目立ったギミックはない"}／対処：${b.def.counter || "特になし"}`, "good");
   // 部位ごとの観察記憶：次に同じ種と当たった時、その部位は最初から観察済み（悪魔は配置が変わるので除く）
   if (!S.mon.randomGimmicks){
     const meta = loadMeta();
@@ -5253,13 +5279,13 @@ function playCard(handIdx){
   if (def.cat === "observe"){
     if (card.name === "解剖図の写し"){
       let n = 0;
-      for (const d2 of S.mon.blocks) if (observeBlock(d2.id)) n++;
+      for (const d2 of S.mon.blocks) if (observeBlock(d2.id, false)) n++; // 解剖図ではランダム配置は分からない
       S.observed = true;
       log(n ? "解剖図の写しで全ブロックの癖が分かった。" : "解剖図の写し：もう全部観察済みだ。", n ? "good" : "sys");
     } else {
       if (!observeBlock(key)) log(`${b.def.label}は観察済みだ。`, "sys");
       if (def.observeAdj || R.tools.includes("magnifier")){ // 観察+／拡大鏡：隣の部位1つも同時に見る
-        const nb = (b.def.adj || []).find(id => { const x = S.blocks[id]; return x && !x.done && !x.missing && !x.observed; });
+        const nb = (b.def.adj || []).find(id => { const x = S.blocks[id]; return x && !x.done && !x.missing && (!x.observed || (randomGimText(x) && !x.gimRevealed)); });
         if (nb) observeBlock(nb);
       }
     }
@@ -5319,7 +5345,7 @@ function playCard(handIdx){
   }
   if (def.cat === "observeAll"){
     const limit = card.name.endsWith("+") ? 5 : 3;
-    const cand = shuffle(S.mon.blocks.filter(d2 => !S.blocks[d2.id].observed && !S.blocks[d2.id].done && !S.blocks[d2.id].missing).slice());
+    const cand = shuffle(S.mon.blocks.filter(d2 => { const x = S.blocks[d2.id]; return !x.done && !x.missing && (!x.observed || (randomGimText(x) && !x.gimRevealed)); }).slice());
     let n = 0;
     for (const d2 of cand.slice(0, limit)) if (observeBlock(d2.id)) n++;
     S.observed = true;
@@ -5582,10 +5608,11 @@ function playCard(handIdx){
     else if (b.kyubiGim === "幻") S.hallucinateUntil = S.actions + 2;
     else if (b.kyubiGim === "魅了") setTimeout(() => { if (S && S.phase === "play"){ charmRandom(); render(); } }, 10);
   }
-  if (b.cerbGim && def.cat === "observe") log(`${b.def.label}には${b.cerbGim}が宿っている。`, "sys");
-  if (b.cerbGim === "火炎炉" && def.proc > 0 && !b.cooledBlock){ b.qScore -= 1; log("火炎炉の熱で焦げた（品質-1）。冷やすと防げる。", "bad"); }
-  if (b.cerbGim === "石化眼" && (def.cat === "observe" || def.proc > 0) && !b.cerbFired){ b.cerbFired = true; S.petrified = 2; log("石化眼と目が合った！ 石にされた（2手）。", "bad"); }
-  if (b.sandPoison && def.cat === "observe") log(`${b.def.label}の中に毒袋が見える！ 冷やしてから処理すれば安全。`, "sys");
+  // ケルベロスの宿り・サンドワームの毒袋の実名は observeBlock 側でログに出す（ここでは二重に出さない）
+  // 胴を処理し終えたら頭ギミックは全て止まる（ヒント通り）
+  const cerbStopped = S.mon.cerberus && S.blocks.torso && S.blocks.torso.done;
+  if (!cerbStopped && b.cerbGim === "火炎炉" && def.proc > 0 && !b.cooledBlock){ b.qScore -= 1; log("火炎炉の熱で焦げた（品質-1）。冷やすと防げる。", "bad"); }
+  if (!cerbStopped && b.cerbGim === "石化眼" && (def.cat === "observe" || def.proc > 0) && !b.cerbFired){ b.cerbFired = true; S.petrified = 2; log("石化眼と目が合った！ 石にされた（2手）。", "bad"); }
   if (S.mon.sandworm && def.proc > 0 && !b.cooledBlock && b.def.adj){
     for (const aid of b.def.adj){ const ab = S.blocks[aid]; if (ab && !ab.done && !ab.missing){ ab.qScore -= 1; } }
     log("汁が跳ねて隣の部位の品質-1（冷やすと防げる）。", "bad");
@@ -5696,7 +5723,7 @@ function endAction(){
     const i = Math.floor(Math.random() * S.hand.length);
     if (S.hand[i] && S.hand[i].name !== "呪いの札"){ log(`腹頭が呪いを唱えた！ 手札の「${S.hand[i].name}」が呪いの札になった。`, "bad"); S.hand[i] = { name:"呪いの札", injured:0 }; }
   }
-  if (mon.cerberus){
+  if (mon.cerberus && !(S.blocks.torso && S.blocks.torso.done)){ // 胴を処理し終えたら頭ギミックは全て止まる
     for (const id of ["head1","head2","head3"]){
       const hb = S.blocks[id];
       if (!hb || hb.done || hb.missing) continue;
@@ -5719,8 +5746,12 @@ function endAction(){
   if (mon.cerberus && !S.cerbWeakened && ["head1","head2","head3"].some(id => S.blocks[id].done)){
     S.cerbWeakened = true;
     const t = S.blocks.torso;
-    t.gauge = Math.ceil(t.gauge / 2);
-    log("頭を落としたことで胴に刃が通りやすくなった！（胴ゲージ半分）", "good");
+    if (!t.done){
+      // gaugeは進捗なので、残り（maxGauge-gauge）が半分になるよう進める
+      t.gauge = t.maxGauge - Math.ceil((t.maxGauge - t.gauge) / 2);
+      log("頭を落としたことで胴に刃が通りやすくなった！（胴の残りゲージ半分）", "good");
+      checkRoute("torso"); // 半減で分岐点を超えたら開き方を選ばせる
+    }
   }
   if (mon.bonefish && S.actions > mon.bonefish.escapeAt && S.phase === "play"){
     log("ボーンフィッシュが動き出して逃げてしまった…！", "bad");
@@ -5737,7 +5768,7 @@ function endAction(){
         bb.reburn = (bb.reburn || 0) + 1;
         if (bb.reburn >= 2){ bb.burning = true; bb.reburn = 0; log(`${d.label}が再び燃え上がった！`, "bad"); }
       }
-      if (bb && !bb.armorBroken && bb.gauge <= bb.maxGauge / 2 && !bb.done){ bb.armorBroken = true; bb.burning = false; log(`${d.label}の炎の鎧が壊れた！ もう燃えない。`, "good"); }
+      if (bb && !bb.armorBroken && bb.gauge >= bb.maxGauge / 2 && !bb.done){ bb.armorBroken = true; bb.burning = false; log(`${d.label}の炎の鎧が壊れた！ もう燃えない。`, "good"); }
     }
   }
   if (mon.phoenix && !S.blocks[mon.phoenix.heartBlock].done && S.actions > mon.phoenix.escapeAt && S.phase === "play"){
@@ -5962,7 +5993,7 @@ document.getElementById("prepBtn").addEventListener("click", () => {
 });
 document.getElementById("apprenticeBtn").addEventListener("click", () => {
   if (!S || S.phase !== "play" || S.apprenticeUsed || !hasReno("apprentice")) return;
-  if (S.blocks[S.selected].observed){ log("弟子「その部位はもう分かってますよ」", "sys"); return; }
+  { const sb = S.blocks[S.selected]; if (sb.observed && !(randomGimText(sb) && !sb.gimRevealed)){ log("弟子「その部位はもう分かってますよ」", "sys"); return; } }
   S.apprenticeUsed = true;
   { const m2 = loadMeta(); m2.stats.apprenticeUses = (m2.stats.apprenticeUses || 0) + 1; saveMeta(m2); }
   observeBlock(S.selected);
@@ -6943,7 +6974,7 @@ function render(){
     div.innerHTML = `${partIcon(def.label, mon.key)}<span class="bname">${def.label}</span> <span class="gnum">${b.gauge}/${b.maxGauge}</span>
       <div class="gauge"><i style="width:${Math.round(b.gauge / b.maxGauge * 100)}%"></i></div>
       <div class="mats">${mats}</div>
-      <div class="gim ${b.observed ? "" : "vague"}">${b.done ? "" : (inkHidden ? "墨で様子が分からない" : (b.observed ? (def.gim || "") : "未観察：様子が分からない"))}</div>
+      <div class="gim ${b.observed ? "" : "vague"}">${b.done ? "" : (inkHidden ? "墨で様子が分からない" : (b.observed ? gimDisplayText(b) : "未観察：様子が分からない"))}</div>
       ${(!b.done && b.observed && def.counter && !inkHidden) ? `<div class="counter">対処：${def.counter}</div>` : ""}
       <div class="badges">${badges.join("")}</div>`;
     div.addEventListener("click", () => { S.selected = def.id; render(); });
