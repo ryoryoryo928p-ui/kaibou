@@ -4352,7 +4352,9 @@ function effMinQ(order){
 }
 function effOrder(o){
   const mq = effMinQ(o);
-  return mq === o.minQ ? o : Object.assign({}, o, { minQ: mq });
+  // B注文は金担当：ボーナス1.6倍（表示・精算ともここで一元化。注文データ自体は変えない）
+  const bonus = o.id === "B" ? Math.round((o.bonus || 0) * 1.6) : o.bonus;
+  return (mq === o.minQ && bonus === o.bonus) ? o : Object.assign({}, o, { minQ: mq, bonus });
 }
 
 // ---------- 個体差バリアント（1日1つ抽選。ボス＝最終日はなし） ----------
@@ -4843,6 +4845,7 @@ function startDay(){
     freshness: mon.fresh - (R.day === 6 && !R.testMode ? 2 : 0) - (R.expert ? 1 : 0) - (hasChallenge("freshDown") ? 2 : 0) + (R.tools.includes("icebox") ? 1 : 0)
       - (variant && variant.id === "scarred" ? 2 : 0),
     actions:0, reshuffles:0, // 山札の混ぜ直し回数（1日1回目は無料、2回目以降は鮮度-1）
+    repStart: R.rep, // その日の開始時評判（精算の内訳表示用）
     poison:0, poisonBurst:false, poisonResolved:false, chilled:false, stasis:false,
     observed:hasChart, route:null, mulliganUsed:0,
     variant, hasChart, knifeActive:false,
@@ -6133,10 +6136,20 @@ function finishDay(){
     }
   }
   let repDelta = 0, bonusTotal = 0;
-  for (const r of orderResults) if (r.ok){ repDelta += r.order.rep; bonusTotal += (r.order.bonus || 0); }
-  if (orderResults.every(r => !r.ok) && !R.tools.includes("soundproof")) repDelta -= 2;
+  const repNotes = [];
+  if (mon.poison && S.poisonBurst) repNotes.push("毒袋破裂 -1"); // 日中に適用済み（repDeltaには含めない）
+  for (const r of orderResults) if (r.ok){
+    repDelta += r.order.rep; bonusTotal += (r.order.bonus || 0);
+    if (r.order.rep) repNotes.push(`注文${r.order.id}達成 +${r.order.rep}`);
+  }
+  if (orderResults.every(r => r.ok)){ repDelta += 1; repNotes.push("両方達成 +1"); }
+  repDelta -= 1; repNotes.push("維持費 -1"); // 評判は放っておくと下がる。A達成+1で相殺して維持
+  if (orderResults.every(r => !r.ok)){
+    if (R.tools.includes("soundproof")) repNotes.push("両方未達（防音壁で-2なし）");
+    else { repDelta -= 2; repNotes.push("両方未達 -2"); }
+  }
   const smallOk = smallOrderOk();
-  if (S.smallMat){ if (smallOk) bonusTotal += 800; else repDelta -= 1; }
+  if (S.smallMat){ if (smallOk) bonusTotal += 800; else { repDelta -= 1; repNotes.push("小口未達 -1"); } }
   if (S.event && S.event.id === "crowd") bonusTotal = Math.round(bonusTotal * 1.5); // 客足の多い日
   total += bonusTotal; // 注文ボーナスは売上に上乗せ
   // 名札（骸骨）：見つかっていれば身元が判明し、遺族から謝礼（評判+1／+500G）
@@ -6145,15 +6158,17 @@ function finishDay(){
     const f = findMat("名札");
     if (f.st === "got" && !f.o.cont){
       nameTagFound = true;
-      repDelta += 1;
+      repDelta += 1; repNotes.push("名札の謝礼 +1");
       total += 500;
       rows.push({ mat:"名札（身元判明・遺族から謝礼）", q:f.o.q, price:500, order:false });
     }
   }
   if (mon.fakeTag){
     const f = findMat("名札（偽物）");
-    if (f.st === "got" && !f.o.cont){ repDelta -= 1; rows.push({ mat:"名札（偽物だった…評判-1）", q:f.o.q, price:0, order:false }); }
+    if (f.st === "got" && !f.o.cont){ repDelta -= 1; repNotes.push("偽物の名札 -1"); rows.push({ mat:"名札（偽物だった…評判-1）", q:f.o.q, price:0, order:false }); }
   }
+  const repDayStart = (S.repStart !== undefined) ? S.repStart
+    : R.rep + ((mon.poison && S.poisonBurst) ? 1 : 0); // 旧セーブ互換
   R.rep += repDelta;
   R.money += total;
   R.totalSales += total;
@@ -6162,7 +6177,9 @@ function finishDay(){
   if (!R.testMode && R.day === 6 && R.rep > 0){
     const rent = [5000, 9000, 15000, 24000, 38000][Math.min(4, rankOf(loadMeta().totalScore || 0))];
     if (R.money >= rent){ R.money -= rent; rentNote = `家賃 ${rent}G を払った（残り ${R.money}G）`; }
-    else { rentNote = `家賃 ${rent}G が払えない！ 評判-3（所持金 ${R.money}G）`; R.money = 0; R.rep = Math.max(1, R.rep - 3); }
+    else { rentNote = `家賃 ${rent}G が払えない！ 評判-3（所持金 ${R.money}G）`; R.money = 0;
+      const repBeforeRent = R.rep; R.rep = Math.max(1, R.rep - 3);
+      repNotes.push(`家賃未払い ${R.rep - repBeforeRent}`); }
   }
   const gameOver = R.rep <= 0;
   const cleared = !gameOver && (R.day === 6 || !!R.testMode); // 7日目を終えたらクリア（単体テストは1日で終了）
@@ -6274,7 +6291,7 @@ function finishDay(){
   if (rentNote) flavor.push(rentNote);
   flavor.push(`親方「${pickLine(gameOver ? OYAKATA.gameOver : cleared ? OYAKATA.clear : R.day === 5 ? OYAKATA.bossEve : bothOkToday ? OYAKATA.bothOk : OYAKATA.night)}」`);
   S.settlement = { total, rows, notGot, orderResults, repDelta, bonusTotal, gameOver, cleared, score, smallOk,
-                   repBefore: R.rep - repDelta, nameTagFound, flavor,
+                   repBefore: repDayStart, repNotes, nameTagFound, flavor,
                    expert: !!R.expert, unlockNews, titleNow, clearsNow };
   S.shop = shop;
   if (gameOver || cleared) clearSave(); // ラン終了時はセーブを消す
@@ -6628,7 +6645,7 @@ function renderTitle(activeTab){
       <p><b>目的</b>：7日間、毎日1体の怪物を解剖して部位を売る。評判が0になると店は潰れる。7日目のボスを捌けばクリア。</p>
       <p><b>手番</b>：手札のカードを選んで、部位（ブロック）に使う。カードを使うたびに鮮度が減り（多くは-1）、山札から1枚引く。鮮度が尽きる前に必要な素材を取り切る。山札が切れると捨て札を混ぜ直す（その日1回目は鮮度消費なし、2回目以降は鮮度-1）。</p>
       <p><b>品質</b>：素材の品質は S＞A＞B＞C で、値段は ×1.5／×1.0／×0.7／×0.4。丁寧に切ると上がり、乱暴な手技・血まみれ・鮮度が残り少ない状態で取ると下がる。</p>
-      <p><b>注文</b>：毎朝2件の注文が来る。素材が揃い、品質条件を満たせばボーナスと評判が入る。2件は両立しないことが多い——胴の「開き方」が排他ルートになっていて、片方を選ぶともう片方の素材は取れない。どちらに絞るかがこのゲームの芯。</p>
+      <p><b>注文</b>：毎朝2件の注文が来る。素材が揃い、品質条件を満たせばボーナスと評判が入る。2件は両立しないことが多い——胴の「開き方」が排他ルートになっていて、片方を選ぶともう片方の素材は取れない。どちらに絞るかがこのゲームの芯。色分けは、A注文が評判担当（達成で評判+1）、B注文が金担当（ボーナスが大きい）。評判は放っておくと毎日-1下がる（維持費）ので、Aを達成して維持するか、Bで金を稼いで評判を削るかの判断になる。両方達成できればさらに評判+1、両方落とすと評判-2（維持費と合わせて-3）。</p>
       <p><b>観察</b>：『観察』カードで部位を調べると、ギミックと対処法が分かる。初見の怪物ほど観察が効く。危ないギミックは初遭遇時に警告ポップが出る（1回だけ）。</p>
       <p><b>解剖準備</b>：1日1回、最初の行動前だけ、手札を無料で引き直せる。</p>
       <p><b>夜のお店</b>：稼いだ金でカードの追加・除去・進化（1晩1枚、進化先はカードごとに固定）、永久の道具、使い切りの持ち込みアイテムが買える。</p>
@@ -6769,8 +6786,8 @@ function renderEnd(){
     <h2>精算 — ${R.day+1}日目「${S.mon.name}」終了</h2>
     <table class="settle">${rowsHtml}</table>
     <p class="sumline">売上 <b>${st.total}G</b>（所持金 ${R.money}G）${st.bonusTotal ? `<br><span class="notgot">うち注文ボーナス +${st.bonusTotal}G</span>` : ""}</p>
-    <p>${ordersHtml}${st.orderResults.every(r => !r.ok) ? "（両方未達：評判-2）" : ""}<br>小口注文（常連客）：${st.smallOk ? "✅達成（ボーナス+800G）" : "❌未達（評判-1）"}<br>
-       評判 ${st.repBefore} → <b>${R.rep}</b></p>
+    <p>${ordersHtml}<br>小口注文（常連客）：${st.smallOk ? "✅達成（ボーナス+800G）" : "❌未達（評判-1）"}<br>
+       評判 ${st.repBefore} → <b>${R.rep}</b>${(st.repNotes && st.repNotes.length) ? `<br><span class="notgot">評判の内訳：${st.repNotes.join("／")}</span>` : ""}</p>
     ${st.flavor && st.flavor.length ? `<p class="sumline">${st.flavor.join("<br>")}</p>` : ""}
     ${st.nameTagFound ? `<p class="sumline">🏷️ 名札が見つかり、身元が判明した。遺族から謝礼が届いた（評判+1／+500G）</p>` : ""}
     <p class="notgot">取れなかった素材：${st.notGot.length ? st.notGot.join("、") : "なし（全部取れた）"}</p>`;
@@ -6933,7 +6950,7 @@ function render(){
     const oe = effOrder(o);
     const chk = orderCheck(oe);
     const mats = oe.mats.map(name => `<span class="mstat">${matStatusText(name, oe)}</span>`).join("<br>");
-    const rw = `評判${o.rep ? "+" + o.rep : "±0"}／ボーナス${o.bonus || 0}G`;
+    const rw = `評判${oe.rep ? "+" + oe.rep : "±0"}／ボーナス${oe.bonus || 0}G`;
     const exNote = (oe.minQ && oe.minQ !== o.minQ) ? `<br><span class="mstat">熟練条件：品質${oe.minQ}以上</span>` : "";
     return `<div class="order ${chk.ok ? "ok" : ""}"><span class="ttl">注文${o.id} ${clientIcon(o.client, 26)}${o.client}</span> <span class="rw">${rw}</span><br>${o.text}${exNote}<br>${mats}</div>`;
   }).join("")) + `<div class="order ${smallOrderOk() ? "ok" : ""}"><span class="ttl">小口注文 常連客</span> <span class="rw">ボーナス800G／未達で評判-1</span><br>${S.smallMat ? `「${S.smallMat}」を品質B以上で` : "今日は小口注文なし"}</div>`;
