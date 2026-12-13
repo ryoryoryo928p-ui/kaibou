@@ -6660,7 +6660,7 @@ function renderTitle(activeTab){
       <div class="parade">${parade}</div>
       ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <p class="rankline">build 2026-12-14a（差分描画）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
@@ -6945,6 +6945,26 @@ function heartStatusText(){
   }
   return parts.join("／");
 }
+// 差分描画：要素を使い回し、変わった所だけ書き換える（全体再描画のちらつき・
+// アニメ再再生・ゲージ遷移が効かない問題への対策。2026-12-14）
+const _htmlCache = new WeakMap();
+function setInner(el, html){
+  if (_htmlCache.get(el) === html) return false;
+  el.innerHTML = html;
+  _htmlCache.set(el, html);
+  return true;
+}
+function setText(el, txt){ if (el.textContent !== txt) el.textContent = txt; }
+const _blockNodes = new Map(); // def.id -> {node, parts}
+const _cardNodes = new WeakMap(); // card object -> {node, parts}
+let _lastPopEvent = "";
+function reconcileChildren(parent, nodes){
+  const keep = new Set(nodes);
+  for (const child of [...parent.children]) if (!keep.has(child)) child.remove();
+  nodes.forEach((node, i) => {
+    if (parent.children[i] !== node) parent.insertBefore(node, parent.children[i] || null);
+  });
+}
 function render(){
   if (!S) return;
   const mon = S.mon;
@@ -6995,12 +7015,13 @@ function render(){
   if (mon.hatch) statsHtml += S.hatched
     ? `<span class="stat danger">孵化済み</span>`
     : `<span class="stat warn">孵化まで <b>残${Math.max(0, mon.hatch.at - S.actions)}</b></span>`;
-  document.getElementById("stats").innerHTML =
-    `<button class="stat" id="menuBtn" style="cursor:pointer">⏸ メニュー</button>` + statsHtml;
-  document.getElementById("menuBtn").addEventListener("click", () => { saveGame(); renderTitle(); });
+  if (setInner(document.getElementById("stats"),
+    `<button class="stat" id="menuBtn" style="cursor:pointer">⏸ メニュー</button>` + statsHtml)){
+    document.getElementById("menuBtn").addEventListener("click", () => { saveGame(); renderTitle(); });
+  }
 
   // 注文（素材ごとの状態つき。判定は精算と同一の orderCheck を使うので表示と結果がズレない）
-  document.getElementById("orders").innerHTML = (mon.hiddenOrders
+  setInner(document.getElementById("orders"), (mon.hiddenOrders
     ? mon.orders.map(o => `<div class="order"><span class="ttl">注文${o.id} ？？？</span> <span class="rw">${o.id === "A" ? "納品・評判払い" : "買取"}</span><br>内容は精算まで分からない</div>`).join("")
     : mon.orders.map(o => {
     const oe = effOrder(o);
@@ -7009,15 +7030,34 @@ function render(){
     const rw = `評判${oe.rep ? "+" + oe.rep : "±0"}／ボーナス${oe.bonus || 0}G／${oe.id === "A" ? "納品・評判払い（素材は売上に入らない）" : "買取（素材も売れる）"}`;
     const exNote = (oe.minQ && oe.minQ !== o.minQ) ? `<br><span class="mstat">熟練条件：品質${oe.minQ}以上</span>` : "";
     return `<div class="order ${chk.ok ? "ok" : ""}"><span class="ttl">注文${o.id} ${clientIcon(o.client, 26)}${o.client}</span> <span class="rw">${rw}</span><br>${o.text}${exNote}<br>${mats}</div>`;
-  }).join("")) + `<div class="order ${smallOrderOk() ? "ok" : ""}"><span class="ttl">小口注文 常連客</span> <span class="rw">ボーナス800G／未達で評判-1</span><br>${S.smallMat ? `「${S.smallMat}」を品質B以上で` : "今日は小口注文なし"}</div>`;
+  }).join("")) + `<div class="order ${smallOrderOk() ? "ok" : ""}"><span class="ttl">小口注文 常連客</span> <span class="rw">ボーナス800G／未達で評判-1</span><br>${S.smallMat ? `「${S.smallMat}」を品質B以上で` : "今日は小口注文なし"}</div>`);
 
-  // ボード
-  boardEl.innerHTML = "";
+  // ボード（部位ごとに要素を使い回す）
+  const _boardNodes = [];
   for (const def of mon.blocks){
     const b = S.blocks[def.id];
     if (b.missing) continue; // 歴戦個体の欠損ブロックは盤面に出さない
-    const div = document.createElement("div");
-    div.className = "block" + (S.selected === def.id ? " sel" : "") + (b.done ? " done" : "");
+    let rec = _blockNodes.get(def.id);
+    if (!rec){
+      const node = document.createElement("div");
+      node.innerHTML = `<span class="picon"></span><span class="bname"></span> <span class="gnum"></span>
+      <div class="gauge"><i></i></div>
+      <div class="mats"></div>
+      <div class="gim"></div>
+      <div class="counter" style="display:none"></div>
+      <div class="badges"></div>`;
+      node.addEventListener("click", () => { S.selected = def.id; render(); });
+      rec = { node, parts: {
+        icon: node.querySelector(".picon"), name: node.querySelector(".bname"),
+        gnum: node.querySelector(".gnum"), gauge: node.querySelector(".gauge i"),
+        mats: node.querySelector(".mats"), gim: node.querySelector(".gim"),
+        counter: node.querySelector(".counter"), badges: node.querySelector(".badges"),
+      }};
+      _blockNodes.set(def.id, rec);
+    }
+    const div = rec.node;
+    div.className = "block" + (S.selected === def.id ? " sel" : "") + (b.done ? " done" : "")
+      + (div.classList.contains("pop") ? " pop" : "");
     div.style.gridColumn = def.pos[0];
     div.style.gridRow = def.pos[1];
     // 墨袋（魔蛸）：情報が隠れている部位は中身もギミックも見えない（観察した部位だけ判明）
@@ -7070,64 +7110,90 @@ function render(){
         : `<span class="badge bad">噛みつき注意：今日の観察で回避</span>`);
     }
     if (b.done) badges.push(`<span class="badge good">解剖済</span>`);
-    div.innerHTML = `${partIcon(def.label, mon.key)}<span class="bname">${def.label}</span> <span class="gnum">${b.gauge}/${b.maxGauge}</span>
-      <div class="gauge"><i style="width:${Math.round(b.gauge / b.maxGauge * 100)}%"></i></div>
-      <div class="mats">${mats}</div>
-      <div class="gim ${b.observed ? "" : "vague"}">${b.done ? "" : (inkHidden ? "墨で様子が分からない" : ((b.observed || b.gimRevealed) ? gimDisplayText(b) : "未観察：様子が分からない"))}</div>
-      ${(!b.done && b.observed && def.counter && !inkHidden) ? `<div class="counter">対処：${def.counter}</div>` : ""}
-      <div class="badges">${badges.join("")}</div>`;
-    div.addEventListener("click", () => { S.selected = def.id; render(); });
-    if (S.lastCompleted && S.lastCompleted.key === def.id && Date.now() - S.lastCompleted.at < 1200){
-      div.classList.add("pop");
-      const got = Object.keys(b.obtained || {}).map(n => ({ name:n }));
-      if (got.length){
-        const fm = document.createElement("div");
-        fm.className = "floatmats";
-        fm.textContent = "＋" + got.map(m => m.name).join("・");
-        div.appendChild(fm);
+    setInner(rec.parts.icon, partIcon(def.label, mon.key));
+    setText(rec.parts.name, def.label);
+    setText(rec.parts.gnum, `${b.gauge}/${b.maxGauge}`);
+    rec.parts.gauge.style.width = Math.round(b.gauge / b.maxGauge * 100) + "%";
+    setInner(rec.parts.mats, mats);
+    rec.parts.gim.className = "gim " + (b.observed ? "" : "vague");
+    setText(rec.parts.gim, b.done ? "" : (inkHidden ? "墨で様子が分からない" : ((b.observed || b.gimRevealed) ? gimDisplayText(b) : "未観察：様子が分からない")));
+    const counterTxt = (!b.done && b.observed && def.counter && !inkHidden) ? `対処：${def.counter}` : "";
+    rec.parts.counter.style.display = counterTxt ? "" : "none";
+    setText(rec.parts.counter, counterTxt);
+    setInner(rec.parts.badges, badges.join(""));
+    // 完了ポップ＋素材フロートは、その完了イベントで1回だけ再生する
+    if (S.lastCompleted && S.lastCompleted.key === def.id){
+      const evKey = def.id + "@" + S.lastCompleted.at;
+      if (_lastPopEvent !== evKey && Date.now() - S.lastCompleted.at < 1200){
+        _lastPopEvent = evKey;
+        div.classList.remove("pop"); void div.offsetWidth; div.classList.add("pop");
+        div.querySelectorAll(".floatmats").forEach(el => el.remove());
+        const got = Object.keys(b.obtained || {});
+        if (got.length){
+          const fm = document.createElement("div");
+          fm.className = "floatmats";
+          fm.textContent = "＋" + got.join("・");
+          div.appendChild(fm);
+          setTimeout(() => fm.remove(), 1250);
+        }
+        setTimeout(() => div.classList.remove("pop"), 500);
       }
     }
-    boardEl.appendChild(div);
+    _boardNodes.push(div);
   }
+  reconcileChildren(boardEl, _boardNodes);
 
-  // 手札
-  handEl.innerHTML = "";
+  // 手札（カードごとに要素を使い回す）
+  const _handNodes = [];
   S.hand.forEach((c, i) => {
     const def = CARDS[c.name];
-    const btn = document.createElement("button");
+    let rec = _cardNodes.get(c);
+    if (!rec){
+      const node = document.createElement("button");
+      node.innerHTML = `<div class="cname"></div><div class="cart"></div>
+      <div class="cproc"></div><div class="cdesc"></div><div class="inj" style="display:none"></div>`;
+      node.addEventListener("click", () => {
+        const idx = S.hand.indexOf(c);
+        if (idx >= 0) playCard(idx);
+      });
+      rec = { node, parts: {
+        name: node.querySelector(".cname"), art: node.querySelector(".cart"),
+        proc: node.querySelector(".cproc"), desc: node.querySelector(".cdesc"),
+        inj: node.querySelector(".inj"),
+      }};
+      _cardNodes.set(c, rec);
+    }
+    const btn = rec.node;
     btn.className = "card" + (c.injured > 0 ? " injured" : "") + (c.name.endsWith("+") ? " evolved" : "");
     c.dealAt = 0;
     btn.disabled = (c.injured > 0 || S.phase !== "play" || S.petrified > 0);
     const proc = (S.mon.hardFlesh && baseCard(c.name) === "丁寧に切る") ? 0 : procOf(c.name); // 硬い身には丁寧な刃が入らない
     const hallucinating = (S.mon.spores && S.actions < (S.hallucinateUntil || 0)) || (S.mon.pollen && !S.blocks[S.mon.pollen.block].done && !S.blocks[S.mon.pollen.block].cooledBlock) || (S.mon.song && !S.blocks[S.mon.song.block].done); // 幻覚胞子・花粉：手札が見分けられない
-    btn.innerHTML = hallucinating
-      ? `<div class="cname">？？？</div>
-      <div class="cproc">？？？</div>
-      <div class="cdesc">幻覚で見分けがつかない</div>
-      ${c.injured > 0 ? `<div class="inj">？？？</div>` : ""}`
-      : `<div class="cname">${c.name}</div>
-      <div class="cart">${cardIcon(c.name, 42)}</div>
-      <div class="cproc">処理${proc} / 鮮度-${def.freshCost === undefined ? 1 : def.freshCost}</div>
-      <div class="cdesc">${def.desc}</div>
-      ${c.injured > 0 ? `<div class="inj">${c.injured >= 100 ? "感電・使用不可" : "負傷 あと" + c.injured}</div>` : ""}`;
-    btn.addEventListener("click", () => playCard(i));
-    handEl.appendChild(btn);
+    setText(rec.parts.name, hallucinating ? "？？？" : c.name);
+    rec.parts.art.style.display = hallucinating ? "none" : "";
+    if (!hallucinating) setInner(rec.parts.art, cardIcon(c.name, 42));
+    setText(rec.parts.proc, hallucinating ? "？？？" : `処理${proc} / 鮮度-${def.freshCost === undefined ? 1 : def.freshCost}`);
+    setText(rec.parts.desc, hallucinating ? "幻覚で見分けがつかない" : def.desc);
+    rec.parts.inj.style.display = c.injured > 0 ? "" : "none";
+    if (c.injured > 0) setText(rec.parts.inj, hallucinating ? "？？？" : (c.injured >= 100 ? "感電・使用不可" : "負傷 あと" + c.injured));
+    _handNodes.push(btn);
   });
+  reconcileChildren(handEl, _handNodes);
   // 持ち込みアイテム（消耗品）バー
   const itemsEl = document.getElementById("items");
   const ownedIds = Object.keys(ITEMS).filter(id => ((R.items && R.items[id]) || 0) > 0);
   if (!ownedIds.length){
-    itemsEl.innerHTML = `<span class="ilabel">持ち込みアイテム：なし（夜のショップで買える）</span>`;
+    setInner(itemsEl, `<span class="ilabel">持ち込みアイテム：なし（夜のショップで買える）</span>`);
   } else {
-    itemsEl.innerHTML = `<span class="ilabel">持ち込みアイテム：</span>` + ownedIds.map(id => {
+    const itemsChanged = setInner(itemsEl, `<span class="ilabel">持ち込みアイテム：</span>` + ownedIds.map(id => {
       let dis = (S.phase !== "play" || S.petrified > 0);
       if (id === "knife" && S.knifeActive) dis = true;
       if (id === "bandage" && !S.hand.some(c => c.injured > 0)) dis = true;
       if (id === "spray" && (S.blocks[S.selected].done || S.blocks[S.selected].preserved)) dis = true;
       const why = id === "bandage" && dis && S.phase === "play" ? "（負傷した手札がない）" : id === "knife" && S.knifeActive ? "（使用中）" : "";
       return `<button data-useitem="${id}" ${dis ? "disabled" : ""}>${itemIcon(id, 22)}${ITEMS[id].name}×${R.items[id]}${why}</button>`;
-    }).join("");
-    itemsEl.querySelectorAll("[data-useitem]").forEach(b =>
+    }).join(""));
+    if (itemsChanged) itemsEl.querySelectorAll("[data-useitem]").forEach(b =>
       b.addEventListener("click", () => useItem(b.dataset.useitem)));
   }
   document.getElementById("passBtn").disabled = (S.phase !== "play");
