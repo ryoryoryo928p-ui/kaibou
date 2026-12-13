@@ -4146,6 +4146,8 @@ function loadSave(){
     if (!raw) return null;
     const d = JSON.parse(raw);
     if (!d || d.version !== SAVE_VERSION || !d.R || !d.S || !d.S.blocks) return null;
+    if (typeof d.R.rep === "number") d.R.rep = Math.min(REP_MAX, d.R.rep); // 旧セーブ互換：評判上限8
+    if (typeof d.S.repStart === "number") d.S.repStart = Math.min(REP_MAX, d.S.repStart);
     return d;
   } catch(e){ return null; }
 }
@@ -4213,6 +4215,9 @@ function titleFor(clears){
 }
 // ---------- 店の格（累計スコアで上がる。格がないと来ない依頼がある） ----------
 const RANKS = [ { at:0, name:"駆け出し" }, { at:60000, name:"一人前" }, { at:200000, name:"熟練" }, { at:500000, name:"名店" }, { at:1200000, name:"伝説" } ];
+const REP_MAX = 8; // 評判上限（Aで貯めてBで使う循環のため。溢れた分は無効）
+const RENT_BY_RANK = [4000, 7000, 12000, 19000, 30000]; // 家賃（駆け出し〜伝説）。A納品制に合わせて全格約2割下げた
+function rentForRank(rank){ return RENT_BY_RANK[Math.min(4, Math.max(0, rank))]; }
 function rankOf(totalScore){
   let r = 0; for (let i = 0; i < RANKS.length; i++) if ((totalScore || 0) >= RANKS[i].at) r = i;
   // 格上げ条件：名店はボス5種解剖、伝説は実績20個
@@ -4232,7 +4237,7 @@ const ACHIEVEMENTS = [
   { id:"dissect80", name:"百戦錬磨",       desc:"累計80体を解剖する",               reward:null,                                prog: st => [st.dissections, 80],     test: st => st.dissections >= 80 },
   { id:"poison5",   name:"毒の扱い手",     desc:"毒袋を破裂させずに5回処理する",   reward:null,                                prog: st => [st.poisonCalm, 5],       test: st => st.poisonCalm >= 5 },
   { id:"gorgon",    name:"目を合わせない者", desc:"ゴルゴーンを石化せずに解剖しきる", reward:null,                             prog: st => [st.gorgonClean, 1],      test: st => st.gorgonClean >= 1 },
-  { id:"rep10",     name:"評判の店",       desc:"評判10以上でクリアする",           reward:null,                                prog: st => [st.repClear, 1],         test: st => st.repClear >= 1 },
+  { id:"rep10",     name:"評判の店",       desc:"評判8（上限）でクリアする",           reward:null,                                prog: st => [st.repClear, 1],         test: st => st.repClear >= 1 },
   { id:"zukan17",   name:"見聞",           desc:"17種の怪物を解剖する",             reward:null,                                prog: () => [zukanCount(), 17],       test: () => zukanCount() >= 17 },
   { id:"zukan34",   name:"怪物博士",       desc:"全66種の怪物を解剖する",           reward:"看板に勲章が付く",                  prog: () => [zukanCount(), 66],       test: () => zukanCount() >= 66 },
   { id:"observe10", name:"観察眼",         desc:"全部位を観察しきった種を10種作る", reward:null,                                prog: (st, m) => [fullyObservedCount(m), 10], test: (st, m) => fullyObservedCount(m) >= 10 },
@@ -4358,9 +4363,11 @@ function effMinQ(order){
 }
 function effOrder(o){
   const mq = effMinQ(o);
-  // A注文は評判担当：ボーナス半分。B注文は金担当：ボーナス2.2倍（表示・精算ともここで一元化。注文データ自体は変えない）
+  // A注文は納品・評判払い：達成で評判+2（維持費-1と合わせて実質+1）、ボーナス半分、素材は売上に入らない。
+  // B注文は買取・金担当：ボーナス2.2倍、素材も売れる（表示・精算ともここで一元化。注文データ自体は変えない）
   const bonus = o.id === "B" ? Math.round((o.bonus || 0) * 2.2) : Math.round((o.bonus || 0) * 0.5);
-  return (mq === o.minQ && bonus === o.bonus) ? o : Object.assign({}, o, { minQ: mq, bonus });
+  const rep = o.id === "A" ? 2 : (o.rep || 0);
+  return (mq === o.minQ && bonus === o.bonus && rep === o.rep) ? o : Object.assign({}, o, { minQ: mq, bonus, rep });
 }
 
 // ---------- 個体差バリアント（1日1つ抽選。ボス＝最終日はなし） ----------
@@ -4520,7 +4527,7 @@ function startRun(){
   rollLineup.challenges = challenges;
   const expert = meta.clears >= 1 && selExpert && !selBossRush;
   const bossRush = !!meta.legendClear && selBossRush;
-  R = { day:0, money:SHOP.startMoney, rep:(challenges.includes("rep3") ? 3 : 5) + (hasReno("signboard") ? 1 : 0), totalSales:0, boldPlays:0,
+  R = { day:0, money:SHOP.startMoney, rep:Math.min(REP_MAX, (challenges.includes("rep3") ? 3 : 5) + (hasReno("signboard") ? 1 : 0)), totalSales:0, boldPlays:0,
         deckNames: START_DECKS[deckKey].cards.slice(), tools:[], items:{},
         deckType: deckKey, expert, bossRush, challenges: bossRush ? [] : challenges, lineup: bossRush ? shuffle(BOSS_POOL.slice().sort((a,b) => a.minRank - b.minRank).slice(-7).map(b => b.key)) : rollLineup(expert) };
   log("怪物解体屋、開店。7日間を生き残れ。評判が0で店は潰れる。", "sys");
@@ -4910,7 +4917,7 @@ function startDay(){
   if (hasChart) log(`解剖図（${mon.name}）を持っている：全ブロックのギミック・対処法が最初から分かる。`, "good");
   log(`図鑑メモ：${mon.hint}`, "sys");
   if (R.day === 0 && !R.testMode){
-    const rent = [5000, 9000, 15000, 24000, 38000][Math.min(4, rankOf(loadMeta().totalScore || 0))];
+    const rent = rentForRank(rankOf(loadMeta().totalScore || 0));
     log(`今週の家賃は ${rent}G。7日目を終えたら払う。払えなければ評判-3だ。`, "sys");
   }
   // フレーバー：親方の一言と注文客の依頼
@@ -6170,13 +6177,15 @@ function finishDay(){
       if (o.cont){ notGot.push(`${m.name}（汚染・売れない）`); continue; }
       if (m.nameTag) continue; // 名札は売却ではなく身元判明ボーナスで処理する
       const atOrder = orderResults.some(r => r.ok && r.order.mats.includes(m.name));
+      // A注文は納品・評判払い：達成したA注文の素材は売上に入らない（1.8倍プレミアム込みで除外）。未達なら市場で売れる
+      const delivered = orderResults.some(r => r.ok && r.order.id === "A" && r.order.mats.includes(m.name));
       const price = Math.round(m.price * QMULT[o.q] * (atOrder ? 1.8 : 1.0)
         * (b.specimen === true ? 1.3 : (b.specimen || 1)) * (R.expert ? 1.3 : 1.0)
         * (mon.golden ? 8 : 1) // ゴールデンスライム：全価格×8
         * (S.priceMult || 1) // 個体差：老個体×0.8／傷だらけ・歴戦×1.2
         * (S.variant && S.variant.id === "fat" && m.name.includes("肉") ? 1.5 : 1)); // 肥えた個体：肉は×1.5
-      o.price = price; total += price;
-      rows.push({ mat:m.name, q:o.q, price, order:atOrder, note:b.qNote || "" });
+      o.price = delivered ? 0 : price; if (!delivered) total += price;
+      rows.push({ mat:m.name, q:o.q, price: delivered ? 0 : price, order:atOrder, delivered, marketPrice:price, note:b.qNote || "" });
     }
   }
   let repDelta = 0, bonusTotal = 0;
@@ -6192,7 +6201,7 @@ function finishDay(){
     if (R.tools.includes("soundproof")) repNotes.push("両方未達（防音壁で-2なし・維持費免除）");
     else { repDelta -= 2; repNotes.push("両方未達 -2（維持費免除）"); }
   } else {
-    repDelta -= 1; repNotes.push("維持費 -1"); // 評判は放っておくと下がる。A達成+1で相殺して維持
+    repDelta -= 1; repNotes.push("維持費 -1"); // 評判は放っておくと下がる。A達成+2で実質+1貯まる
   }
   const smallOk = smallOrderOk();
   if (S.smallMat){ if (smallOk) bonusTotal += 800; else { repDelta -= 1; repNotes.push("小口未達 -1"); } }
@@ -6215,13 +6224,14 @@ function finishDay(){
   }
   const repDayStart = (S.repStart !== undefined) ? S.repStart
     : R.rep + ((mon.poison && S.poisonBurst) ? 1 : 0); // 旧セーブ互換
-  R.rep += repDelta;
+  if (R.rep + repDelta > REP_MAX) repNotes.push(`評判上限${REP_MAX}（溢れた分は無効）`);
+  R.rep = Math.min(REP_MAX, R.rep + repDelta);
   R.money += total;
   R.totalSales += total;
   // 家賃：クリア時に店の格に応じた家賃を払う。払えなければ評判-3
   let rentNote = "";
   if (!R.testMode && R.day === 6 && R.rep > 0){
-    const rent = [5000, 9000, 15000, 24000, 38000][Math.min(4, rankOf(loadMeta().totalScore || 0))];
+    const rent = rentForRank(rankOf(loadMeta().totalScore || 0));
     if (R.money >= rent){ R.money -= rent; rentNote = `家賃 ${rent}G を払った（残り ${R.money}G）`; }
     else { rentNote = `家賃 ${rent}G が払えない！ 評判-3（所持金 ${R.money}G）`; R.money = 0;
       const repBeforeRent = R.rep; R.rep = Math.max(1, R.rep - 3);
@@ -6260,7 +6270,7 @@ function finishDay(){
     meta.stats.bold += (S.boldPlays || 0);
     if (mon.poison && !S.poisonBurst) meta.stats.poisonCalm += 1;
     if (mon.gaze && !S.everPetrified) meta.stats.gorgonClean += 1;
-    if (cleared && R.rep >= 10) meta.stats.repClear += 1;
+    if (cleared && R.rep >= REP_MAX) meta.stats.repClear += 1;
     if (orderResults.every(r => r.ok)) meta.stats.bothOrders = (meta.stats.bothOrders || 0) + 1;
     if (cleared && R.expert) meta.stats.expertClear = 1;
     if (BOSS_POOL.some(b => b.key === mon.key)){
@@ -6691,7 +6701,7 @@ function renderTitle(activeTab){
       <p><b>目的</b>：7日間、毎日1体の怪物を解剖して部位を売る。評判が0になると店は潰れる。7日目のボスを捌けばクリア。</p>
       <p><b>手番</b>：手札のカードを選んで、部位（ブロック）に使う。カードを使うたびに鮮度が減り（多くは-1）、山札から1枚引く。鮮度が尽きる前に必要な素材を取り切る。山札が切れると捨て札を混ぜ直す（その日1回目は鮮度消費なし、2回目以降は鮮度-1）。</p>
       <p><b>品質</b>：素材の品質は S＞A＞B＞C で、値段は ×1.5／×1.0／×0.7／×0.4。丁寧に切ると上がり、乱暴な手技・血まみれ・鮮度が残り少ない状態で取ると下がる。</p>
-      <p><b>注文</b>：毎朝2件の注文が来る。素材が揃い、品質条件を満たせばボーナスと評判が入る。2件は両立しないことが多い——胴の「開き方」が排他ルートになっていて、片方を選ぶともう片方の素材は取れない。どちらに絞るかがこのゲームの芯。色分けは、A注文が評判担当（達成で評判+1）、B注文が金担当（ボーナスが大きい）。評判は放っておくと毎日-1下がる（維持費）ので、Aを達成して維持するか、Bで金を稼いで評判を削るかの判断になる。両方達成できればさらに評判+1、両方落とすと評判-2（その日は維持費が免除される）。</p>
+      <p><b>注文</b>：毎朝2件の注文が来る。素材が揃い、品質条件を満たせば達成。2件は両立しないことが多い——胴の「開き方」が排他ルートになっていて、片方を選ぶともう片方の素材は取れない。どちらに絞るかがこのゲームの芯。A注文は名士・ギルドの<b>納品・評判払い</b>（達成で評判+2。ただし素材は納品されて売上に入らない。未達なら素材は市場で売れる）、B注文は素材を買い取る<b>金担当</b>（ボーナスが大きく、素材も売れる）。評判は放っておくと毎日-1下がる（維持費）ので、Aで評判を貯めて（実質+1）、Bで金に替える循環が基本。評判の上限は8。両方達成できればさらに評判+1、両方落とすと評判-2（その日は維持費が免除される）。</p>
       <p><b>観察</b>：『観察』カードで部位を調べると、ギミックと対処法が分かる。初見の怪物ほど観察が効く。危ないギミックは初遭遇時に警告ポップが出る（1回だけ）。</p>
       <p><b>解剖準備</b>：1日1回、最初の行動前だけ、手札を無料で引き直せる。</p>
       <p><b>夜のお店</b>：稼いだ金でカードの追加・除去・進化（1晩1枚、進化先はカードごとに固定）、永久の道具、使い切りの持ち込みアイテムが買える。</p>
@@ -6822,7 +6832,7 @@ function renderEnd(){
   playBgm(st.cleared ? "clear" : st.gameOver ? "gameover" : "shop");
   const sheet = document.getElementById("endSheet");
   const rowsHtml = st.rows.length
-    ? st.rows.map(r => `<tr><td>${r.mat}${r.order ? "（注文）" : ""}<br><span class="notgot">${r.note || ""}</span></td><td>${r.q}</td><td class="r">${r.price}G</td></tr>`).join("")
+    ? st.rows.map(r => `<tr><td>${r.mat}${r.delivered ? "（注文A・納品）" : r.order ? "（注文）" : ""}<br><span class="notgot">${r.delivered ? "評判払いのため売上対象外" : (r.note || "")}</span></td><td>${r.q}</td><td class="r">${r.delivered ? "納品" : r.price + "G"}</td></tr>`).join("")
     : `<tr><td colspan="3">売れた素材なし</td></tr>`;
   const ordersHtml = st.orderResults.map(r => {
     if (r.ok) return `注文${r.order.id}（${r.order.client}）：✅達成${r.order.rep ? `（評判+${r.order.rep}）` : ""}${r.order.bonus ? `（ボーナス+${r.order.bonus}G）` : ""}`;
@@ -6831,7 +6841,7 @@ function renderEnd(){
   let html = `
     <h2>精算 — ${R.day+1}日目「${S.mon.name}」終了</h2>
     <table class="settle">${rowsHtml}</table>
-    <p class="sumline">売上 <b>${st.total}G</b>（所持金 ${R.money}G）${st.bonusTotal ? `<br><span class="notgot">うち注文ボーナス +${st.bonusTotal}G</span>` : ""}</p>
+    <p class="sumline">売上 <b>${st.total}G</b>（所持金 ${R.money}G）${st.bonusTotal ? `<br><span class="notgot">うち注文ボーナス +${st.bonusTotal}G</span>` : ""}${st.rows.some(r => r.delivered) ? `<br><span class="notgot">注文Aの素材${st.rows.filter(r => r.delivered).length}点は納品（評判払い・売上対象外）</span>` : ""}</p>
     <p>${ordersHtml}<br>小口注文（常連客）：${st.smallOk ? "✅達成（ボーナス+800G）" : "❌未達（評判-1）"}<br>
        評判 ${st.repBefore} → <b>${R.rep}</b>${(st.repNotes && st.repNotes.length) ? `<br><span class="notgot">評判の内訳：${st.repNotes.join("／")}</span>` : ""}</p>
     ${st.flavor && st.flavor.length ? `<p class="sumline">${st.flavor.join("<br>")}</p>` : ""}
@@ -6898,7 +6908,7 @@ function renderEnd(){
     secItem += rerollBtn;
     const shopTabs = [["add", "カード追加" + (sh.added ? "・済" : "")], ["remove", "削除" + (sh.removed ? "・済" : "")],
       ["evolve", "進化" + (sh.evolved ? "・済" : "")], ["tool", "道具"], ["item", "持ち込み"]];
-    const rentNow = [5000, 9000, 15000, 24000, 38000][Math.min(4, rankOf(loadMeta().totalScore || 0))];
+    const rentNow = rentForRank(rankOf(loadMeta().totalScore || 0));
     html += `<h2>夜のショップ（所持金 ${R.money}G／家賃 ${rentNow}G${R.money < rentNow ? `・あと${rentNow - R.money}G` : "・確保済み"}）</h2>
       <div class="tabs">${shopTabs.map(([k, label]) => `<button data-shoptab="${k}" class="${shopTab === k ? "on" : ""}">${label}</button>`).join("")}</div>
       ${shopTab === "add" ? secAdd : shopTab === "remove" ? secRemove : shopTab === "evolve" ? secEvolve : shopTab === "tool" ? secTool : secItem}
@@ -6991,12 +7001,12 @@ function render(){
 
   // 注文（素材ごとの状態つき。判定は精算と同一の orderCheck を使うので表示と結果がズレない）
   document.getElementById("orders").innerHTML = (mon.hiddenOrders
-    ? mon.orders.map(o => `<div class="order"><span class="ttl">注文${o.id} ？？？</span><br>内容は精算まで分からない</div>`).join("")
+    ? mon.orders.map(o => `<div class="order"><span class="ttl">注文${o.id} ？？？</span> <span class="rw">${o.id === "A" ? "納品・評判払い" : "買取"}</span><br>内容は精算まで分からない</div>`).join("")
     : mon.orders.map(o => {
     const oe = effOrder(o);
     const chk = orderCheck(oe);
     const mats = oe.mats.map(name => `<span class="mstat">${matStatusText(name, oe)}</span>`).join("<br>");
-    const rw = `評判${oe.rep ? "+" + oe.rep : "±0"}／ボーナス${oe.bonus || 0}G`;
+    const rw = `評判${oe.rep ? "+" + oe.rep : "±0"}／ボーナス${oe.bonus || 0}G／${oe.id === "A" ? "納品・評判払い（素材は売上に入らない）" : "買取（素材も売れる）"}`;
     const exNote = (oe.minQ && oe.minQ !== o.minQ) ? `<br><span class="mstat">熟練条件：品質${oe.minQ}以上</span>` : "";
     return `<div class="order ${chk.ok ? "ok" : ""}"><span class="ttl">注文${o.id} ${clientIcon(o.client, 26)}${o.client}</span> <span class="rw">${rw}</span><br>${o.text}${exNote}<br>${mats}</div>`;
   }).join("")) + `<div class="order ${smallOrderOk() ? "ok" : ""}"><span class="ttl">小口注文 常連客</span> <span class="rw">ボーナス800G／未達で評判-1</span><br>${S.smallMat ? `「${S.smallMat}」を品質B以上で` : "今日は小口注文なし"}</div>`;
@@ -7137,7 +7147,7 @@ function render(){
 // ---------- 開始 ----------
 document.getElementById("dbgFresh").addEventListener("click", () => { if (S && S.phase === "play"){ S.freshness += 5; log("【DEBUG】鮮度+5", "sys"); render(); } });
 document.getElementById("dbgMoney").addEventListener("click", () => { if (R){ R.money += 10000; log("【DEBUG】金+10000", "sys"); if (S) render(); } });
-document.getElementById("dbgRep").addEventListener("click", () => { if (R){ R.rep += 3; log("【DEBUG】評判+3", "sys"); if (S) render(); } });
+document.getElementById("dbgRep").addEventListener("click", () => { if (R){ R.rep = Math.min(REP_MAX, R.rep + 3); log("【DEBUG】評判+3", "sys"); if (S) render(); } });
 // デバッグ：今日のモンスターを変更して日をやり直す（出来事は引き継ぐ。使った持ち込みは戻らない）
 let dbgPreservedEvent = null;
 let dbgForcedVariant = undefined;
