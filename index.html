@@ -16,13 +16,9 @@
     font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
     font-size:14px; line-height:1.45;}
   #wrap{max-width:560px; margin:0 auto; padding:6px 10px var(--dockSpace,220px);}
-  /* 上部看板ヘッダー：2段＋条件付きの期限チップ段（2026-12-14 圧縮） */
-  #topBar{display:flex; gap:5px; align-items:stretch; margin-bottom:5px;}
-  #menuBtn,#bgmBtn{flex:0 0 40px; width:40px; min-height:44px; align-self:center;
-    background:linear-gradient(180deg,#3a2c1c,#2c2114);
-    color:#f0d9a8; border:1px solid #6b4f2a; border-radius:9px; padding:4px 0;
-    font-size:15px; cursor:pointer;}
-  #stats{flex:1 1 auto; min-width:0; background:linear-gradient(180deg,#33281a,#261c10);
+  /* 上部看板ヘッダー：全幅2段。鮮度・対象・期限は固定ドックへ（2026-12-14） */
+  #topBar{display:flex; margin-bottom:5px;}
+  #stats{flex:1 1 auto; min-width:0; width:100%; background:linear-gradient(180deg,#33281a,#261c10);
     border:1px solid #6b4f2a; border-radius:9px; padding:3px 8px 4px;
     box-shadow:inset 0 0 0 1px #1d150c;}
   .hudRow{display:flex; flex-wrap:wrap; gap:2px 8px; align-items:center; font-size:12px; line-height:1.5;}
@@ -35,17 +31,19 @@
   .hudRow .cell.warn b{color:var(--warn);}
   .freshBar{display:inline-block; width:34px; height:6px; background:#111; border-radius:3px;
     overflow:hidden; vertical-align:middle; margin-left:3px;}
-  .freshBar i{display:block; height:100%; background:var(--good);}
+  .freshBar i{display:block; height:100%; background:var(--good); transition:width .2s;}
+  .freshBar.warn i{background:var(--warn);}
   .freshBar.low i{background:var(--bad);}
   .repStars{color:var(--acc); letter-spacing:1px; font-size:11px;}
   .repStars .off{color:#5a5344;}
+  .repStars.warn{color:var(--warn);}
   .repStars.low{color:var(--bad);}
-  .hudAlerts{display:flex; flex-wrap:wrap; gap:2px 6px; margin-top:1px;}
-  .hudAlerts .stat{background:rgba(0,0,0,.28); border:1px solid #55452a; border-radius:6px;
-    padding:0 6px; font-size:11px; white-space:nowrap; color:var(--sub);}
-  .hudAlerts .stat b{color:var(--txt);}
-  .hudAlerts .stat.danger b{color:var(--bad);}
-  .hudAlerts .stat.warn b{color:var(--warn);}
+  .dockAlerts{display:inline-flex; flex-wrap:nowrap; gap:3px; margin-left:4px; vertical-align:middle;}
+  .dockAlerts .stat{background:rgba(0,0,0,.28); border:1px solid #55452a; border-radius:6px;
+    padding:0 4px; font-size:10.5px; line-height:1.45; white-space:nowrap; color:var(--sub);}
+  .dockAlerts .stat b{color:var(--txt);}
+  .dockAlerts .stat.danger b{color:var(--bad);}
+  .dockAlerts .stat.warn b{color:var(--warn);}
   /* 注文＝掲示板の依頼書（紙・ピン・判子）。A=青系の納品、B=金系の買取、小口=メモ紙 */
   #orders{display:flex; gap:6px; margin-bottom:7px; align-items:flex-start;
     background:linear-gradient(180deg,#2e2417,#241b10); border:1px solid #4a3820;
@@ -79,9 +77,12 @@
   .order .oreward b{font-size:13.5px;}
   .order .otext{color:#5d4c30; font-size:11px;}
   .order .ocheck{list-style:none; margin:2px 0 0; padding:0; font-size:11.5px;}
-  .order .ocheck li{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .order .ocheck li{white-space:normal; overflow-wrap:anywhere;}
   .order .ocheck li.got{color:#2e6b2e; font-weight:bold;}
   .order .ocheck li.ng{color:#a03a2c;}
+  .order .qBadge{display:inline-block; min-width:15px; text-align:center; margin-left:3px;
+    padding:0 3px; border:1px solid #2e6b2e; border-radius:7px; font-size:10px; line-height:1.35;
+    color:#245824; background:rgba(46,107,46,.12); vertical-align:1px;}
   .order .mstat{font-size:10.5px; color:#6b5636;}
   .order .stamp{position:absolute; right:5px; bottom:5px; font-weight:bold; font-size:13px;
     border:2.5px solid; border-radius:5px; padding:0 5px; transform:rotate(-11deg);
@@ -121,11 +122,23 @@
     box-shadow:0 -6px 18px rgba(0,0,0,.45);
     padding:5px 10px calc(5px + env(safe-area-inset-bottom));}
   body.playing #handDock{display:block;}
-  /* ドック上段は1段に圧縮：対象表示＋操作ボタン3つ（2026-12-14） */
+  /* ドック上段：鮮度・評判・対象・期限を常時表示＋操作ボタン3つ（2026-12-14） */
   #handHead{display:flex; flex-wrap:nowrap; gap:4px; align-items:center; margin:0 0 4px;}
   #dockGuide{font-size:11px; color:var(--sub); flex:1 1 auto; min-width:0;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    display:flex; flex-direction:column; justify-content:center; line-height:1.35;}
+  #dockGuide .dockMain,#dockGuide .dockSub{display:flex; align-items:center; gap:5px;
+    min-width:0; white-space:nowrap; overflow:hidden;}
+  #dockGuide .dockSub{overflow-x:auto; scrollbar-width:none;}
+  #dockGuide .dockSub::-webkit-scrollbar{display:none;}
   #dockGuide b{color:var(--acc);}
+  #dockFresh{white-space:nowrap; color:var(--sub);}
+  #dockFresh b{font-size:14px; color:var(--good);}
+  #dockFresh.warn b{color:var(--warn);}
+  #dockFresh.low b{color:var(--bad);}
+  #dockFreshNote{color:var(--bad); font-size:10px; margin-left:3px;}
+  #dockRep{white-space:nowrap;}
+  #dockRep .repStars{letter-spacing:0; font-size:10px;}
+  #dockTarget{white-space:nowrap; flex:0 0 auto;}
   #passBtn,#prepBtn,#apprenticeBtn{flex:0 0 auto; white-space:nowrap;
     background:var(--panel2); color:var(--txt); border:1px solid var(--line);
     border-radius:7px; padding:4px 7px; font-size:11px; cursor:pointer;}
@@ -146,11 +159,16 @@
   .card.injured{opacity:.55; border-color:var(--bad);}
   .card.injured .inj{position:absolute; inset:auto 0 4px; color:var(--bad); font-weight:bold; font-size:12px;}
   .card:disabled{cursor:default;}
-  #items{display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; align-items:center;}
+  #itemsRow{display:flex; gap:5px; margin-top:4px; align-items:center;}
+  #items{display:flex; flex:1 1 auto; min-width:0; flex-wrap:wrap; gap:4px; align-items:center;}
   #items .ilabel{font-size:10.5px; color:var(--sub); line-height:1.3;}
   #items button{background:var(--panel2); color:var(--txt); border:1px solid var(--acc);
     border-radius:8px; padding:4px 9px; font-size:12px; cursor:pointer;}
   #items button:disabled{opacity:.45; border-color:var(--line); cursor:default;}
+  #dockBtns{display:flex; flex:0 0 auto; gap:4px; margin-left:auto;}
+  #menuBtn,#bgmBtn{width:38px; min-height:30px; background:var(--panel2);
+    color:#f0d9a8; border:1px solid var(--line); border-radius:8px; padding:3px 0;
+    font-size:14px; cursor:pointer;}
   #log{background:#101214; border:1px solid var(--line); border-radius:8px;
     padding:6px 8px; height:118px; overflow-y:auto; font-size:12px; margin-top:8px;}
   #log div{margin:1px 0;}
@@ -234,9 +252,7 @@
 <body>
 <div id="wrap">
   <div id="topBar">
-    <button id="menuBtn" title="メニュー（セーブしてタイトルへ）">⏸</button>
     <div id="stats"></div>
-    <button id="bgmBtn" title="音量">🔊</button>
   </div>
   <div id="dbgBar" style="display:none; gap:6px; margin:6px 0;">
     <span class="badge bad">DEBUG</span>
@@ -262,13 +278,22 @@
   <div id="board"></div>
   <div id="handDock">
   <div id="handHead">
-    <span id="dockGuide"></span>
+    <span id="dockGuide">
+      <span class="dockMain"><span id="dockFresh">鮮度 <b id="dockFreshNum">-</b><span class="freshBar" id="dockFreshBarWrap"><i id="dockFreshBar" style="width:100%"></i></span><span id="dockFreshNote"></span></span><span id="dockRep"></span></span>
+      <span class="dockSub"><span id="dockTarget"></span><span class="dockAlerts" id="dockAlerts"></span></span>
+    </span>
     <button id="prepBtn" title="解剖準備：手札を引き直す（最初のカードを使う前だけ）">準備</button>
     <button id="apprenticeBtn" style="display:none" title="弟子の観察（無料・1日1回）">弟子観察</button>
     <button id="passBtn" title="様子見（鮮度-1で手札を1枚交換）">様子見</button>
   </div>
   <div id="hand"></div>
-  <div id="items"></div>
+  <div id="itemsRow">
+    <div id="items"></div>
+    <div id="dockBtns">
+      <button id="menuBtn" title="メニュー（セーブしてタイトルへ）" aria-label="メニュー">⏸</button>
+      <button id="bgmBtn" title="音量（ミュート切替）" aria-label="音量ミュート切替">🔊</button>
+    </div>
+  </div>
   </div>
   <div id="log"></div>
 </div>
@@ -6228,12 +6253,12 @@ function orderCheck(order){
 function matStatusText(name, order){
   const f = findMat(name);
   if (f.st === "got"){
-    if (f.o.cont) return `✗ ${name}：汚染`;
-    if (order.minQ && QRANK[f.o.q] < QRANK[order.minQ]) return `✗ ${name}：品質${f.o.q}（${order.minQ}以上が必要）`;
-    return `✓ ${name}（${f.o.q}）`;
+    if (f.o.cont) return `✗ ${name} 汚染`;
+    if (order.minQ && QRANK[f.o.q] < QRANK[order.minQ]) return `✗ ${name} 品質${f.o.q}（${order.minQ}以上）`;
+    return `✓ ${name}<span class="qBadge">${f.o.q}</span>`;
   }
-  if (f.st === "lost") return `✗ ${name}：${f.reason}`;
-  return `・ ${name}：未取得`;
+  if (f.st === "lost") return `✗ ${name} ${f.reason}`;
+  return `☐ ${name}`;
 }
 function orderStatus(order){ return orderCheck(order).ok; }
 // 小口注文（常連客）：主注文に含まれない素材からランダム指定。品質B以上で達成（+800G）、逃すと評判-1
@@ -6745,7 +6770,7 @@ function renderTitle(activeTab){
       <div class="parade">${parade}</div>
       ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">build 2026-12-14e（UI重なり修正）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <p class="rankline">build 2026-12-14f（鮮度固定）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
@@ -7073,24 +7098,22 @@ function render(){
   const mon = S.mon;
   const dbgBar = document.getElementById("dbgBar");
   if (dbgBar) dbgBar.style.display = DEBUG ? "flex" : "none";
-  // 看板ヘッダー2段＋期限系チップ段（情報は落とさず圧縮。2026-12-14）
-  const repStars = `<span class="repStars ${R.rep <= 2 ? "low" : ""}" title="評判 ${R.rep}/${REP_MAX}">${"★".repeat(Math.max(0, Math.min(REP_MAX, R.rep)))}<span class="off">${"☆".repeat(Math.max(0, REP_MAX - R.rep))}</span></span>`;
+  // 看板ヘッダーは全幅2段。鮮度・対象・期限は固定ドックへ移し、スクロールで消えないようにする
+  const repStars = `<span class="repStars ${R.rep <= 2 ? "low" : R.rep <= 4 ? "warn" : ""}" title="評判 ${R.rep}/${REP_MAX}">${"★".repeat(Math.max(0, Math.min(REP_MAX, R.rep)))}<span class="off">${"☆".repeat(Math.max(0, REP_MAX - R.rep))}</span></span>`;
   const freshPct = Math.max(0, Math.min(100, Math.round(Math.max(0, S.freshness) / Math.max(1, mon.fresh) * 100)));
   let statsHtml = `
     <div class="hudRow">
       ${spriteSvg(mon.key, 24)}<span class="monName">${R.day+1}日目 ${mon.name}</span>
       ${R.expert ? `<span class="tag">熟練ラン</span>` : ""}
-      ${S.variant ? `<span class="tag">個体差：${S.variant.label}${S.variant.id === "veteran" ? "（" + S.variant.missingLabel + "欠損）" : ""}</span>` : ""}
-      ${S.event ? `<span class="tag">今日：${S.event.name}</span>` : ""}
+      ${S.variant ? `<span class="tag" title="個体差">${S.variant.label}${S.variant.id === "veteran" ? "（" + S.variant.missingLabel + "欠損）" : ""}</span>` : ""}
+      ${S.event ? `<span class="tag" title="今日の出来事">${S.event.name}</span>` : ""}
       ${S.hasChart ? `<span class="tag plain">解剖図あり</span>` : ""}
-      ${S.knifeActive ? `<span class="tag">包丁：切る系+1</span>` : ""}
+      ${S.knifeActive ? `<span class="tag">包丁+1</span>` : ""}
     </div>
     <div class="hudRow">
-      <span class="cell ${S.freshness <= 3 ? "danger" : ""}">鮮度 <b>${Math.max(0, S.freshness)}</b><span class="freshBar ${S.freshness <= 3 ? "low" : ""}"><i style="width:${freshPct}%"></i></span>${S.freshness <= 3 ? " 腐りかけ：品質-1" : ""}</span>
       <span class="cell">評判 ${repStars} <b>${R.rep}</b></span>
-      <span class="cell">所持金 <b>${R.money}G</b></span>
-      <span class="cell">山札 <b>${S.deck.length}</b>/捨て <b>${S.discard.length}</b>（混ぜ直し${(S.reshuffles || 0) === 0 ? "無料" : "鮮度-1"}）</span>
-      <span class="cell">対象 <b>${S.blocks[S.selected].def.label}</b></span>
+      <span class="cell" title="所持金"><b>${R.money}G</b></span>
+      <span class="cell" title="山札/捨て札（混ぜ直し）">山 <b>${S.deck.length}</b>/捨 <b>${S.discard.length}</b>・混ぜ直し${(S.reshuffles || 0) === 0 ? "無料" : "鮮度-1"}</span>
     </div>`;
   let alertsHtml = "";
   if (mon.poison){
@@ -7125,8 +7148,24 @@ function render(){
   if (mon.hatch) alertsHtml += S.hatched
     ? `<span class="stat danger">孵化済み</span>`
     : `<span class="stat warn">孵化まで <b>残${Math.max(0, mon.hatch.at - S.actions)}</b></span>`;
-  setInner(document.getElementById("stats"),
-    statsHtml + (alertsHtml ? `<div class="hudAlerts">${alertsHtml}</div>` : ""));
+  setInner(document.getElementById("stats"), statsHtml);
+  // 固定ドックの重要状態（要素は永続化し、数値・色・ゲージだけ差分更新する）
+  const freshState = S.freshness <= 3 ? "low" : S.freshness <= 7 ? "warn" : "";
+  const dockFresh = document.getElementById("dockFresh");
+  if (dockFresh){
+    dockFresh.className = freshState;
+    dockFresh.title = S.freshness <= 3 ? "腐りかけ：品質-1" : "鮮度（行動予算）";
+    setText(document.getElementById("dockFreshNum"), String(Math.max(0, S.freshness)));
+    const barWrap = document.getElementById("dockFreshBarWrap");
+    if (barWrap) barWrap.className = "freshBar" + (freshState ? " " + freshState : "");
+    const bar = document.getElementById("dockFreshBar");
+    if (bar) bar.style.width = freshPct + "%";
+    setText(document.getElementById("dockFreshNote"), S.freshness <= 3 ? "腐りかけ" : "");
+  }
+  const dockRep = document.getElementById("dockRep");
+  if (dockRep) setInner(dockRep, `${repStars} <b>${R.rep}</b>`);
+  const dockAlerts = document.getElementById("dockAlerts");
+  if (dockAlerts) setInner(dockAlerts, alertsHtml);
 
   // 注文＝掲示板の依頼書（素材ごとの状態つき。判定は精算と同一の orderCheck を使うので表示と結果がズレない）
   const orderPaper = o => {
@@ -7141,23 +7180,28 @@ function render(){
     const checks = oe.mats.map(name => {
       const t = matStatusText(name, oe);
       const cls = t.startsWith("✓") ? "got" : t.startsWith("✗") ? "ng" : "";
-      return `<li class="${cls}">${t.replace(/^・ /, "☐ ")}</li>`;
+      return `<li class="${cls}">${t}</li>`;
     }).join("");
-    const exNote = (oe.minQ && oe.minQ !== o.minQ) ? `<div class="mstat">熟練条件：品質${oe.minQ}以上</div>` : "";
+    // 素材名の二重行は出さず、品質条件と開き方の指定だけを短く残す
+    const routeHint = ((o.text.match(/（([^）]*側[^）]*)）/) || [])[1] || "")
+      .split("、").filter(x => x.includes("側")).join("、");
+    const conds = [];
+    if (oe.minQ) conds.push(`${oe.minQ !== o.minQ ? "熟練条件：" : ""}品質${oe.minQ}以上`);
+    if (routeHint) conds.push(routeHint);
+    const exNote = conds.length ? `<div class="mstat">${conds.join("／")}</div>` : "";
     const stamp = chk.ok ? `<span class="stamp">${o.id === "A" ? "納品済" : "買取済"}</span>` : "";
     return `<div class="order ${paperCls} ${chk.ok ? "ok" : ""}">
       <div class="ohead"><span class="oid ab">${o.id}</span>${clientIcon(o.client, 20)}<span class="oclient">${o.client}</span><span class="okind ${kindCls}" title="${kindTitle}">${kind}</span></div>
       <div class="oreward"><span>評判 <b>${oe.rep ? "+" + oe.rep : "±0"}</b></span><span>ボーナス <b>${oe.bonus || 0}G</b></span></div>
-      <div class="otext">${o.text}</div>${exNote}
-      <ul class="ocheck">${checks}</ul>${stamp}</div>`;
+      ${exNote}<ul class="ocheck">${checks}</ul>${stamp}</div>`;
   };
   const smallMemo = (() => {
     if (!S.smallMat)
       return `<div class="order memo"><div class="ohead"><span class="oid">小口</span><span class="oclient">常連客</span></div><div class="otext">今日は小口注文なし</div></div>`;
     const f = findMat(S.smallMat);
     const okSmall = smallOrderOk();
-    const state = f.st === "got" ? (okSmall ? `✓ ${S.smallMat}（${f.o.q}）` : `✗ ${S.smallMat}：品質${f.o.q}（B以上が必要）`)
-      : f.st === "lost" ? `✗ ${S.smallMat}：${f.reason}` : `☐ ${S.smallMat}：未取得`;
+    const state = f.st === "got" ? (okSmall ? `✓ ${S.smallMat}<span class="qBadge">${f.o.q}</span>` : `✗ ${S.smallMat} 品質${f.o.q}（B以上）`)
+      : f.st === "lost" ? `✗ ${S.smallMat} ${f.reason}` : `☐ ${S.smallMat}`;
     const cls = state.startsWith("✓") ? "got" : state.startsWith("✗") ? "ng" : "";
     return `<div class="order memo ${okSmall ? "ok" : ""}">
       <div class="ohead"><span class="oid">小口</span><span class="oclient">常連客</span></div>
@@ -7349,22 +7393,22 @@ function render(){
     if (itemsChanged) itemsEl.querySelectorAll("[data-useitem]").forEach(b =>
       b.addEventListener("click", () => useItem(b.dataset.useitem)));
   }
-  // ドック案内は1行：選択中の対象（+状況に応じた短い指示）
-  const guideEl = document.getElementById("dockGuide");
-  if (guideEl) setInner(guideEl, S.petrified > 0
+  // ドック下段：選択中の対象（+状況に応じた短い指示）。期限チップは同じ段に並ぶ
+  const targetEl = document.getElementById("dockTarget");
+  if (targetEl) setInner(targetEl, S.petrified > 0
     ? `${S.mon.gaze ? "石化" : "行動不能"}中：様子見のみ`
     : S.swapMode ? "交換したい手札をタップ"
     : `対象：<b>${S.blocks[S.selected].def.label}</b>${S.actions === 0 ? "（ブロック→カード）" : ""}`);
   document.getElementById("passBtn").disabled = (S.phase !== "play");
-  document.getElementById("passBtn").textContent = S.petrified > 0 ? `様子見 あと${S.petrified}手` : S.swapMode ? "様子見：取消" : "様子見 鮮度-1";
+  document.getElementById("passBtn").textContent = S.petrified > 0 ? `様子見 あと${S.petrified}手` : S.swapMode ? "様子見：取消" : "様子見-1";
   const pb = document.getElementById("prepBtn");
   pb.disabled = !(S.phase === "play" && (DEBUG || (S.actions === 0 && (S.mulliganUsed || 0) < (hasReno("prepRoom") ? 2 : 1))));
-  pb.textContent = DEBUG ? "シャッフル(DEBUG)" : (S.mulliganUsed || 0) >= (hasReno("prepRoom") ? 2 : 1) ? "準備済" : S.actions > 0 ? "準備（開始前のみ）" : `準備 残${(hasReno("prepRoom") ? 2 : 1) - (S.mulliganUsed || 0)}回`;
+  pb.textContent = DEBUG ? "シャッフル(DEBUG)" : (S.mulliganUsed || 0) >= (hasReno("prepRoom") ? 2 : 1) ? "準備済" : S.actions > 0 ? "準備不可" : `準備残${(hasReno("prepRoom") ? 2 : 1) - (S.mulliganUsed || 0)}`;
   const ab = document.getElementById("apprenticeBtn");
   if (ab){
     ab.style.display = hasReno("apprentice") ? "" : "none";
     ab.disabled = !!S.apprenticeUsed;
-    ab.textContent = S.apprenticeUsed ? "弟子済" : "弟子観察 無料";
+    ab.textContent = S.apprenticeUsed ? "弟子済" : "弟子無料";
   }
   syncDockSpace();
   saveGame();
