@@ -118,12 +118,17 @@
   #warnPop.show{opacity:1; pointer-events:auto; cursor:pointer;
     animation:warnFloat 2.6s ease-in-out .3s infinite alternate;}
   @keyframes warnFloat{from{transform:translate(-50%,0)}to{transform:translate(-50%,-6px)}}
+  /* 配札アニメ（控えめ）：新しく引いたカードだけ山札側から滑って表に返る。
+     transform/opacityのみ。全体0.5秒以内に収まるよう遅延はJS側で調整する */
   @keyframes dealIn{
-    0%{transform:translate(30px,-22px) scale(.85);opacity:0}
-    60%{opacity:1}
-    100%{transform:translate(0,0) scale(1);opacity:1}
+    0%{transform:translate(26px,-18px) rotateY(72deg) scale(.92);opacity:0}
+    55%{opacity:1}
+    100%{transform:translate(0,0) rotateY(0) scale(1);opacity:1}
   }
-  .card.deal{animation:dealIn .32s ease-out both}
+  .card.deal{animation:dealIn .24s cubic-bezier(.2,.8,.3,1) both}
+  @media (prefers-reduced-motion: reduce){
+    .card.deal{animation:none}
+  }
   @keyframes blockPop{
     0%{transform:scale(1)}
     40%{transform:scale(1.04)}
@@ -4159,6 +4164,7 @@ function continueRun(){
   R = d.R; S = d.S;
   R.items = R.items || {}; // 旧セーブ互換
   S.reshuffles = S.reshuffles || 0; // 旧セーブ互換（無ければ0＝次の混ぜ直しが無料）
+  for (const c of S.hand || []) c.dealAt = 0; // 再開時は配札アニメを再生しない
   for (const id in S.blocks) if (S.blocks[id].observedToday === undefined) S.blocks[id].observedToday = false; // 旧セーブ互換
   // 旧セーブ互換：小さく開いた後に保存された旧データにも、取得済みの肉へ一度だけ品質+1を適用する
   if (S.route === "small" && !S.smallMeatBonus){
@@ -4904,7 +4910,8 @@ function startDay(){
   }
   if (R.day === 0 && !S.hand.some(c => baseCard(c.name) === "観察")){
     const idx = S.deck.findIndex(c => baseCard(c.name) === "観察");
-    if (idx >= 0){ const tmp = S.hand[0]; S.hand[0] = S.deck[idx]; S.deck[idx] = tmp; }
+    if (idx >= 0){ const tmp = S.hand[0]; S.hand[0] = S.deck[idx]; S.deck[idx] = tmp;
+      S.hand[0].dealSeq = (S.dealSeq = (S.dealSeq || 0) + 1); S.hand[0].dealAt = Date.now(); }
   }
   document.getElementById("subtitle").textContent =
     `${R.day+1}日目：${mon.name}${variant ? "（" + variant.label + "）" : ""}${dayEvent ? "／" + dayEvent.name : ""}`;
@@ -4954,7 +4961,7 @@ function drawCard(silent){
     const nowMs = Date.now();
     if (!S.dealSeAt || nowMs - S.dealSeAt > 400) S.dealSeCount = 0;
     S.dealSeAt = nowMs;
-    const dly = (S.dealSeCount++) * 80;
+    const dly = (S.dealSeCount++) * 65; // 配札アニメのずらし（65ms）に合わせる
     setTimeout(() => se("deal"), dly);
   }
 }
@@ -6660,7 +6667,7 @@ function renderTitle(activeTab){
       <div class="parade">${parade}</div>
       ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">build 2026-12-14a（差分描画）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <p class="rankline">build 2026-12-14b（配札アニメ）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
@@ -6956,7 +6963,17 @@ function setInner(el, html){
 }
 function setText(el, txt){ if (el.textContent !== txt) el.textContent = txt; }
 const _blockNodes = new Map(); // def.id -> {node, parts}
-const _cardNodes = new WeakMap(); // card object -> {node, parts}
+const _cardNodes = new WeakMap(); // card object -> {node, parts, dealSeqShown}
+// 配札アニメ：操作したら即座に定位置へ収める（入力を食わない）
+function settleDealAnimations(){
+  handEl.querySelectorAll(".card.deal").forEach(el => {
+    el.classList.remove("deal"); el.style.animationDelay = "";
+  });
+}
+if (document.addEventListener) document.addEventListener("pointerdown", settleDealAnimations, true);
+function reducedMotion(){
+  return typeof window !== "undefined" && !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
 let _lastPopEvent = "";
 function reconcileChildren(parent, nodes){
   const keep = new Set(nodes);
@@ -7144,6 +7161,12 @@ function render(){
   reconcileChildren(boardEl, _boardNodes);
 
   // 手札（カードごとに要素を使い回す）
+  // 配札アニメ対象＝今回新しく引いたカードだけ（dealSeqで判定し、再描画では再生しない）
+  const _nowMs = Date.now();
+  const _newCards = S.hand.filter(c => c.dealSeq && c.dealAt && _nowMs - c.dealAt < 900
+    && (!_cardNodes.get(c) || _cardNodes.get(c).dealSeqShown !== c.dealSeq));
+  // 1枚65msずらし・アニメ240ms。枚数が多い時は全体0.5秒以内に収まるようずらしを圧縮
+  const _dealStagger = _newCards.length > 1 ? Math.min(65, Math.floor(260 / (_newCards.length - 1))) : 0;
   const _handNodes = [];
   S.hand.forEach((c, i) => {
     const def = CARDS[c.name];
@@ -7156,6 +7179,9 @@ function render(){
         const idx = S.hand.indexOf(c);
         if (idx >= 0) playCard(idx);
       });
+      node.addEventListener("animationend", e => {
+        if (e.animationName === "dealIn"){ node.classList.remove("deal"); node.style.animationDelay = ""; }
+      });
       rec = { node, parts: {
         name: node.querySelector(".cname"), art: node.querySelector(".cart"),
         proc: node.querySelector(".cproc"), desc: node.querySelector(".cdesc"),
@@ -7164,8 +7190,16 @@ function render(){
       _cardNodes.set(c, rec);
     }
     const btn = rec.node;
-    btn.className = "card" + (c.injured > 0 ? " injured" : "") + (c.name.endsWith("+") ? " evolved" : "");
-    c.dealAt = 0;
+    btn.className = "card" + (c.injured > 0 ? " injured" : "") + (c.name.endsWith("+") ? " evolved" : "")
+      + (btn.classList.contains("deal") ? " deal" : "");
+    if (_newCards.includes(c)){
+      rec.dealSeqShown = c.dealSeq;
+      if (!reducedMotion()){
+        btn.classList.remove("deal"); void btn.offsetWidth; // 前回のアニメを確実に終わらせてから付ける
+        btn.style.animationDelay = (_newCards.indexOf(c) * _dealStagger) + "ms";
+        btn.classList.add("deal");
+      }
+    }
     btn.disabled = (c.injured > 0 || S.phase !== "play" || S.petrified > 0);
     const proc = (S.mon.hardFlesh && baseCard(c.name) === "丁寧に切る") ? 0 : procOf(c.name); // 硬い身には丁寧な刃が入らない
     const hallucinating = (S.mon.spores && S.actions < (S.hallucinateUntil || 0)) || (S.mon.pollen && !S.blocks[S.mon.pollen.block].done && !S.blocks[S.mon.pollen.block].cooledBlock) || (S.mon.song && !S.blocks[S.mon.song.block].done); // 幻覚胞子・花粉：手札が見分けられない
