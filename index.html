@@ -107,8 +107,14 @@
   .mat.got{background:#2e4a2e;}
   .mat.lost{text-decoration:line-through; opacity:.55;}
   .mat.cont{background:#463058;}
-  .block .gim{font-size:11px; color:var(--warn); margin-top:3px;}
+  .block .gim{font-size:11px; color:var(--warn); margin-top:3px; line-height:1.5;}
   .block .gim.vague{color:var(--sub);}
+  /* 部位ギミックは短いタグ列で表示し、詳細は部位タップのポップアップへ（2026-12-14） */
+  .gtag{display:inline-block; border:1px solid #6b5636; border-radius:8px; padding:0 5px;
+    margin:1px 2px 0 0; font-size:10.5px; line-height:1.5; color:var(--warn);
+    background:rgba(216,162,74,.08); white-space:nowrap;}
+  .gtag.bad{color:var(--bad); border-color:var(--bad); background:rgba(224,108,92,.1);}
+  .gtag.good{color:var(--good); border-color:var(--good); background:rgba(127,201,127,.08);}
   .block .counter{font-size:11px; color:var(--good); margin-top:2px;}
   .block .badges{font-size:11px; margin-top:2px;}
   .badge{display:inline-block; border:1px solid var(--line); border-radius:4px; padding:0 4px; margin-right:2px;}
@@ -143,10 +149,11 @@
     background:var(--panel2); color:var(--txt); border:1px solid var(--line);
     border-radius:7px; padding:4px 7px; font-size:11px; cursor:pointer;}
   #passBtn:disabled,#prepBtn:disabled,#apprenticeBtn:disabled{opacity:.45; cursor:default;}
-  /* 手札は1行に収める（6〜7枚でも折り返さない。説明文は3行で省略） */
+  /* 手札は1行に収める（6〜7枚でも折り返さない。説明文は短文＋4行まで、全文は長押し） */
   #hand{display:flex; gap:4px; flex-wrap:nowrap;}
   .card{flex:1 1 0; min-width:0; background:var(--panel); border:2px solid var(--line); border-radius:10px;
-    padding:5px 3px; cursor:pointer; text-align:center; min-height:88px; position:relative;}
+    padding:5px 3px; cursor:pointer; text-align:center; min-height:88px; position:relative;
+    -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
   .card:active{border-color:var(--acc);}
   .card .cname{font-weight:bold; font-size:12.5px; line-height:1.25;}
   .card .cart{background:var(--panel2); border:1px solid var(--line); border-radius:6px;
@@ -155,7 +162,7 @@
   .card.evolved{border-color:#c9a227; box-shadow:inset 0 0 0 1px #c9a227;}
   .card .cproc{color:var(--acc); font-size:12px; margin:2px 0;}
   .card .cdesc{font-size:10px; color:var(--sub); line-height:1.3;
-    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
+    display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden;}
   .card.injured{opacity:.55; border-color:var(--bad);}
   .card.injured .inj{position:absolute; inset:auto 0 4px; color:var(--bad); font-weight:bold; font-size:12px;}
   .card:disabled{cursor:default;}
@@ -204,6 +211,25 @@
   .signboard .parade{display:flex; justify-content:center; gap:6px; margin:10px 0 4px; flex-wrap:wrap;}
   .signboard .oyakata{color:#d8c9a3; font-size:13px; margin:6px 0 2px;}
   .signboard .rankline{color:#b7a67f; font-size:12px; margin:2px 0 0;}
+  /* 直近ログのトースト：ドックの上にふわっと出す。タップは素通し（2026-12-14） */
+  #toast{position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(var(--dockSpace,220px) - 10px); width:min(560px,100%);
+    padding:0 10px; z-index:7; pointer-events:none; display:none;}
+  body.playing #toast{display:block;}
+  #toast .tline{background:rgba(16,18,20,.92); border:1px solid var(--line);
+    border-radius:8px; padding:4px 8px; margin-top:4px; font-size:12px; line-height:1.4;
+    box-shadow:0 4px 14px rgba(0,0,0,.45); opacity:1; transition:opacity .4s;}
+  #toast .tline.bad{color:#f0a49a; border-color:#7a3a32;}
+  #toast .tline.good{color:#a8dba8; border-color:#3a5a3a;}
+  #toast .tline.sys{color:var(--sub);}
+  #toast .tline.fade{opacity:0;}
+  @media (prefers-reduced-motion: reduce){ #toast .tline{transition:none;} }
+  /* 詳細ポップアップ（カード長押し／部位タップ）。既存モーダルより前面、警告ポップより下 */
+  #detailModal{z-index:30; align-items:center;}
+  #detailModal .sheet{max-width:430px;}
+  #detailModal .dtitle{font-size:17px; font-weight:bold; margin:0 0 6px;}
+  #detailModal .drow{font-size:13px; line-height:1.65; margin:4px 0;}
+  #detailModal .drow b{color:var(--acc);}
   /* 警告ポップ（浮かび上がって数秒で消える。タップでも消える） */
   #warnPop{position:fixed; left:50%; bottom:18%; width:min(92vw,440px); z-index:80;
     transform:translate(-50%,14px) scale(.97); opacity:0; pointer-events:none;
@@ -313,6 +339,14 @@
   <div class="sheet" id="endSheet"></div>
 </div>
 
+<!-- 直近ログのトースト -->
+<div id="toast"></div>
+
+<!-- 詳細ポップアップ（カード長押し／部位タップ） -->
+<div class="overlay" id="detailModal">
+  <div class="sheet" id="detailSheet"></div>
+</div>
+
 <!-- 警告ポップ -->
 <div id="warnPop"><div id="warnTitle"></div><div id="warnBody"></div></div>
 
@@ -337,53 +371,53 @@ function shuffle(a){
 // proc: ゲージ処理値 / cut: 切る系か / bold: 大胆・代用系か / cat: 系統（drain/peel/bone/burn/cool/observe/spec等）
 // freshCost: 鮮度コスト（原則1、冷やす・手際・大鉈は0）
 const CARDS = {
-  "血抜き":     { proc:2, cut:false, bold:false, cat:"drain",   freshCost:1, desc:"血を抜く。後の骨切りが綺麗に入る。帯電も抜ける" },
+  "血抜き":     { proc:2, cut:false, bold:false, cat:"drain",   freshCost:1, desc:"骨切り綺麗・帯電も抜ける" },
   "皮剥ぎ":     { proc:2, cut:true,  bold:false, cat:"peel",    freshCost:1, desc:"皮・鱗を剥ぐ" },
-  "骨切り":     { proc:3, cut:true,  bold:true,  cat:"bone",    freshCost:1, desc:"速いが乱暴。血抜き前は噴く" },
+  "骨切り":     { proc:3, cut:true,  bold:true,  cat:"bone",    freshCost:1, desc:"速いが乱暴・血抜き前は噴く" },
   "腹開き":     { proc:2, cut:true,  bold:false, cat:"open",    freshCost:1, desc:"腹を開いて中身に届く" },
-  "丁寧に切る": { proc:1, cut:true,  bold:false, cat:"careful", freshCost:1, desc:"遅いが品質+1、事故が起きない" },
-  "観察":       { proc:0, cut:false, bold:false, cat:"observe", freshCost:1, desc:"個体を観察。噛みつきを見切る" },
-  "冷やす":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, desc:"鮮度消費なし。毒・帯電・寄生の進行を止める" },
-  "押さえて切る":{ proc:2, cut:true, bold:true,  cat:"sub",     freshCost:1, desc:"代用手技。品質-1、上限B" },
-  "焼き切る":   { proc:2, cut:true,  bold:true,  cat:"burn",    freshCost:1, desc:"代用手技。焦げて品質-1。寄生虫を焼ける" },
+  "丁寧に切る": { proc:1, cut:true,  bold:false, cat:"careful", freshCost:1, desc:"品質+1・事故なし" },
+  "観察":       { proc:0, cut:false, bold:false, cat:"observe", freshCost:1, desc:"噛みつきを見切る" },
+  "冷やす":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, desc:"毒・帯電・寄生を止める" },
+  "押さえて切る":{ proc:2, cut:true, bold:true,  cat:"sub",     freshCost:1, desc:"代用・品質-1上限B" },
+  "焼き切る":   { proc:2, cut:true,  bold:true,  cat:"burn",    freshCost:1, desc:"代用・品質-1・寄生を焼く" },
   // 報酬プール（12種）
-  "鱗剥ぎ":     { proc:2, cut:true,  bold:false, cat:"peel",    freshCost:1, desc:"鱗・甲を綺麗に剥ぐ（鱗/甲のある部位は品質+1）" },
-  "毒腺摘出":   { proc:2, cut:true,  bold:false, cat:"specPoison", freshCost:1, desc:"毒腺を安全に取る。毒袋を無力化し毒腺の品質+1" },
-  "心臓摘出":   { proc:2, cut:true,  bold:false, cat:"specHeart",  freshCost:1, desc:"心臓を取る。鼓動が止まっていても心臓の品質+1" },
-  "叩き割る":   { proc:3, cut:true,  bold:true,  cat:"bone",    freshCost:1, desc:"代用手技。速いが品質-1" },
-  "二度切り":   { proc:2, cut:true,  bold:true,  cat:"sub",     freshCost:1, desc:"別のブロックも進める、品質-1" },
-  "熟練の血抜き":{ proc:2, cut:false, bold:false, cat:"drain",   freshCost:1, desc:"血抜き＋次の骨切りで事故なし・品質+1" },
-  "防腐薬を塗る":{ proc:0, cut:false, bold:false, cat:"preserve", freshCost:1, desc:"そのブロックは腐りかけ(-1)を受けない" },
-  "胃を開く":   { proc:1, cut:true,  bold:false, cat:"stomach", freshCost:1, desc:"胃のある部位で使うと遺品が出て金になる（1日1回）" },
-  "大鉈":       { proc:3, cut:true,  bold:true,  cat:"bone",    freshCost:0, desc:"鮮度消費なしで切るが、取れる素材は品質C固定" },
-  "氷結":       { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, desc:"冷やすの上位。帯電も完全に抜ける" },
-  "手際":       { proc:0, cut:false, bold:false, cat:"draw",    freshCost:0, desc:"1枚引く。鮮度消費なし" },
-  "解剖図の写し":{ proc:0, cut:false, bold:false, cat:"observe", freshCost:1, desc:"個体の癖を全部開示（噛みつき回避にはならない）" },
+  "鱗剥ぎ":     { proc:2, cut:true,  bold:false, cat:"peel",    freshCost:1, desc:"鱗/甲の部位は品質+1" },
+  "毒腺摘出":   { proc:2, cut:true,  bold:false, cat:"specPoison", freshCost:1, desc:"毒袋無力化・毒腺品質+1" },
+  "心臓摘出":   { proc:2, cut:true,  bold:false, cat:"specHeart",  freshCost:1, desc:"鼓動後でも心臓品質+1" },
+  "叩き割る":   { proc:3, cut:true,  bold:true,  cat:"bone",    freshCost:1, desc:"代用・品質-1" },
+  "二度切り":   { proc:2, cut:true,  bold:true,  cat:"sub",     freshCost:1, desc:"別部位も進む・品質-1" },
+  "熟練の血抜き":{ proc:2, cut:false, bold:false, cat:"drain",   freshCost:1, desc:"次の骨切り事故なし品質+1" },
+  "防腐薬を塗る":{ proc:0, cut:false, bold:false, cat:"preserve", freshCost:1, desc:"腐りかけ品質-1を受けない" },
+  "胃を開く":   { proc:1, cut:true,  bold:false, cat:"stomach", freshCost:1, desc:"胃で遺品＝金（1日1回）" },
+  "大鉈":       { proc:3, cut:true,  bold:true,  cat:"bone",    freshCost:0, desc:"素材は品質C固定" },
+  "氷結":       { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, desc:"冷やす上位・帯電完全除去" },
+  "手際":       { proc:0, cut:false, bold:false, cat:"draw",    freshCost:0, desc:"1枚引く" },
+  "解剖図の写し":{ proc:0, cut:false, bold:false, cat:"observe", freshCost:1, desc:"全ギミック開示・噛みつき回避不可" },
 };
 const INITIAL_DECK = ["血抜き","血抜き","皮剥ぎ","骨切り","腹開き","丁寧に切る","観察","冷やす","押さえて切る","焼き切る"];
 Object.assign(CARDS, {
-  "駆虫薬":   { proc:0, cut:false, bold:false, cat:"deworm",     freshCost:1, desc:"その部位の寄生虫を駆除する（焼かずに済む）" },
-  "止血帯":   { proc:2, cut:false, bold:false, cat:"tourniquet", freshCost:1, desc:"血が噴かなくなり、骨切りも綺麗に入る（品質+1）" },
-  "骨ノコ":   { proc:3, cut:true,  bold:false, cat:"bone",       freshCost:2, desc:"処理3。品質は下がらないが鮮度を2消費する。血抜き前は噴く" },
-  "塩漬け":   { proc:0, cut:false, bold:false, cat:"salt",       freshCost:1, desc:"その部位の品質が、これ以上下がらなくなる" },
+  "駆虫薬":   { proc:0, cut:false, bold:false, cat:"deworm",     freshCost:1, desc:"寄生虫を駆除" },
+  "止血帯":   { proc:2, cut:false, bold:false, cat:"tourniquet", freshCost:1, desc:"血噴き防止・骨切り品質+1" },
+  "骨ノコ":   { proc:3, cut:true,  bold:false, cat:"bone",       freshCost:2, desc:"品質低下なし・血抜き前は噴く" },
+  "塩漬け":   { proc:0, cut:false, bold:false, cat:"salt",       freshCost:1, desc:"品質が下がらなくなる" },
 });
 const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","二度切り","熟練の血抜き","防腐薬を塗る","胃を開く","大鉈","氷結","手際","深呼吸","応急処置","集中"];
 // 店の格で解禁される上位カード（格が上がる楽しみ）
 Object.assign(CARDS, {
-  "氷水":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, drawExtra:1, desc:"冷やす＋1枚引く。鮮度消費なし" },
-  "蘇生薬":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, desc:"鮮度+3。鮮度消費なし" },
-  "親方の包丁":{ proc:3, cut:true,  bold:false, cat:"careful", freshCost:1, qPlus:1, desc:"処理3・品質+1・事故なし。伝説の包丁" },
-  "全身観察": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:1, desc:"ランダムな3部位を観察する。使うと消える" },
-  "深呼吸": { proc:0, cut:false, bold:false, cat:"breathe", freshCost:0, desc:"鮮度+1。使い切り" },
-  "応急処置": { proc:0, cut:false, bold:false, cat:"firstaid", freshCost:0, desc:"負傷した手札を全て回復する" },
+  "氷水":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, drawExtra:1, desc:"冷やす＋1枚引く" },
+  "蘇生薬":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, desc:"鮮度+3" },
+  "親方の包丁":{ proc:3, cut:true,  bold:false, cat:"careful", freshCost:1, qPlus:1, desc:"品質+1・事故なし" },
+  "全身観察": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:1, desc:"ランダム3部位観察・消える" },
+  "深呼吸": { proc:0, cut:false, bold:false, cat:"breathe", freshCost:0, desc:"鮮度+1・使い切り" },
+  "応急処置": { proc:0, cut:false, bold:false, cat:"firstaid", freshCost:0, desc:"負傷手札を全回復" },
   "集中": { proc:0, cut:false, bold:false, cat:"focus", freshCost:1, desc:"手札を2枚引く" },
-  "氷水+":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, drawExtra:2, desc:"進化。冷やす＋2枚引く" },
-  "蘇生薬+":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, reviveN:5, desc:"進化。鮮度+5" },
-  "親方の包丁+":{ proc:4, cut:true, bold:false, cat:"careful", freshCost:1, qPlus:1, desc:"進化。処理4・品質+1・事故なし" },
-  "全身観察+": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:0, desc:"進化。鮮度消費なしでランダムな5部位を観察。使うと消える" },
-  "深呼吸+": { proc:0, cut:false, bold:false, cat:"breathe", freshCost:0, breathePlus:true, desc:"進化。鮮度+2、もう1枚引く。使い切り" },
-  "応急処置+": { proc:0, cut:false, bold:false, cat:"firstaid", freshCost:0, aidPlus:true, desc:"進化。負傷回復＋鮮度+1" },
-  "集中+": { proc:0, cut:false, bold:false, cat:"focus", freshCost:0, desc:"進化。鮮度消費なしで手札を2枚引く" },
+  "氷水+":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, drawExtra:2, desc:"冷やす＋2枚引く" },
+  "蘇生薬+":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, reviveN:5, desc:"鮮度+5" },
+  "親方の包丁+":{ proc:4, cut:true, bold:false, cat:"careful", freshCost:1, qPlus:1, desc:"品質+1・事故なし" },
+  "全身観察+": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:0, desc:"ランダム5部位観察・消える" },
+  "深呼吸+": { proc:0, cut:false, bold:false, cat:"breathe", freshCost:0, breathePlus:true, desc:"鮮度+2・もう1枚・使い切り" },
+  "応急処置+": { proc:0, cut:false, bold:false, cat:"firstaid", freshCost:0, aidPlus:true, desc:"負傷回復＋鮮度+1" },
+  "集中+": { proc:0, cut:false, bold:false, cat:"focus", freshCost:0, desc:"手札を2枚引く" },
 });
 const RANK_CARDS = [
   { name:"駆虫薬", minRank:1 }, { name:"塩漬け", minRank:1 }, { name:"氷水", minRank:1 },
@@ -393,38 +427,38 @@ const RANK_CARDS = [
 ];
 // クリア解禁カード（横変化のサイドグレード。報酬プールにだけ混ざる）
 Object.assign(CARDS, {
-  "血止め":   { proc:1, cut:false, bold:false, cat:"stop",     freshCost:1, desc:"その部位は血が噴かなくなる（血抜き扱い・ただし骨切りの品質+1はなし）" },
-  "二枚刃":   { proc:3, cut:true,  bold:true,  cat:"twin",     freshCost:1, desc:"処理3で一気に切り進めるが品質-1" },
-  "標本瓶":   { proc:0, cut:false, bold:false, cat:"specimen", freshCost:1, desc:"その部位の素材の売却額+30%" },
+  "血止め":   { proc:1, cut:false, bold:false, cat:"stop",     freshCost:1, desc:"血噴き防止・骨切り+1なし" },
+  "二枚刃":   { proc:3, cut:true,  bold:true,  cat:"twin",     freshCost:1, desc:"品質-1" },
+  "標本瓶":   { proc:0, cut:false, bold:false, cat:"specimen", freshCost:1, desc:"素材売却額+30%" },
 });
 const UNLOCK_POOL = ["血止め","二枚刃","標本瓶"];
 // カード進化（夜ショップで1晩1枚・1200G。進化先はカードごとに固定、再進化は不可）
 Object.assign(CARDS, {
-  "骨切り+":     { proc:4, cut:true,  bold:true,  cat:"bone",     freshCost:1, desc:"進化。処理4で一気に切る。血抜き前は噴く" },
-  "丁寧に切る+": { proc:1, cut:true,  bold:false, cat:"careful",  freshCost:1, qPlus:2, desc:"進化。品質+2、事故が起きない" },
-  "観察+":       { proc:0, cut:false, bold:false, cat:"observe",  freshCost:0, observeAdj:true, desc:"進化。鮮度を消費せず、対象と隣の部位1つを同時に観察できる" },
-  "押さえて切る+":{ proc:2, cut:true,  bold:true,  cat:"sub",      freshCost:1, clean:true, desc:"進化。代用手技だが品質低下も上限もない" },
-  "焼き切る+":   { proc:2, cut:true,  bold:true,  cat:"burn",     freshCost:1, clean:true, desc:"進化。焦げの品質低下なし。寄生虫を焼ける" },
-  "皮剥ぎ+":     { proc:3, cut:true,  bold:false, cat:"peel",     freshCost:1, desc:"進化。処理3で皮・鱗を剥ぐ" },
-  "腹開き+":     { proc:3, cut:true,  bold:false, cat:"open",     freshCost:1, desc:"進化。処理3で腹を開く" },
-  "鱗剥ぎ+":     { proc:3, cut:true,  bold:false, cat:"peel",     freshCost:1, desc:"進化。処理3。鱗/甲のある部位は品質+1" },
-  "毒腺摘出+":   { proc:3, cut:true,  bold:false, cat:"specPoison", freshCost:1, desc:"進化。処理3。毒袋を無力化し毒腺の品質+1" },
-  "心臓摘出+":   { proc:3, cut:true,  bold:false, cat:"specHeart",  freshCost:1, desc:"進化。処理3。鼓動が止まっていても心臓の品質+1" },
-  "叩き割る+":   { proc:4, cut:true,  bold:true,  cat:"bone",     freshCost:1, desc:"進化。処理4の代用手技。品質-1" },
-  "二度切り+":   { proc:2, cut:true,  bold:true,  cat:"sub",      freshCost:1, twinN:3, desc:"進化。別のブロックも3進める、品質-1" },
-  "熟練の血抜き+":{ proc:3, cut:false, bold:false, cat:"drain",    freshCost:1, desc:"進化。処理3。次の骨切りで事故なし・品質+1" },
-  "防腐薬を塗る+":{ proc:0, cut:false, bold:false, cat:"preserve", freshCost:1, preserveQ:true, desc:"進化。腐りかけ無効＋その部位の品質+1" },
-  "胃を開く+":   { proc:2, cut:true,  bold:false, cat:"stomach",  freshCost:1, desc:"進化。処理2。胃のある部位で遺品が出る（1日1回）" },
-  "大鉈+":       { proc:3, cut:true,  bold:true,  cat:"bone",     freshCost:0, desc:"進化。鮮度消費なし。取れる素材は品質B固定" },
-  "手際+":       { proc:0, cut:false, bold:false, cat:"draw",     freshCost:0, drawN:2, desc:"進化。2枚引く。鮮度消費なし" },
-  "血止め+":     { proc:2, cut:false, bold:false, cat:"stop",     freshCost:1, desc:"進化。処理2。その部位は血が噴かなくなる" },
-  "二枚刃+":     { proc:3, cut:true,  bold:true,  cat:"twin",     freshCost:1, clean:true, desc:"進化。処理3で一気に切り進める。品質低下なし" },
-  "標本瓶+":     { proc:0, cut:false, bold:false, cat:"specimen", freshCost:1, specMult:1.5, desc:"進化。その部位の素材の売却額+50%" },
-  "駆虫薬+":     { proc:0, cut:false, bold:false, cat:"deworm",     freshCost:1, dewormAdj:true, desc:"進化。その部位と隣の部位の寄生虫を駆除する" },
-  "止血帯+":     { proc:3, cut:false, bold:false, cat:"tourniquet", freshCost:1, desc:"進化。処理3。血が噴かなくなり、骨切りも綺麗に入る" },
-  "骨ノコ+":     { proc:4, cut:true,  bold:false, cat:"bone",       freshCost:2, desc:"進化。処理4。品質は下がらないが鮮度を2消費する" },
-  "塩漬け+":     { proc:0, cut:false, bold:false, cat:"salt",       freshCost:1, saltQ:true, desc:"進化。品質+1してから、その部位の品質が下がらなくなる" },
-  "呪いの札":    { proc:0, cut:false, bold:false, cat:"junk",     freshCost:1, desc:"お邪魔カード。使っても何も起きない（鮮度だけ減る）。夜ショップで削除できる" },
+  "骨切り+":     { proc:4, cut:true,  bold:true,  cat:"bone",     freshCost:1, desc:"血抜き前は噴く" },
+  "丁寧に切る+": { proc:1, cut:true,  bold:false, cat:"careful",  freshCost:1, qPlus:2, desc:"品質+2・事故なし" },
+  "観察+":       { proc:0, cut:false, bold:false, cat:"observe",  freshCost:0, observeAdj:true, desc:"対象と隣を同時観察" },
+  "押さえて切る+":{ proc:2, cut:true,  bold:true,  cat:"sub",      freshCost:1, clean:true, desc:"代用だが品質低下・上限なし" },
+  "焼き切る+":   { proc:2, cut:true,  bold:true,  cat:"burn",     freshCost:1, clean:true, desc:"品質低下なし・寄生を焼く" },
+  "皮剥ぎ+":     { proc:3, cut:true,  bold:false, cat:"peel",     freshCost:1, desc:"皮・鱗を剥ぐ" },
+  "腹開き+":     { proc:3, cut:true,  bold:false, cat:"open",     freshCost:1, desc:"腹を開いて中身に届く" },
+  "鱗剥ぎ+":     { proc:3, cut:true,  bold:false, cat:"peel",     freshCost:1, desc:"鱗/甲の部位は品質+1" },
+  "毒腺摘出+":   { proc:3, cut:true,  bold:false, cat:"specPoison", freshCost:1, desc:"毒袋無力化・毒腺品質+1" },
+  "心臓摘出+":   { proc:3, cut:true,  bold:false, cat:"specHeart",  freshCost:1, desc:"鼓動後でも心臓品質+1" },
+  "叩き割る+":   { proc:4, cut:true,  bold:true,  cat:"bone",     freshCost:1, desc:"代用・品質-1" },
+  "二度切り+":   { proc:2, cut:true,  bold:true,  cat:"sub",      freshCost:1, twinN:3, desc:"別部位も3進む・品質-1" },
+  "熟練の血抜き+":{ proc:3, cut:false, bold:false, cat:"drain",    freshCost:1, desc:"次の骨切り事故なし品質+1" },
+  "防腐薬を塗る+":{ proc:0, cut:false, bold:false, cat:"preserve", freshCost:1, preserveQ:true, desc:"腐りかけ無効・品質+1" },
+  "胃を開く+":   { proc:2, cut:true,  bold:false, cat:"stomach",  freshCost:1, desc:"胃で遺品＝金（1日1回）" },
+  "大鉈+":       { proc:3, cut:true,  bold:true,  cat:"bone",     freshCost:0, desc:"素材は品質B固定" },
+  "手際+":       { proc:0, cut:false, bold:false, cat:"draw",     freshCost:0, drawN:2, desc:"2枚引く" },
+  "血止め+":     { proc:2, cut:false, bold:false, cat:"stop",     freshCost:1, desc:"血が噴かなくなる" },
+  "二枚刃+":     { proc:3, cut:true,  bold:true,  cat:"twin",     freshCost:1, clean:true, desc:"品質低下なし" },
+  "標本瓶+":     { proc:0, cut:false, bold:false, cat:"specimen", freshCost:1, specMult:1.5, desc:"素材売却額+50%" },
+  "駆虫薬+":     { proc:0, cut:false, bold:false, cat:"deworm",     freshCost:1, dewormAdj:true, desc:"対象と隣の寄生虫駆除" },
+  "止血帯+":     { proc:3, cut:false, bold:false, cat:"tourniquet", freshCost:1, desc:"血噴き防止・骨切り綺麗" },
+  "骨ノコ+":     { proc:4, cut:true,  bold:false, cat:"bone",       freshCost:2, desc:"品質低下なし" },
+  "塩漬け+":     { proc:0, cut:false, bold:false, cat:"salt",       freshCost:1, saltQ:true, desc:"品質+1後、下がらなくなる" },
+  "呪いの札":    { proc:0, cut:false, bold:false, cat:"junk",     freshCost:1, desc:"使っても無効・夜に削除可" },
 });
 const EVOLVE = {
   "血抜き":"熟練の血抜き", "熟練の血抜き":"熟練の血抜き+", "冷やす":"氷結",
@@ -4545,6 +4579,74 @@ function log(msg, cls){
   d.textContent = msg;
   logEl.appendChild(d);
   logEl.scrollTop = logEl.scrollHeight;
+  toastLog(msg, cls);
+}
+// 直近ログのトースト：ドックの上に最大2行、タップは素通し（pointer-events:none）。
+// 残し方：bad（事故・品質低下・期限到来など）7秒、good（完了・達成）4.5秒、通常2.8秒。
+function toastLog(msg, cls){
+  const box = document.getElementById("toast");
+  if (!box || !document.body || !document.body.classList.contains("playing")) return;
+  const line = document.createElement("div");
+  line.className = "tline" + (cls ? " " + cls : "");
+  line.textContent = msg;
+  box.appendChild(line);
+  while (box.children.length > 2) box.firstChild.remove();
+  const ms = cls === "bad" ? 7000 : cls === "good" ? 4500 : 2800;
+  setTimeout(() => {
+    line.classList.add("fade");
+    setTimeout(() => line.remove(), 450);
+  }, ms);
+}
+// ---------- 詳細ポップアップ（カード長押し／部位タップ） ----------
+function escHtml(t){
+  return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function showDetail(title, rowsHtml){
+  const sheet = document.getElementById("detailSheet");
+  sheet.innerHTML = `<p class="dtitle">${escHtml(title)}</p>${rowsHtml}` +
+    `<button class="bigbtn" id="detailClose">閉じる</button>`;
+  document.getElementById("detailModal").classList.add("show");
+  document.getElementById("detailClose").addEventListener("click", hideDetail);
+}
+function hideDetail(){
+  document.getElementById("detailModal").classList.remove("show");
+}
+document.getElementById("detailModal").addEventListener("click", e => {
+  if (e.target.id === "detailModal") hideDetail();
+});
+if (document.addEventListener) document.addEventListener("keydown", e => {
+  if (e.key === "Escape") hideDetail();
+});
+// カード詳細（長押し）：効果全文＋性質。幻覚中は見分けがつかないので出さない
+function showCardDetail(name){
+  const def = CARDS[name];
+  if (!def) return;
+  const traits = [];
+  if (def.cut) traits.push("切る系");
+  if (def.bold) traits.push("大胆・代用系");
+  if (def.freshCost === 0) traits.push("鮮度消費なし");
+  if (name.endsWith("+")) traits.push("進化カード");
+  showDetail(name,
+    `<p class="drow">処理 <b>${def.proc}</b> ／ 鮮度 <b>-${def.freshCost === undefined ? 1 : def.freshCost}</b>${traits.length ? " ／ " + traits.join("・") : ""}</p>` +
+    `<p class="drow">${escHtml(def.desc)}</p>`);
+}
+// 部位詳細（選択中の部位をもう一度タップ）：ギミック・対処の全文。未観察は見せない
+function showBlockDetail(key){
+  if (!S) return;
+  const b = S.blocks[key];
+  if (!b) return;
+  const inkHidden = S.infoHidden && S.mon.inkHide && key !== S.mon.inkHide && !b.inkSeen;
+  const mats = inkHidden ? "？？？" : b.def.mats.map(m =>
+    b.obtained[m.name] ? `${m.name}（${b.obtained[m.name].q}${b.obtained[m.name].cont ? "・汚染" : ""}）`
+    : b.lost[m.name] ? `${m.name}（取れなかった）` : m.name).join("、");
+  let body = `<p class="drow">解剖 <b>${b.gauge}/${b.maxGauge}</b>${b.done ? "（解剖済）" : ""}</p>` +
+    `<p class="drow">素材：${escHtml(mats)}</p>`;
+  if (inkHidden) body += `<p class="drow">墨で様子が分からない。</p>`;
+  else if (b.observed || b.gimRevealed){
+    body += `<p class="drow"><b>ギミック</b>：${escHtml(gimDisplayText(b) || "目立ったギミックはない")}</p>`;
+    if (b.def.counter) body += `<p class="drow"><b>対処</b>：${escHtml(b.def.counter)}</p>`;
+  } else body += `<p class="drow">未観察：様子が分からない。『観察』で調べると分かる。</p>`;
+  showDetail(b.def.label, body);
 }
 // ---------- 警告ポップ（浮かび上がる・自動で消える・初回のみ） ----------
 let warnQueue = [], warnBusy = false, warnTimer = null;
@@ -5224,6 +5326,16 @@ function completeBlock(key){
       got.length ? "good" : "sys");
   if (Object.keys(b.lost).length)
     log(`　取れなかった：${Object.entries(b.lost).map(([m,r])=>`${m}（${r}）`).join("、")}`, "sys");
+  advanceTargetIfDone();
+}
+// 対象部位が解剖完了したら、次の未完了部位へ自動で移す（隣接部位→盤面順）。
+// 全完了時はそのまま（対象表示は「解剖済」付きになる）。
+function advanceTargetIfDone(){
+  if (!S || !S.blocks[S.selected] || !S.blocks[S.selected].done) return;
+  const cur = S.blocks[S.selected].def;
+  const alive = id => { const x = S.blocks[id]; return x && !x.done && !x.missing; };
+  const next = (cur.adj || []).find(alive) || S.mon.blocks.map(d => d.id).find(alive);
+  if (next) S.selected = next;
 }
 
 // 小さく開いた日の肉素材品質+1：取得済みの肉へ一度だけ適用する（以後の取得は完了時に加算）
@@ -5293,6 +5405,81 @@ function gimDisplayText(b){
   if (!t) return b.def.gim || "";
   if (b.sandPoison) return (b.def.gim ? b.def.gim + "／" : "") + t;
   return t;
+}
+// 部位カード用タグ：ギミック文を短いタグ列に変換する（全文は部位タップの詳細へ）。
+// 期限・膨張などの動的な数値はタグに反映する。噛みつき・帯電・寄生虫・ヌメヌメ・凍結は
+// 既存バッジと重複するのでタグ側では出さない。
+const GIM_TAG_MAP = {
+  "半分で開き方分岐":"半分で分岐", "半分で分岐":"半分で分岐",
+  "握り込み":"握り込み", "身が硬い":"硬い", "何か宿っているかも":"何か宿る？",
+  "何かが宿っている":"何か宿る？", "冷やさないと刃が通らない":"要冷却",
+  "棘に覆われている":"棘", "硬い肌（大胆・代用は処理+1）":"硬い肌・大胆+1",
+  "ヌメヌメ":"", "ヌメヌメに覆われている":"", "凍結している":"",
+  "包帯に覆われている":"包帯", "心臓が隠れているかもしれない":"心臓かも",
+  "岩に覆われている":"岩", "炎の鎧":"炎の鎧", "4手で再生する":"再生4手",
+  "3手で再生":"再生3手", "胴の血抜き前に切ると血まみれ":"血抜き前は血まみれ",
+  "帯電している":"", "寄生虫がいることがある":"寄生虫？", "寄生虫がいる":"",
+  "劣化する":"劣化", "大きな鼓動で体が震える（全カード処理-1）":"鼓動・処理-1",
+  "放電器官がある。翼が残っていると周期的に放電する":"放電器官",
+  "燃えている":"燃焼", "噛みつき":"", "暴れる":"暴れる", "汁が跳ねる":"汁跳ね",
+  "大胆に割ると砕ける":"大胆で砕ける", "非常に硬い骨":"硬い骨",
+  "ポンプ心臓がある":"ポンプ心臓", "一撃で落とさないと叫ぶ":"一撃で落とす",
+  "刺激すると叫ぶ":"刺激で叫ぶ", "鱗剥ぎ→皮剥ぎの順。逆だと品質-1":"鱗→皮の順",
+  "脛当ての鎧で守られている":"脛当て鎧", "兜の鎧で守られている":"兜鎧",
+  "篭手の鎧で守られている":"篭手鎧", "篭手の鎧":"篭手鎧", "胸当ての鎧":"胸当て鎧",
+  "剣を握りしめたまま固まっている":"剣を握る", "全体が黄金色":"黄金",
+  "大胆・代用で体が潰れる":"大胆で潰れる", "無数の蛇が髪になっている":"蛇の髪",
+  "目が開いている時に切ると噛みつく":"目開きで噛む",
+  "目が開閉している（状態は見えない）":"目 開閉不明", "半分で目を摘出できる":"半分で目摘出",
+  "上質な糸が取れる":"上質な糸", "まだ中で育っている":"育成中",
+  "落とすと火炎炉が止まる":"落とすと炉停止", "火炎炉がある（熱い）":"火炎炉・熱い",
+  "綺麗な逆鱗がある":"逆鱗", "胞子袋がある":"胞子袋",
+  "衝撃が特に伝わりやすい（大胆は2回分）":"衝撃2倍", "火薬腺がある":"火薬腺",
+  "命そのもの":"命", "奥に核がある":"奥に核", "石の心臓がある":"石の心臓",
+  "花粉で手札が見分けられない":"花粉・手札不明", "刃を反射する":"刃反射",
+  "顔がない":"顔なし", "終末の瘴気の源":"瘴気の源", "心臓が再生の源":"再生の源",
+  "心臓が火炎炉":"心臓＝火炎炉", "呪いを唱えている":"呪い詠唱",
+  "再生の核":"再生核", "丁寧以外は品質C":"丁寧以外C", "発電器官がある":"発電器官",
+  "丁寧に外すと品質+":"丁寧で品質+", "触角が結晶化している":"触角結晶",
+  "核がある":"核", "墨袋がある":"墨袋", "歌を歌っている":"歌",
+};
+function gimTags(b){
+  const raw = gimDisplayText(b);
+  if (!raw) return [];
+  const tags = [];
+  const push = (t, cls) => { if (t && !tags.some(x => x.t === t)) tags.push({ t, cls: cls || "" }); };
+  for (let seg of raw.split("／")){
+    seg = seg.trim();
+    if (!seg) continue;
+    if (seg === "心臓と毒袋"){ push("心臓"); push("毒袋"); continue; }
+    if (/心臓/.test(seg) && /鼓動/.test(seg)){
+      const hm = b.def.mats.find(m => m.heart);
+      const dl = hm && S.heartDeadlines ? S.heartDeadlines[hm.name] : undefined;
+      if (dl !== undefined){
+        const left = dl - S.actions;
+        push(left >= 0 ? `心臓 残${left}手` : "心臓 停止", left >= 0 && left <= 2 ? "bad" : "");
+      } else push("心臓 鼓動");
+      continue;
+    }
+    if (/毒袋/.test(seg)){
+      if (seg.includes("破裂")) push("毒袋 破裂", "bad");
+      else if (seg.includes("無力化")) push("毒袋 無力化済", "good");
+      else if (S.mon.poison && S.mon.poison.block === b.def.id && !S.poisonResolved && !S.poisonBurst)
+        push(`毒袋 膨張${S.poison}/${S.mon.poison.max}`, S.poison >= S.mon.poison.max - 1 ? "bad" : "");
+      else push("毒袋");
+      continue;
+    }
+    if (/噛/.test(seg) && !seg.includes("目")) continue; // 噛みつきはバッジで表示
+    if (/^最初が力任せだと/.test(seg) || /^最初に乱暴に切ると/.test(seg)){ push("最初は丁寧に"); continue; }
+    if (seg in GIM_TAG_MAP){ push(GIM_TAG_MAP[seg]); continue; }
+    let t = seg.split("。")[0].replace(/（[^）]*）/g, "")
+      .replace(/がいることがある$/, "？").replace(/がある$/, "")
+      .replace(/している$/, "").replace(/に覆われている$/, "")
+      .replace(/が宿っている$/, "宿る");
+    if (t.length > 9) t = t.slice(0, 9) + "…";
+    push(t);
+  }
+  return tags;
 }
 // まだ観察する意味がある部位か（未観察／ランダム配置未判明／噛みつき部位で今日未観察）
 function needsObserve(x){
@@ -6770,7 +6957,7 @@ function renderTitle(activeTab){
       <div class="parade">${parade}</div>
       ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">build 2026-12-14f（鮮度固定）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <p class="rankline">build 2026-12-14g（説明・タグ・ログ）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
@@ -6812,7 +6999,7 @@ function renderTitle(activeTab){
       <p><b>手番</b>：手札のカードを選んで、部位（ブロック）に使う。カードを使うたびに鮮度が減り（多くは-1）、山札から1枚引く。鮮度が尽きる前に必要な素材を取り切る。山札が切れると捨て札を混ぜ直す（その日1回目は鮮度消費なし、2回目以降は鮮度-1）。</p>
       <p><b>品質</b>：素材の品質は S＞A＞B＞C で、値段は ×1.5／×1.0／×0.7／×0.4。丁寧に切ると上がり、乱暴な手技・血まみれ・鮮度が残り少ない状態で取ると下がる。</p>
       <p><b>注文</b>：毎朝2件の注文が来る。素材が揃い、品質条件を満たせば達成。2件は両立しないことが多い——胴の「開き方」が排他ルートになっていて、片方を選ぶともう片方の素材は取れない。どちらに絞るかがこのゲームの芯。A注文は名士・ギルドの<b>納品・評判払い</b>（達成で評判+2。ただし素材は納品されて売上に入らない。未達なら素材は市場で売れる）、B注文は素材を買い取る<b>金担当</b>（ボーナスが大きく、素材も売れる）。評判は放っておくと毎日-1下がる（維持費）ので、Aで評判を貯めて（実質+1）、Bで金に替える循環が基本。評判の上限は8。両方達成できればさらに評判+1、両方落とすと評判-2（その日は維持費が免除される）。</p>
-      <p><b>観察</b>：『観察』カードで部位を調べると、ギミックと対処法が分かる。初見の怪物ほど観察が効く。危ないギミックは初遭遇時に警告ポップが出る（1回だけ）。</p>
+      <p><b>観察</b>：『観察』カードで部位を調べると、ギミックと対処法が分かる。初見の怪物ほど観察が効く。危ないギミックは初遭遇時に警告ポップが出る（1回だけ）。部位カードにはギミックが短いタグで出る。選択中の部位をもう一度タップすると、ギミックと対処法の全文が見られる。カードは長押しで効果の詳細が出る（タップで使用）。</p>
       <p><b>解剖準備</b>：1日1回、最初の行動前だけ、手札を無料で引き直せる。</p>
       <p><b>夜のお店</b>：稼いだ金でカードの追加・除去・進化（1晩1枚、進化先はカードごとに固定）、永久の道具、使い切りの持ち込みアイテムが買える。</p>
       <p><b>解剖図</b>：同じ種を3回（ボスは4回）解剖すると、その種の解剖図が完成する。持っている種は全ブロックのギミック・対処法が最初から分かる。悪魔だけは図が存在しない。観察した部位は次から観察しなくても分かる（部位ごとに記憶される）。ただし噛みつきの回避だけは、その日にその部位を観察しないと効かない（解剖図・記憶だけでは噛まれる。丁寧に切る／革手袋は従来通り）。</p>
@@ -7226,7 +7413,10 @@ function render(){
       <div class="gim"></div>
       <div class="counter" style="display:none"></div>
       <div class="badges"></div>`;
-      node.addEventListener("click", () => { S.selected = def.id; render(); });
+      node.addEventListener("click", () => {
+        if (S.selected === def.id) showBlockDetail(def.id);
+        else { S.selected = def.id; render(); }
+      });
       rec = { node, parts: {
         icon: node.querySelector(".picon"), name: node.querySelector(".bname"),
         gnum: node.querySelector(".gnum"), gauge: node.querySelector(".gauge i"),
@@ -7296,10 +7486,13 @@ function render(){
     rec.parts.gauge.style.width = Math.round(b.gauge / b.maxGauge * 100) + "%";
     setInner(rec.parts.mats, mats);
     rec.parts.gim.className = "gim " + (b.observed ? "" : "vague");
-    setText(rec.parts.gim, b.done ? "" : (inkHidden ? "墨で様子が分からない" : ((b.observed || b.gimRevealed) ? gimDisplayText(b) : "未観察：様子が分からない")));
-    const counterTxt = (!b.done && b.observed && def.counter && !inkHidden) ? `対処：${def.counter}` : "";
-    rec.parts.counter.style.display = counterTxt ? "" : "none";
-    setText(rec.parts.counter, counterTxt);
+    if (b.done) setInner(rec.parts.gim, "");
+    else if (inkHidden) setText(rec.parts.gim, "墨で様子が分からない");
+    else if (b.observed || b.gimRevealed)
+      setInner(rec.parts.gim, gimTags(b).map(t =>
+        `<span class="gtag${t.cls ? " " + t.cls : ""}">${escHtml(t.t)}</span>`).join(""));
+    else setText(rec.parts.gim, "未観察：様子が分からない");
+    rec.parts.counter.style.display = "none"; // 対処の全文は部位タップの詳細ポップアップで表示
     setInner(rec.parts.badges, badges.join(""));
     // 完了ポップ＋素材フロートは、その完了イベントで1回だけ再生する
     if (S.lastCompleted && S.lastCompleted.key === def.id){
@@ -7339,9 +7532,27 @@ function render(){
       node.innerHTML = `<div class="cname"></div><div class="cart"></div>
       <div class="cproc"></div><div class="cdesc"></div><div class="inj" style="display:none"></div>`;
       node.addEventListener("click", () => {
+        if (rec.suppressClick && Date.now() - rec.suppressClick < 600) return;
         const idx = S.hand.indexOf(c);
         if (idx >= 0) playCard(idx);
       });
+      let pressTimer = null;
+      const cancelPress = () => { if (pressTimer){ clearTimeout(pressTimer); pressTimer = null; } };
+      node.addEventListener("pointerdown", () => {
+        cancelPress();
+        pressTimer = setTimeout(() => {
+          pressTimer = null;
+          rec.suppressClick = Date.now();
+          const hallucinating = (S.mon.spores && S.actions < (S.hallucinateUntil || 0)) ||
+            (S.mon.pollen && !S.blocks[S.mon.pollen.block].done && !S.blocks[S.mon.pollen.block].cooledBlock) ||
+            (S.mon.song && !S.blocks[S.mon.song.block].done);
+          if (!hallucinating) showCardDetail(c.name);
+        }, 450);
+      });
+      node.addEventListener("pointerup", cancelPress);
+      node.addEventListener("pointerleave", cancelPress);
+      node.addEventListener("pointercancel", cancelPress);
+      node.addEventListener("contextmenu", e => e.preventDefault());
       node.addEventListener("animationend", e => {
         if (e.animationName === "dealIn"){ node.classList.remove("deal"); node.style.animationDelay = ""; }
       });
@@ -7398,7 +7609,7 @@ function render(){
   if (targetEl) setInner(targetEl, S.petrified > 0
     ? `${S.mon.gaze ? "石化" : "行動不能"}中：様子見のみ`
     : S.swapMode ? "交換したい手札をタップ"
-    : `対象：<b>${S.blocks[S.selected].def.label}</b>${S.actions === 0 ? "（ブロック→カード）" : ""}`);
+    : `対象：<b>${S.blocks[S.selected].def.label}</b>${S.blocks[S.selected].done ? "（解剖済）" : S.actions === 0 ? "（ブロック→カード）" : ""}`);
   document.getElementById("passBtn").disabled = (S.phase !== "play");
   document.getElementById("passBtn").textContent = S.petrified > 0 ? `様子見 あと${S.petrified}手` : S.swapMode ? "様子見：取消" : "様子見-1";
   const pb = document.getElementById("prepBtn");
