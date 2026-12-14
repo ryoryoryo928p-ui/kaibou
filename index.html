@@ -15,22 +15,77 @@
   body{margin:0; background:var(--bg); color:var(--txt);
     font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
     font-size:14px; line-height:1.45;}
-  #wrap{max-width:560px; margin:0 auto; padding:8px 10px var(--dockSpace,220px);}
-  h1{font-size:16px; margin:2px 0 6px; letter-spacing:.05em;}
-  h1 small{color:var(--sub); font-size:11px; font-weight:normal;}
-  #stats{display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px;}
-  .stat{background:var(--panel); border:1px solid var(--line); border-radius:8px;
-    padding:3px 8px; font-size:12px; white-space:nowrap;}
-  .stat b{font-size:14px;}
-  .stat.danger b{color:var(--bad);}
-  .stat.warn b{color:var(--warn);}
-  #orders{display:flex; gap:4px; margin-bottom:6px;}
-  .order{flex:1; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:4px 8px; font-size:12px;}
-  .order .ttl{color:var(--acc); font-weight:bold;}
-  .order .rw{color:var(--sub); font-size:11px;}
-  .order .mstat{font-size:11px; color:var(--sub);}
-  .order.ok{border-color:var(--good);}
-  .order.ng{border-color:var(--bad); opacity:.75;}
+  #wrap{max-width:560px; margin:0 auto; padding:6px 10px var(--dockSpace,220px);}
+  /* 上部看板ヘッダー：2段＋条件付きの期限チップ段（2026-12-14 圧縮） */
+  #topBar{display:flex; gap:5px; align-items:stretch; margin-bottom:5px;}
+  #menuBtn,#bgmBtn{flex:0 0 auto; min-width:40px; background:linear-gradient(180deg,#3a2c1c,#2c2114);
+    color:#f0d9a8; border:1px solid #6b4f2a; border-radius:9px; padding:4px 8px;
+    font-size:15px; cursor:pointer;}
+  #stats{flex:1 1 auto; min-width:0; background:linear-gradient(180deg,#33281a,#261c10);
+    border:1px solid #6b4f2a; border-radius:9px; padding:3px 8px 4px;
+    box-shadow:inset 0 0 0 1px #1d150c;}
+  .hudRow{display:flex; flex-wrap:wrap; gap:2px 8px; align-items:center; font-size:12px; line-height:1.5;}
+  .hudRow .monName{font-size:14px; font-weight:bold; color:#f0d9a8; white-space:nowrap;}
+  .hudRow .tag{color:var(--warn); font-size:11px; white-space:nowrap;}
+  .hudRow .tag.plain{color:var(--sub);}
+  .hudRow .cell{white-space:nowrap; color:var(--sub);}
+  .hudRow .cell b{color:var(--txt); font-size:13px;}
+  .hudRow .cell.danger b{color:var(--bad);}
+  .hudRow .cell.warn b{color:var(--warn);}
+  .freshBar{display:inline-block; width:34px; height:6px; background:#111; border-radius:3px;
+    overflow:hidden; vertical-align:middle; margin-left:3px;}
+  .freshBar i{display:block; height:100%; background:var(--good);}
+  .freshBar.low i{background:var(--bad);}
+  .repStars{color:var(--acc); letter-spacing:1px; font-size:11px;}
+  .repStars .off{color:#5a5344;}
+  .repStars.low{color:var(--bad);}
+  .hudAlerts{display:flex; flex-wrap:wrap; gap:2px 6px; margin-top:1px;}
+  .hudAlerts .stat{background:rgba(0,0,0,.28); border:1px solid #55452a; border-radius:6px;
+    padding:0 6px; font-size:11px; white-space:nowrap; color:var(--sub);}
+  .hudAlerts .stat b{color:var(--txt);}
+  .hudAlerts .stat.danger b{color:var(--bad);}
+  .hudAlerts .stat.warn b{color:var(--warn);}
+  /* 注文＝掲示板の依頼書（紙・ピン・判子）。A=青系の納品、B=金系の買取、小口=メモ紙 */
+  #orders{display:flex; gap:6px; margin-bottom:7px; align-items:stretch;
+    background:linear-gradient(180deg,#2e2417,#241b10); border:1px solid #4a3820;
+    border-radius:9px; padding:8px 7px 7px;}
+  .order{flex:1.15 1 0; min-width:0; position:relative; color:#3a2f1d; font-size:11.5px;
+    line-height:1.4; border-radius:3px; padding:7px 7px 6px;
+    box-shadow:0 3px 7px rgba(0,0,0,.5);}
+  .order::before{content:""; position:absolute; top:-5px; left:50%; width:10px; height:10px;
+    margin-left:-5px; border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,.6), inset -1px -2px 3px rgba(0,0,0,.35);}
+  .order.paperA{background:linear-gradient(180deg,#e6dfc9,#d8cda9); border-top:3px solid #2c5f8a;
+    transform:rotate(-.6deg);}
+  .order.paperA::before{background:radial-gradient(circle at 35% 30%,#9fc4e8,#2c5f8a);}
+  .order.paperB{background:linear-gradient(180deg,#eedcae,#e0c88d); border-top:3px solid #b07d1e;
+    transform:rotate(.5deg);}
+  .order.paperB::before{background:radial-gradient(circle at 35% 30%,#ffe9a8,#b07d1e);}
+  .order.memo{flex:.85 1 0; background:linear-gradient(180deg,#ddd6c2,#cbc0a2);
+    border-top:3px solid #7a6a45; transform:rotate(-.4deg); font-size:11px;}
+  .order.memo::before{background:radial-gradient(circle at 35% 30%,#e8e2d2,#8a7a55); width:8px; height:8px; margin-left:-4px;}
+  .order .ohead{display:flex; align-items:center; gap:3px; font-weight:bold; font-size:12.5px;}
+  .order .oid{color:#6b5636; font-size:10.5px; white-space:nowrap;}
+  .order .oclient{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .order .okind{margin-left:auto; font-size:9.5px; font-weight:bold; white-space:nowrap;
+    border:1.5px solid; border-radius:3px; padding:0 3px; transform:rotate(-3deg);}
+  .order .kindA{color:#2c5f8a; border-color:#2c5f8a;}
+  .order .kindB{color:#8a5f10; border-color:#8a5f10;}
+  .order .oreward{font-size:12px; margin:1px 0;}
+  .order .oreward b{font-size:14px;}
+  .order .otext{color:#5d4c30; font-size:11px;}
+  .order .ocheck{list-style:none; margin:2px 0 0; padding:0; font-size:11.5px;}
+  .order .ocheck li{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .order .ocheck li.got{color:#2e6b2e; font-weight:bold;}
+  .order .ocheck li.ng{color:#a03a2c;}
+  .order .mstat{font-size:10.5px; color:#6b5636;}
+  .order .stamp{position:absolute; right:5px; bottom:5px; font-weight:bold; font-size:13px;
+    border:2.5px solid; border-radius:5px; padding:0 5px; transform:rotate(-11deg);
+    opacity:.88; pointer-events:none; background:rgba(255,252,240,.25);}
+  .order.paperA .stamp{color:#2c5f8a; border-color:#2c5f8a;}
+  .order.paperB .stamp{color:#8a5f10; border-color:#8a5f10;}
+  .order.memo .stamp{color:#2e6b2e; border-color:#2e6b2e; font-size:11.5px;}
+  .order.ok{box-shadow:0 3px 7px rgba(0,0,0,.5), inset 0 0 0 2px rgba(46,107,46,.45);}
+  .order.ng{opacity:.8;}
   #board{display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:5px; margin-bottom:6px;}
   .block{background:var(--panel); border:2px solid var(--line); border-radius:10px;
     padding:6px 7px; cursor:pointer; min-height:82px; position:relative;}
@@ -58,12 +113,16 @@
     width:min(560px,100%); z-index:6; display:none;
     background:rgba(23,25,28,.97); border-top:1px solid var(--line);
     box-shadow:0 -6px 18px rgba(0,0,0,.45);
-    padding:6px 10px calc(6px + env(safe-area-inset-bottom));}
+    padding:5px 10px calc(5px + env(safe-area-inset-bottom));}
   body.playing #handDock{display:block;}
-  #handHead{display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin:0 0 5px;}
-  #handHead span{font-size:11px; color:var(--sub); flex:1 1 auto;}
-  #passBtn,#prepBtn,#apprenticeBtn{background:var(--panel2); color:var(--txt); border:1px solid var(--line);
-    border-radius:8px; padding:4px 8px; font-size:11.5px; cursor:pointer;}
+  /* ドック上段は1段に圧縮：対象表示＋操作ボタン3つ（2026-12-14） */
+  #handHead{display:flex; flex-wrap:nowrap; gap:4px; align-items:center; margin:0 0 4px;}
+  #dockGuide{font-size:11px; color:var(--sub); flex:1 1 auto; min-width:0;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  #dockGuide b{color:var(--acc);}
+  #passBtn,#prepBtn,#apprenticeBtn{flex:0 0 auto; white-space:nowrap;
+    background:var(--panel2); color:var(--txt); border:1px solid var(--line);
+    border-radius:7px; padding:4px 7px; font-size:11px; cursor:pointer;}
   #passBtn:disabled,#prepBtn:disabled,#apprenticeBtn:disabled{opacity:.45; cursor:default;}
   /* 手札は1行に収める（6〜7枚でも折り返さない。説明文は3行で省略） */
   #hand{display:flex; gap:4px; flex-wrap:nowrap;}
@@ -81,10 +140,10 @@
   .card.injured{opacity:.55; border-color:var(--bad);}
   .card.injured .inj{position:absolute; inset:auto 0 4px; color:var(--bad); font-weight:bold; font-size:12px;}
   .card:disabled{cursor:default;}
-  #items{display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; align-items:center;}
-  #items .ilabel{font-size:11px; color:var(--sub);}
+  #items{display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; align-items:center;}
+  #items .ilabel{font-size:10.5px; color:var(--sub); line-height:1.3;}
   #items button{background:var(--panel2); color:var(--txt); border:1px solid var(--acc);
-    border-radius:8px; padding:5px 10px; font-size:12px; cursor:pointer;}
+    border-radius:8px; padding:4px 9px; font-size:12px; cursor:pointer;}
   #items button:disabled{opacity:.45; border-color:var(--line); cursor:default;}
   #log{background:#101214; border:1px solid var(--line); border-radius:8px;
     padding:6px 8px; height:118px; overflow-y:auto; font-size:12px; margin-top:8px;}
@@ -168,7 +227,11 @@
 </head>
 <body>
 <div id="wrap">
-  <h1>怪物解体屋 <small id="subtitle"></small> <button id="bgmBtn" style="float:right; background:var(--panel2); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:4px 10px; font-size:14px; cursor:pointer;">🔊</button></h1>
+  <div id="topBar">
+    <button id="menuBtn" title="メニュー（セーブしてタイトルへ）">⏸</button>
+    <div id="stats"></div>
+    <button id="bgmBtn" title="音量">🔊</button>
+  </div>
   <div id="dbgBar" style="display:none; gap:6px; margin:6px 0;">
     <span class="badge bad">DEBUG</span>
     <button id="dbgFresh">鮮度+5</button>
@@ -189,15 +252,14 @@
     <select id="dbgRankSel"></select>
     <button id="dbgRankBtn">格変更</button>
   </div>
-  <div id="stats"></div>
   <div id="orders"></div>
   <div id="board"></div>
   <div id="handDock">
   <div id="handHead">
-    <span>ブロックを選んでから、カードをタップで使う</span>
-    <button id="prepBtn">解剖準備：手札を引き直す</button>
-    <button id="apprenticeBtn" style="display:none">弟子の観察（無料・1日1回）</button>
-    <button id="passBtn">様子見（鮮度-1で手札交換）</button>
+    <span id="dockGuide"></span>
+    <button id="prepBtn" title="解剖準備：手札を引き直す（最初のカードを使う前だけ）">準備</button>
+    <button id="apprenticeBtn" style="display:none" title="弟子の観察（無料・1日1回）">弟子観察</button>
+    <button id="passBtn" title="様子見（鮮度-1で手札を1枚交換）">様子見</button>
   </div>
   <div id="hand"></div>
   <div id="items"></div>
@@ -4195,8 +4257,6 @@ function continueRun(){
   document.getElementById("titleModal").classList.remove("show");
   document.getElementById("endModal").classList.remove("show");
   document.getElementById("routeModal").classList.remove("show");
-  document.getElementById("subtitle").textContent =
-    `${R.day+1}日目：${S.mon.name}${S.variant ? "（" + S.variant.label + "）" : ""}`;
   logEl.innerHTML = d.log || "";
   log("セーブデータから再開した。", "sys");
   render();
@@ -4926,8 +4986,6 @@ function startDay(){
     if (idx >= 0){ const tmp = S.hand[0]; S.hand[0] = S.deck[idx]; S.deck[idx] = tmp;
       S.hand[0].dealSeq = (S.dealSeq = (S.dealSeq || 0) + 1); S.hand[0].dealAt = Date.now(); }
   }
-  document.getElementById("subtitle").textContent =
-    `${R.day+1}日目：${mon.name}${variant ? "（" + variant.label + "）" : ""}${dayEvent ? "／" + dayEvent.name : ""}`;
   log(`■ ${R.day+1}日目：${mon.name}が運び込まれた。鮮度${S.freshness}。`, "sys");
   if (dayEvent){
     log(`今日の出来事【${dayEvent.name}】${dayEvent.desc}${dayEvent.note ? "：" + dayEvent.note : ""}`, "sys");
@@ -6681,7 +6739,7 @@ function renderTitle(activeTab){
       <div class="parade">${parade}</div>
       ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">build 2026-12-14c（手札固定）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <p class="rankline">build 2026-12-14d（依頼書UI）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
@@ -7009,67 +7067,99 @@ function render(){
   const mon = S.mon;
   const dbgBar = document.getElementById("dbgBar");
   if (dbgBar) dbgBar.style.display = DEBUG ? "flex" : "none";
-  // ステータスバー
+  // 看板ヘッダー2段＋期限系チップ段（情報は落とさず圧縮。2026-12-14）
+  const repStars = `<span class="repStars ${R.rep <= 2 ? "low" : ""}" title="評判 ${R.rep}/${REP_MAX}">${"★".repeat(Math.max(0, Math.min(REP_MAX, R.rep)))}<span class="off">${"☆".repeat(Math.max(0, REP_MAX - R.rep))}</span></span>`;
+  const freshPct = Math.max(0, Math.min(100, Math.round(Math.max(0, S.freshness) / Math.max(1, mon.fresh) * 100)));
   let statsHtml = `
-    <span class="stat">${spriteSvg(mon.key, 28)}${R.day+1}日目 <b>${mon.name}</b></span>
-    ${R.expert ? `<span class="stat warn">熟練ラン</span>` : ""}
-    ${S.variant ? `<span class="stat warn">個体差 <b>${S.variant.label}${S.variant.id === "veteran" ? "（" + S.variant.missingLabel + "欠損）" : ""}</b></span>` : ""}
-    ${S.event ? `<span class="stat warn">今日：<b>${S.event.name}</b></span>` : ""}
-    ${S.hasChart ? `<span class="stat">解剖図あり</span>` : ""}
-    ${S.knifeActive ? `<span class="stat warn">包丁：切る系+1</span>` : ""}
-    <span class="stat ${S.freshness <= 3 ? "danger" : ""}">鮮度 <b>${Math.max(0, S.freshness)}</b>${S.freshness <= 3 ? "（腐りかけ：完成部位の品質-1）" : ""}</span>
-    <span class="stat">評判 <b>${R.rep}</b></span>
-    <span class="stat">所持金 <b>${R.money}G</b></span>
-    <span class="stat">山札 <b>${S.deck.length}</b> / 捨て <b>${S.discard.length}</b>（混ぜ直し${(S.reshuffles || 0) === 0 ? "無料" : "鮮度-1"}）</span>
-    <span class="stat">対象 <b>${S.blocks[S.selected].def.label}</b></span>`;
+    <div class="hudRow">
+      ${spriteSvg(mon.key, 24)}<span class="monName">${R.day+1}日目 ${mon.name}</span>
+      ${R.expert ? `<span class="tag">熟練ラン</span>` : ""}
+      ${S.variant ? `<span class="tag">個体差：${S.variant.label}${S.variant.id === "veteran" ? "（" + S.variant.missingLabel + "欠損）" : ""}</span>` : ""}
+      ${S.event ? `<span class="tag">今日：${S.event.name}</span>` : ""}
+      ${S.hasChart ? `<span class="tag plain">解剖図あり</span>` : ""}
+      ${S.knifeActive ? `<span class="tag">包丁：切る系+1</span>` : ""}
+    </div>
+    <div class="hudRow">
+      <span class="cell ${S.freshness <= 3 ? "danger" : ""}">鮮度 <b>${Math.max(0, S.freshness)}</b><span class="freshBar ${S.freshness <= 3 ? "low" : ""}"><i style="width:${freshPct}%"></i></span>${S.freshness <= 3 ? " 腐りかけ：品質-1" : ""}</span>
+      <span class="cell">評判 ${repStars} <b>${R.rep}</b></span>
+      <span class="cell">所持金 <b>${R.money}G</b></span>
+      <span class="cell">山札 <b>${S.deck.length}</b>/捨て <b>${S.discard.length}</b>（混ぜ直し${(S.reshuffles || 0) === 0 ? "無料" : "鮮度-1"}）</span>
+      <span class="cell">対象 <b>${S.blocks[S.selected].def.label}</b></span>
+    </div>`;
+  let alertsHtml = "";
   if (mon.poison){
     const txt = S.poisonResolved ? "毒腺取得済" : S.poisonBurst ? "破裂！" : "●".repeat(S.poison) + "○".repeat(mon.poison.max - S.poison);
-    statsHtml += `<span class="stat ${S.poison >= mon.poison.max - 1 && !S.poisonResolved && !S.poisonBurst ? "danger" : ""}">毒袋 <b>${txt}</b></span>`;
+    alertsHtml += `<span class="stat ${S.poison >= mon.poison.max - 1 && !S.poisonResolved && !S.poisonBurst ? "danger" : ""}">毒袋 <b>${txt}</b></span>`;
   }
   const hs = heartStatusText();
-  if (hs) statsHtml += `<span class="stat warn">${hs}</span>`;
-  if (mon.charge) statsHtml += `<span class="stat warn">帯電 <b>${Object.values(S.blocks).filter(b => b.charged && !b.done).length}ブロック</b></span>`;
-  if (mon.powder) statsHtml += `<span class="stat ${S.powderShock >= mon.powder.threshold - 1 ? "danger" : "warn"}">火薬衝撃 <b>${S.powderShock}/${mon.powder.threshold}</b>${S.powderExplosions ? ` 爆発${S.powderExplosions}回` : ""}</span>`;
+  if (hs) alertsHtml += `<span class="stat warn">${hs}</span>`;
+  if (mon.charge) alertsHtml += `<span class="stat warn">帯電 <b>${Object.values(S.blocks).filter(b => b.charged && !b.done).length}ブロック</b></span>`;
+  if (mon.powder) alertsHtml += `<span class="stat ${S.powderShock >= mon.powder.threshold - 1 ? "danger" : "warn"}">火薬衝撃 <b>${S.powderShock}/${mon.powder.threshold}</b>${S.powderExplosions ? ` 爆発${S.powderExplosions}回` : ""}</span>`;
   if (mon.discharge){
     const remain = mon.discharge.wings.filter(id => { const wb = S.blocks[id]; return wb && !wb.done && !wb.missing; }).length;
-    if (remain > 0) statsHtml += `<span class="stat ${(S.dischargeTimer !== undefined && S.dischargeTimer <= 1) ? "danger" : "warn"}">放電まで <b>残${S.dischargeTimer === undefined ? dischargePeriod(remain) : S.dischargeTimer}手</b>（翼${remain}枚）</span>`;
-    else statsHtml += `<span class="stat">放電 <b>停止</b></span>`;
+    if (remain > 0) alertsHtml += `<span class="stat ${(S.dischargeTimer !== undefined && S.dischargeTimer <= 1) ? "danger" : "warn"}">放電まで <b>残${S.dischargeTimer === undefined ? dischargePeriod(remain) : S.dischargeTimer}手</b>（翼${remain}枚）</span>`;
+    else alertsHtml += `<span class="stat">放電 <b>停止</b></span>`;
   }
-  if (S.petrified > 0) statsHtml += `<span class="stat danger">${mon.gaze ? "石化" : "行動不能"} <b>あと${S.petrified}手</b></span>`;
-  else if (mon.gaze) statsHtml += S.eyesExtracted ? `<span class="stat">目 <b>摘出済み</b></span>` : `<span class="stat warn">目 <b>開閉不明</b></span>`;
+  if (S.petrified > 0) alertsHtml += `<span class="stat danger">${mon.gaze ? "石化" : "行動不能"} <b>あと${S.petrified}手</b></span>`;
+  else if (mon.gaze) alertsHtml += S.eyesExtracted ? `<span class="stat">目 <b>摘出済み</b></span>` : `<span class="stat warn">目 <b>開閉不明</b></span>`;
   if (mon.serpent){
     const main = S.blocks[mon.serpent.mainBlock];
-    statsHtml += main && main.drained
+    alertsHtml += main && main.drained
       ? `<span class="stat danger">血流 <b>劣化2倍速</b></span>`
       : `<span class="stat warn">血流 <b>下流は4手ごと劣化</b></span>`;
-    if (S.scaleSpoiled) statsHtml += `<span class="stat danger">逆鱗 <b>傷あり</b></span>`;
+    if (S.scaleSpoiled) alertsHtml += `<span class="stat danger">逆鱗 <b>傷あり</b></span>`;
   }
   if (mon.mandrake && S.mandrake){
     const act = Object.values(S.mandrake).filter(x => !x.frozen && !x.dead).length;
-    statsHtml += `<span class="stat warn">活動中 <b>${act}体</b></span>`;
+    alertsHtml += `<span class="stat warn">活動中 <b>${act}体</b></span>`;
   }
   if (mon.spores && S.actions < (S.hallucinateUntil || 0))
-    statsHtml += `<span class="stat danger">幻覚 <b>あと${S.hallucinateUntil - S.actions}手</b></span>`;
-  if (mon.parasites || mon.parasitesRandom) statsHtml += `<span class="stat warn">寄生 <b>${Object.values(S.blocks).filter(b => b.parasite && !b.done).length}匹</b></span>`;
-  if (mon.hatch) statsHtml += S.hatched
+    alertsHtml += `<span class="stat danger">幻覚 <b>あと${S.hallucinateUntil - S.actions}手</b></span>`;
+  if (mon.parasites || mon.parasitesRandom) alertsHtml += `<span class="stat warn">寄生 <b>${Object.values(S.blocks).filter(b => b.parasite && !b.done).length}匹</b></span>`;
+  if (mon.hatch) alertsHtml += S.hatched
     ? `<span class="stat danger">孵化済み</span>`
     : `<span class="stat warn">孵化まで <b>残${Math.max(0, mon.hatch.at - S.actions)}</b></span>`;
-  if (setInner(document.getElementById("stats"),
-    `<button class="stat" id="menuBtn" style="cursor:pointer">⏸ メニュー</button>` + statsHtml)){
-    document.getElementById("menuBtn").addEventListener("click", () => { saveGame(); renderTitle(); });
-  }
+  setInner(document.getElementById("stats"),
+    statsHtml + (alertsHtml ? `<div class="hudAlerts">${alertsHtml}</div>` : ""));
 
-  // 注文（素材ごとの状態つき。判定は精算と同一の orderCheck を使うので表示と結果がズレない）
-  setInner(document.getElementById("orders"), (mon.hiddenOrders
-    ? mon.orders.map(o => `<div class="order"><span class="ttl">注文${o.id} ？？？</span> <span class="rw">${o.id === "A" ? "納品・評判払い" : "買取"}</span><br>内容は精算まで分からない</div>`).join("")
-    : mon.orders.map(o => {
+  // 注文＝掲示板の依頼書（素材ごとの状態つき。判定は精算と同一の orderCheck を使うので表示と結果がズレない）
+  const orderPaper = o => {
+    const kind = o.id === "A" ? "納品・評判払い" : "買取";
+    const paperCls = o.id === "A" ? "paperA" : "paperB";
+    const kindCls = o.id === "A" ? "kindA" : "kindB";
+    if (mon.hiddenOrders)
+      return `<div class="order ${paperCls}"><div class="ohead"><span class="oid">注文${o.id}</span><span class="oclient">？？？</span><span class="okind ${kindCls}">${kind}</span></div><div class="otext">内容は精算まで分からない</div></div>`;
     const oe = effOrder(o);
     const chk = orderCheck(oe);
-    const mats = oe.mats.map(name => `<span class="mstat">${matStatusText(name, oe)}</span>`).join("<br>");
-    const rw = `評判${oe.rep ? "+" + oe.rep : "±0"}／ボーナス${oe.bonus || 0}G／${oe.id === "A" ? "納品・評判払い（素材は売上に入らない）" : "買取（素材も売れる）"}`;
-    const exNote = (oe.minQ && oe.minQ !== o.minQ) ? `<br><span class="mstat">熟練条件：品質${oe.minQ}以上</span>` : "";
-    return `<div class="order ${chk.ok ? "ok" : ""}"><span class="ttl">注文${o.id} ${clientIcon(o.client, 26)}${o.client}</span> <span class="rw">${rw}</span><br>${o.text}${exNote}<br>${mats}</div>`;
-  }).join("")) + `<div class="order ${smallOrderOk() ? "ok" : ""}"><span class="ttl">小口注文 常連客</span> <span class="rw">ボーナス800G／未達で評判-1</span><br>${S.smallMat ? `「${S.smallMat}」を品質B以上で` : "今日は小口注文なし"}</div>`);
+    const checks = oe.mats.map(name => {
+      const t = matStatusText(name, oe);
+      const cls = t.startsWith("✓") ? "got" : t.startsWith("✗") ? "ng" : "";
+      return `<li class="${cls}">${t.replace(/^・ /, "☐ ")}</li>`;
+    }).join("");
+    const exNote = (oe.minQ && oe.minQ !== o.minQ) ? `<div class="mstat">熟練条件：品質${oe.minQ}以上</div>` : "";
+    const stamp = chk.ok ? `<span class="stamp">${o.id === "A" ? "納品済" : "買取済"}</span>` : "";
+    return `<div class="order ${paperCls} ${chk.ok ? "ok" : ""}">
+      <div class="ohead"><span class="oid">注文${o.id}</span>${clientIcon(o.client, 22)}<span class="oclient">${o.client}</span><span class="okind ${kindCls}">${kind}</span></div>
+      <div class="oreward">評判 <b>${oe.rep ? "+" + oe.rep : "±0"}</b>　ボーナス <b>${oe.bonus || 0}G</b></div>
+      <div class="otext">${o.text}${o.id === "A" ? "（素材は売上に入らない）" : "（素材も売れる）"}</div>${exNote}
+      <ul class="ocheck">${checks}</ul>${stamp}</div>`;
+  };
+  const smallMemo = (() => {
+    if (!S.smallMat)
+      return `<div class="order memo"><div class="ohead"><span class="oid">小口</span><span class="oclient">常連客</span></div><div class="otext">今日は小口注文なし</div></div>`;
+    const f = findMat(S.smallMat);
+    const okSmall = smallOrderOk();
+    const state = f.st === "got" ? (okSmall ? `✓ ${S.smallMat}（${f.o.q}）` : `✗ ${S.smallMat}：品質${f.o.q}（B以上が必要）`)
+      : f.st === "lost" ? `✗ ${S.smallMat}：${f.reason}` : `☐ ${S.smallMat}：未取得`;
+    const cls = state.startsWith("✓") ? "got" : state.startsWith("✗") ? "ng" : "";
+    return `<div class="order memo ${okSmall ? "ok" : ""}">
+      <div class="ohead"><span class="oid">小口</span><span class="oclient">常連客</span></div>
+      <div class="oreward">ボーナス <b>800G</b></div>
+      <div class="otext">未達で評判-1</div>
+      <ul class="ocheck"><li class="${cls}">${state}</li></ul>
+      ${okSmall ? `<span class="stamp">達成</span>` : ""}</div>`;
+  })();
+  setInner(document.getElementById("orders"), mon.orders.map(orderPaper).join("") + smallMemo);
 
   // ボード（部位ごとに要素を使い回す）
   const _boardNodes = [];
@@ -7239,9 +7329,9 @@ function render(){
   const itemsEl = document.getElementById("items");
   const ownedIds = Object.keys(ITEMS).filter(id => ((R.items && R.items[id]) || 0) > 0);
   if (!ownedIds.length){
-    setInner(itemsEl, `<span class="ilabel">持ち込みアイテム：なし（夜のショップで買える）</span>`);
+    setInner(itemsEl, `<span class="ilabel" title="夜のショップで買える">持ち込み：なし</span>`);
   } else {
-    const itemsChanged = setInner(itemsEl, `<span class="ilabel">持ち込みアイテム：</span>` + ownedIds.map(id => {
+    const itemsChanged = setInner(itemsEl, `<span class="ilabel">持ち込み：</span>` + ownedIds.map(id => {
       let dis = (S.phase !== "play" || S.petrified > 0);
       if (id === "knife" && S.knifeActive) dis = true;
       if (id === "bandage" && !S.hand.some(c => c.injured > 0)) dis = true;
@@ -7252,22 +7342,29 @@ function render(){
     if (itemsChanged) itemsEl.querySelectorAll("[data-useitem]").forEach(b =>
       b.addEventListener("click", () => useItem(b.dataset.useitem)));
   }
+  // ドック案内は1行：選択中の対象（+状況に応じた短い指示）
+  const guideEl = document.getElementById("dockGuide");
+  if (guideEl) setInner(guideEl, S.petrified > 0
+    ? `${S.mon.gaze ? "石化" : "行動不能"}中：様子見のみ`
+    : S.swapMode ? "交換したい手札をタップ"
+    : `対象：<b>${S.blocks[S.selected].def.label}</b>${S.actions === 0 ? "（ブロック→カード）" : ""}`);
   document.getElementById("passBtn").disabled = (S.phase !== "play");
-  document.getElementById("passBtn").textContent = S.petrified > 0 ? `${S.mon.gaze ? "石化" : "行動不能"}（あと${S.petrified}手）：様子見でやり過ごす` : "様子見（鮮度-1で手札交換）";
+  document.getElementById("passBtn").textContent = S.petrified > 0 ? `様子見 あと${S.petrified}手` : S.swapMode ? "様子見：取消" : "様子見 鮮度-1";
   const pb = document.getElementById("prepBtn");
   pb.disabled = !(S.phase === "play" && (DEBUG || (S.actions === 0 && (S.mulliganUsed || 0) < (hasReno("prepRoom") ? 2 : 1))));
-  pb.textContent = DEBUG ? "手札シャッフル（DEBUG・何度でも）" : (S.mulliganUsed || 0) >= (hasReno("prepRoom") ? 2 : 1) ? "解剖準備：使用済み" : S.actions > 0 ? "解剖準備：最初のカードを使う前だけ" : `解剖準備：手札を引き直す（残${(hasReno("prepRoom") ? 2 : 1) - (S.mulliganUsed || 0)}回）`;
+  pb.textContent = DEBUG ? "シャッフル(DEBUG)" : (S.mulliganUsed || 0) >= (hasReno("prepRoom") ? 2 : 1) ? "準備済" : S.actions > 0 ? "準備（開始前のみ）" : `準備 残${(hasReno("prepRoom") ? 2 : 1) - (S.mulliganUsed || 0)}回`;
   const ab = document.getElementById("apprenticeBtn");
   if (ab){
     ab.style.display = hasReno("apprentice") ? "" : "none";
     ab.disabled = !!S.apprenticeUsed;
-    ab.textContent = S.apprenticeUsed ? "弟子の観察：使用済み" : "弟子の観察（無料・1日1回）";
+    ab.textContent = S.apprenticeUsed ? "弟子済" : "弟子観察 無料";
   }
   syncDockSpace();
   saveGame();
 }
 
 // ---------- 開始 ----------
+document.getElementById("menuBtn").addEventListener("click", () => { if (S) saveGame(); renderTitle(); });
 document.getElementById("dbgFresh").addEventListener("click", () => { if (S && S.phase === "play"){ S.freshness += 5; log("【DEBUG】鮮度+5", "sys"); render(); } });
 document.getElementById("dbgMoney").addEventListener("click", () => { if (R){ R.money += 10000; log("【DEBUG】金+10000", "sys"); if (S) render(); } });
 document.getElementById("dbgRep").addEventListener("click", () => { if (R){ R.rep = Math.min(REP_MAX, R.rep + 3); log("【DEBUG】評判+3", "sys"); if (S) render(); } });
