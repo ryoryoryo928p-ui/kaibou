@@ -15,7 +15,7 @@
   body{margin:0; background:var(--bg); color:var(--txt);
     font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
     font-size:14px; line-height:1.45;}
-  #wrap{max-width:560px; margin:0 auto; padding:8px 10px 20px;}
+  #wrap{max-width:560px; margin:0 auto; padding:8px 10px var(--dockSpace,220px);}
   h1{font-size:16px; margin:2px 0 6px; letter-spacing:.05em;}
   h1 small{color:var(--sub); font-size:11px; font-weight:normal;}
   #stats{display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px;}
@@ -52,26 +52,37 @@
   .badge{display:inline-block; border:1px solid var(--line); border-radius:4px; padding:0 4px; margin-right:2px;}
   .badge.bad{color:var(--bad); border-color:var(--bad);}
   .badge.good{color:var(--good); border-color:var(--good);}
-  #handHead{display:flex; justify-content:space-between; align-items:center; margin:4px 0;}
-  #handHead span{font-size:12px; color:var(--sub);}
-  #passBtn,#prepBtn{background:var(--panel2); color:var(--txt); border:1px solid var(--line);
-    border-radius:8px; padding:5px 10px; font-size:12px;}
-  #passBtn:disabled,#prepBtn:disabled{opacity:.45;}
-  #hand{display:flex; gap:5px; flex-wrap:wrap;}
-  .card{flex:1 1 17%; min-width:0; background:var(--panel); border:2px solid var(--line); border-radius:10px;
-    padding:6px 5px; cursor:pointer; text-align:center; min-height:92px; position:relative;}
+  /* 手札ドック：画面下に固定し、スクロール位置によらず常に見える（2026-12-14）。
+     モーダル(.overlay z-index:10)より下、盤面より上。セーフエリアを避ける */
+  #handDock{position:fixed; left:50%; transform:translateX(-50%); bottom:0;
+    width:min(560px,100%); z-index:6; display:none;
+    background:rgba(23,25,28,.97); border-top:1px solid var(--line);
+    box-shadow:0 -6px 18px rgba(0,0,0,.45);
+    padding:6px 10px calc(6px + env(safe-area-inset-bottom));}
+  body.playing #handDock{display:block;}
+  #handHead{display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin:0 0 5px;}
+  #handHead span{font-size:11px; color:var(--sub); flex:1 1 auto;}
+  #passBtn,#prepBtn,#apprenticeBtn{background:var(--panel2); color:var(--txt); border:1px solid var(--line);
+    border-radius:8px; padding:4px 8px; font-size:11.5px; cursor:pointer;}
+  #passBtn:disabled,#prepBtn:disabled,#apprenticeBtn:disabled{opacity:.45; cursor:default;}
+  /* 手札は1行に収める（6〜7枚でも折り返さない。説明文は3行で省略） */
+  #hand{display:flex; gap:4px; flex-wrap:nowrap;}
+  .card{flex:1 1 0; min-width:0; background:var(--panel); border:2px solid var(--line); border-radius:10px;
+    padding:5px 3px; cursor:pointer; text-align:center; min-height:88px; position:relative;}
   .card:active{border-color:var(--acc);}
-  .card .cname{font-weight:bold; font-size:13px;}
+  .card .cname{font-weight:bold; font-size:12.5px; line-height:1.25;}
   .card .cart{background:var(--panel2); border:1px solid var(--line); border-radius:6px;
-    margin:4px 0 2px; padding:3px 0 1px; line-height:0;}
+    margin:3px 0 1px; padding:2px 0 0; line-height:0;}
+  .card .cart svg{max-width:100%; height:auto;}
   .card.evolved{border-color:#c9a227; box-shadow:inset 0 0 0 1px #c9a227;}
   .card .cproc{color:var(--acc); font-size:12px; margin:2px 0;}
-  .card .cdesc{font-size:10.5px; color:var(--sub); line-height:1.35;}
+  .card .cdesc{font-size:10px; color:var(--sub); line-height:1.3;
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
   .card.injured{opacity:.55; border-color:var(--bad);}
   .card.injured .inj{position:absolute; inset:auto 0 4px; color:var(--bad); font-weight:bold; font-size:12px;}
   .card:disabled{cursor:default;}
-  #items{display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; align-items:center;}
-  #items .ilabel{font-size:12px; color:var(--sub);}
+  #items{display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; align-items:center;}
+  #items .ilabel{font-size:11px; color:var(--sub);}
   #items button{background:var(--panel2); color:var(--txt); border:1px solid var(--acc);
     border-radius:8px; padding:5px 10px; font-size:12px; cursor:pointer;}
   #items button:disabled{opacity:.45; border-color:var(--line); cursor:default;}
@@ -181,6 +192,7 @@
   <div id="stats"></div>
   <div id="orders"></div>
   <div id="board"></div>
+  <div id="handDock">
   <div id="handHead">
     <span>ブロックを選んでから、カードをタップで使う</span>
     <button id="prepBtn">解剖準備：手札を引き直す</button>
@@ -189,6 +201,7 @@
   </div>
   <div id="hand"></div>
   <div id="items"></div>
+  </div>
   <div id="log"></div>
 </div>
 
@@ -6586,6 +6599,7 @@ function se(name){
   } catch(e){}
 }
 function renderTitle(activeTab){
+  if (document.body && document.body.classList) document.body.classList.remove("playing");
   playBgm("title");
   const z = loadZukan();
   const names = Object.keys(z);
@@ -6667,7 +6681,7 @@ function renderTitle(activeTab){
       <div class="parade">${parade}</div>
       ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">build 2026-12-14b（配札アニメ）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <p class="rankline">build 2026-12-14c（手札固定）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
@@ -6982,8 +6996,16 @@ function reconcileChildren(parent, nodes){
     if (parent.children[i] !== node) parent.insertBefore(node, parent.children[i] || null);
   });
 }
+// 固定手札ドックの高さ分、スクロール側の下余白を確保する（ログ末尾が隠れないように）
+function syncDockSpace(){
+  const d = document.getElementById("handDock");
+  if (d && d.offsetHeight && document.documentElement && document.documentElement.style)
+    document.documentElement.style.setProperty("--dockSpace", (d.offsetHeight + 16) + "px");
+}
+if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("resize", syncDockSpace);
 function render(){
   if (!S) return;
+  if (document.body && document.body.classList) document.body.classList.add("playing");
   const mon = S.mon;
   const dbgBar = document.getElementById("dbgBar");
   if (dbgBar) dbgBar.style.display = DEBUG ? "flex" : "none";
@@ -7241,6 +7263,7 @@ function render(){
     ab.disabled = !!S.apprenticeUsed;
     ab.textContent = S.apprenticeUsed ? "弟子の観察：使用済み" : "弟子の観察（無料・1日1回）";
   }
+  syncDockSpace();
   saveGame();
 }
 
