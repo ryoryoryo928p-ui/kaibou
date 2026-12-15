@@ -254,6 +254,16 @@
   .signboard .parade{display:flex; justify-content:center; gap:2px; margin:10px 0 4px; flex-wrap:nowrap;}
   /* 新ドット絵（32x32・正面両目。2026-12-15 バッチE第1段階） */
   .monsprite{image-rendering:pixelated; vertical-align:-6px; margin-right:4px;}
+  /* 個体差の見た目差分（2026-12-15）: bbox基準のSVG上描き＋CSS。搬入96px・ヘッダー32pxのみ */
+  .monVar{position:relative; display:inline-block; line-height:0; vertical-align:-6px; margin-right:4px;}
+  .monVar .monsprite{margin-right:0; vertical-align:middle;}
+  .monVar .varOverlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible;}
+  #arrival .arrArt .monVar{margin-right:0; vertical-align:middle;}
+  .monVar.var-old img{filter:saturate(.45) brightness(1.1) contrast(.92) sepia(.3);}
+  .monVar.var-fat img{transform:scaleX(1.25) scaleY(.92); transform-origin:50% 100%;}
+  .monVar .varHeart{transform-box:fill-box; transform-origin:center; animation:heartPulse 1s ease-in-out infinite;}
+  @keyframes heartPulse{0%,100%{transform:scale(1);} 30%{transform:scale(1.18);}}
+  @media (prefers-reduced-motion: reduce){ .monVar .varHeart{animation:none;} }
   .parade .monsprite{margin-right:0;}
   /* 搬入バナー：日の開始だけ解体台の上に怪物を見せる（タップで閉じる） */
   #arrival{display:none; margin-bottom:7px; cursor:pointer;
@@ -4281,6 +4291,74 @@ function monsterImg(key, size){
     return `<img class="monsprite" src="${NEW_SPRITES[key]}" width="${size}" height="${size}" alt="">`;
   return spriteSvg(key, size);
 }
+// 個体差の見た目差分（2026-12-15、試作 variant-visuals 準拠）。アンカーはスプライトの
+// 不透明ピクセルのbbox基準で種ごとの座標指定なし。搬入バナーとヘッダーのみ（図鑑は通常絵）。
+const SPRITE_BBOX = {"lizard":[0,0,32,32],"slime":[0,3,32,32],"crab":[0,1,32,32],"bird":[0,0,31,32],"boar":[1,2,32,32],"cocoon":[1,0,32,32],"skeleton":[0,0,32,32],"catfish":[0,3,32,29],"tree":[0,0,32,32],"frozen":[2,0,32,32],"golem":[0,0,32,32],"mandrake":[0,1,32,32],"mushroom":[0,1,32,32],"mummy":[0,0,32,32],"mermaid":[0,2,32,31],"kingslime":[0,0,32,32],"firelizard":[0,2,32,32],"diamondrat":[0,1,32,32],"gorgon":[0,0,32,32],"chimera":[0,1,32,32],"seaserpent":[0,1,32,32],"youngdragon":[0,0,32,32],"pollenflower":[1,0,31,32],"giantarm":[0,0,30,32],"bonefish":[1,5,32,27],"harpy":[0,0,32,32],"merman":[3,0,31,32],"vampire":[0,0,32,32],"unicorn":[1,0,32,32],"crystalbutterfly":[0,0,32,31],"mirrorknight":[1,0,31,32],"futakuchi":[0,0,32,32],"sandworm":[0,0,32,32],"cerberus":[0,0,32,32],"succubus":[0,0,32,32],"purgatoryknight":[2,0,30,32],"necro":[2,0,30,32],"twins":[0,0,32,32],"regen":[0,0,32,32],"statue":[0,0,32,32],"facelessking":[1,0,31,32],"doomknight":[0,0,32,32]};
+function monsterImgVar(key, size, variantId){
+  if (!variantId || !NEW_SPRITES[key]) return monsterImg(key, size);
+  const [l, t, r, b] = SPRITE_BBOX[key] || [0, 0, 32, 32];
+  const w = r - l, h = b - t;
+  const f = n => Math.round(n * 10) / 10;
+  let overlay = "", imgStyle = "";
+  if (variantId === "poisonBig"){
+    const cx = r - 5, cy = b - 6;
+    overlay = `<ellipse cx="${cx}" cy="${cy}" rx="6" ry="6" fill="#34602c"/>`
+      + `<ellipse cx="${cx}" cy="${cy}" rx="5" ry="5" fill="#6ebe46"/>`
+      + `<ellipse cx="${cx + 0.5}" cy="${cy + 2}" rx="3.5" ry="3" fill="#8cd75a"/>`
+      + `<ellipse cx="${cx - 2.5}" cy="${cy - 2.5}" rx="1.5" ry="1.5" fill="#cdf5aa"/>`
+      + `<circle cx="${cx + 1}" cy="${cy + 2}" r="1.4" fill="#468c37"/>`
+      + `<circle cx="${cx - 2}" cy="${cy + 3}" r="1" fill="#468c37"/>`
+      + [[5, -8, 1.6], [2, -11, 1.1], [6, -13, 0.8]].map(([dx, dy, s]) =>
+          `<circle cx="${cx + dx}" cy="${cy + dy}" r="${s}" fill="none" stroke="#96e16e" stroke-width="0.7"/>`
+          + `<circle cx="${f(cx + dx - s * 0.4)}" cy="${f(cy + dy - s * 0.4)}" r="0.45" fill="#e6ffd2"/>`).join("");
+  } else if (variantId === "strongHeart"){
+    const cx = (l + r) / 2, cy = t + h * 0.62;
+    const heart = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
+    let cells = "";
+    heart.forEach((row, j) => { [...row].forEach((ch, i) => {
+      if (ch !== "X") return;
+      const edge = j === 0 || heart[j - 1][i] === "." || i === 0 || row[i - 1] === "."
+        || i === row.length - 1 || row[i + 1] === "." || j === heart.length - 1 || heart[j + 1][i] === ".";
+      cells += `<rect x="${cx - 3 + i}" y="${f(cy - 3 + j)}" width="1" height="1" fill="${edge ? "#781018" : "#e8303c"}"/>`;
+    }); });
+    overlay = `<circle cx="${cx}" cy="${f(cy)}" r="8" fill="rgba(255,60,60,.18)"/>`
+      + `<circle cx="${cx}" cy="${f(cy)}" r="5.5" fill="rgba(255,60,60,.22)"/>`
+      + `<g class="varHeart">${cells}`
+      + `<rect x="${cx - 2}" y="${f(cy - 2)}" width="1" height="1" fill="#ffaaaa"/>`
+      + `<rect x="${cx - 1}" y="${f(cy - 2)}" width="1" height="1" fill="#ffd2d2"/></g>`;
+  } else if (variantId === "scarred"){
+    const scars = [[0.18, 0.22, 0.52, 0.48], [0.55, 0.12, 0.85, 0.40], [0.30, 0.62, 0.62, 0.86]];
+    overlay = scars.map(([ax, ay, bx, by]) => {
+      const x1 = l + w * ax, y1 = t + h * ay, x2 = l + w * bx, y2 = t + h * by;
+      const ticks = [0.3, 0.55, 0.8].map(fr => {
+        const x = x1 + (x2 - x1) * fr, y = y1 + (y2 - y1) * fr;
+        return `<line x1="${f(x - 1.5)}" y1="${f(y + 1.5)}" x2="${f(x + 1.5)}" y2="${f(y - 1.5)}" stroke="#462226" stroke-width="0.8"/>`;
+      }).join("");
+      return `<line x1="${f(x1)}" y1="${f(y1 + 1)}" x2="${f(x2)}" y2="${f(y2 + 1)}" stroke="#5a282c" stroke-width="1.6"/>`
+        + `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="#f5cdc3" stroke-width="1.6"/>` + ticks;
+    }).join("");
+    // 傷は体の上だけに乗せる（スプライトのアルファでクリップ）
+    const mask = `-webkit-mask-image:url(${NEW_SPRITES[key]});mask-image:url(${NEW_SPRITES[key]});-webkit-mask-size:100% 100%;mask-size:100% 100%;`;
+    return `<span class="monVar var-scarred" data-variant="scarred" style="width:${size}px;height:${size}px">`
+      + `<img class="monsprite" src="${NEW_SPRITES[key]}" width="${size}" height="${size}" alt="">`
+      + `<svg class="varOverlay" viewBox="0 0 32 32" style="${mask}" aria-hidden="true">${overlay}</svg></span>`;
+  } else if (variantId === "veteran"){
+    const cy = t + h * 0.55, bx = r - 9;
+    // 右側の欠けはimgのマスクで抜き、欠け口に血染み包帯を上描き
+    const mx = f((r - 4) / 32 * 100), my = f(cy / 32 * 100);
+    imgStyle = ` style="-webkit-mask-image:radial-gradient(ellipse 22% 25% at ${mx}% ${my}%,transparent 96%,#000 100%);mask-image:radial-gradient(ellipse 22% 25% at ${mx}% ${my}%,transparent 96%,#000 100%)"`;
+    overlay = `<polygon points="${bx},${f(cy - 3)} ${bx + 5},${f(cy - 2)} ${bx + 5},${f(cy + 2)} ${bx},${f(cy + 3)}" fill="#e2d0b2"/>`
+      + [0, 1].map(i => `<line x1="${bx}" y1="${f(cy - 2 + i * 3)}" x2="${bx + 5}" y2="${f(cy + i * 3)}" stroke="#bca684" stroke-width="0.8"/>`).join("")
+      + `<line x1="${bx}" y1="${f(cy - 3)}" x2="${bx}" y2="${f(cy + 3)}" stroke="#968062" stroke-width="0.8"/>`
+      + `<ellipse cx="${bx + 3}" cy="${f(cy)}" rx="1.2" ry="1" fill="#b03438"/>`;
+  }
+  // old / fat はCSSクラスだけ（overlayなし）
+  return `<span class="monVar var-${variantId}" data-variant="${variantId}" style="width:${size}px;height:${size}px">`
+    + `<img class="monsprite" src="${NEW_SPRITES[key]}" width="${size}" height="${size}" alt=""${imgStyle}>`
+    + (overlay ? `<svg class="varOverlay" viewBox="0 0 32 32" aria-hidden="true">${overlay}</svg>` : "")
+    + `</span>`;
+}
+
 
 // イロチ別種：既存モンスターの体型を使い回し、ギミックを1つ変える
 function makeVariant(baseKey, key, name, tier, suffix, tweak){
@@ -7133,7 +7211,7 @@ function renderTitle(activeTab){
       <div class="parade">${parade}</div>
       ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">build 2026-12-15i（新ドット第7バッチ5体・基本種42体完成）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <p class="rankline">build 2026-12-15j（個体差6種の見た目差分）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
@@ -7474,7 +7552,7 @@ function render(){
   const freshPct = Math.max(0, Math.min(100, Math.round(Math.max(0, S.freshness) / Math.max(1, mon.fresh) * 100)));
   let statsHtml = `
     <div class="hudRow">
-      ${monsterImg(mon.key, 32)}<span class="monName">${R.day+1}日目 ${mon.name}</span>
+      ${monsterImgVar(mon.key, 32, S.variant && S.variant.id)}<span class="monName">${R.day+1}日目 ${mon.name}</span>
       ${R.expert ? `<span class="tag">熟練ラン</span>` : ""}
       ${S.variant ? `<span class="tag" title="個体差">${S.variant.label}${S.variant.id === "veteran" ? "（" + S.variant.missingLabel + "欠損）" : ""}</span>` : ""}
       ${S.event ? `<span class="tag" title="今日の出来事">${S.event.name}</span>` : ""}
@@ -7544,7 +7622,7 @@ function render(){
     const showArr = S.actions === 0 && S.phase === "play" && _arrivalDismissed !== arrKey;
     arrEl.className = showArr ? "show" : "";
     if (showArr) setInner(arrEl,
-      `<span class="arrArt">${monsterImg(mon.key, 96)}</span>` +
+      `<span class="arrArt">${monsterImgVar(mon.key, 96, S.variant && S.variant.id)}</span>` +
       `<span><span class="arrName">${R.day+1}日目 ${mon.name} 搬入</span><br>` +
       `<span class="arrSub">${S.variant ? "個体差【" + S.variant.label + "】" : "個体差なし"}` +
       `${S.event ? "／今日の出来事【" + S.event.name + "】" : ""}<br>注文を確認して解剖開始（タップで閉じる）</span></span>`);
