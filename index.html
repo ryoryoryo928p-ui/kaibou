@@ -192,7 +192,7 @@
     box-shadow:inset 0 1px 0 rgba(240,217,168,.14), 0 2px 5px rgba(0,0,0,.4);
     -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
   .card:active{border-color:var(--acc);}
-  .card .cname{font-weight:bold; font-size:12.5px; line-height:1.25; color:#f0d9a8;}
+  .card .cname{font-weight:bold; font-size:12.5px; line-height:1.25; color:#f0d9a8; text-wrap:balance;}
   .card .cart{background:rgba(16,12,7,.6); border:1px solid #4a3820; border-radius:6px;
     margin:3px 0 1px; padding:2px 0; line-height:0;}
   .card .cart svg{max-width:100%; height:auto;}
@@ -203,7 +203,7 @@
   .card .pchip{font-size:11px; font-weight:bold; color:#191407; background:var(--acc);
     border-radius:4px; padding:0 4px; line-height:1.5; white-space:nowrap;}
   .card .pchip.fresh{background:#3a4a3a; color:#cfe8cf;}
-  .card .cdesc{font-size:10px; color:var(--sub); line-height:1.3;
+  .card .cdesc{font-size:10px; color:var(--sub); line-height:1.3; text-wrap:balance;
     display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden;}
   .card.injured{opacity:.55; border-color:var(--bad);}
   .card.injured .inj{position:absolute; inset:auto 0 4px; color:var(--bad); font-weight:bold; font-size:12px;}
@@ -267,29 +267,26 @@
   #arrival .arrSub{font-size:11.5px; color:var(--sub); line-height:1.5;}
   .signboard .oyakata{color:#d8c9a3; font-size:13px; margin:6px 0 2px;}
   .signboard .rankline{color:#b7a67f; font-size:12px; margin:2px 0 0;}
-  /* 直近ログのトースト：ドックの上にふわっと出す。タップは素通し（2026-12-14） */
-  #toast{position:fixed; left:50%; transform:translateX(-50%);
-    bottom:calc(var(--dockSpace,220px) - 10px); width:min(560px,100%);
-    padding:0 10px; z-index:7; pointer-events:none; display:none;}
-  body.playing #toast{display:block;}
-  #toast .tline{background:rgba(16,18,20,.92); border:1px solid var(--line);
-    border-radius:8px; padding:4px 8px; margin-top:4px; font-size:12px; line-height:1.4;
-    box-shadow:0 4px 14px rgba(0,0,0,.45); opacity:1; transition:opacity .4s;
+  /* 通知帯：ドック内に高さを確保した1行。ヒントとトーストをここに収め、
+     ログ本文に重ねない（2026-12-15 実機指摘で固定オーバーレイから移設）。
+     トースト表示中はヒントの上に重なる（帯の中だけ）。タップは素通し */
+  #dockNotice{position:relative; height:29px; margin:0 0 4px;}
+  #toast{position:absolute; inset:0; z-index:2; pointer-events:none;}
+  #toast .tline{height:29px; background:#101214; border:1px solid var(--line);
+    border-radius:8px; padding:4px 8px; font-size:12px; line-height:1.4;
+    opacity:1; transition:opacity .4s;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   #toast .tline.bad{color:#f0a49a; border-color:#7a3a32;}
   #toast .tline.good{color:#a8dba8; border-color:#3a5a3a;}
   #toast .tline.sys{color:var(--sub);}
   #toast .tline.fade{opacity:0;}
   @media (prefers-reduced-motion: reduce){ #toast .tline{transition:none;} }
-  /* 初回ヒント：ドック直上に1行。タップは素通し。表示中はトーストを上へずらして重ねない（2026-12-14） */
-  #hintBar{position:fixed; left:50%; transform:translateX(-50%);
-    bottom:calc(var(--dockSpace,220px) - 10px); width:min(560px,100%);
-    padding:0 10px; z-index:7; pointer-events:none; display:none;}
+  /* 初回ヒント：通知帯の中でトーストの下層。タップは素通し */
+  #hintBar{position:absolute; inset:0; z-index:1; pointer-events:none; display:none;}
   body.playing.hint-on #hintBar{display:block;}
-  body.playing.hint-on #toast{bottom:calc(var(--dockSpace,220px) + 26px);}
-  #hintBar .hline{background:rgba(43,33,20,.94); border:1px solid var(--acc);
+  #hintBar .hline{height:29px; background:rgba(43,33,20,.94); border:1px solid var(--acc);
     border-radius:8px; padding:4px 8px; font-size:12px; line-height:1.4; text-align:center;
-    color:#f0d9a8; box-shadow:0 4px 14px rgba(0,0,0,.45);}
+    color:#f0d9a8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   /* 詳細ポップアップ（カード長押し／部位タップ）。既存モーダルより前面、警告ポップより下 */
   #detailModal{z-index:30; align-items:center;}
   #detailModal .sheet{max-width:430px;}
@@ -377,6 +374,7 @@
   <div id="orders"></div>
   <div id="board"></div>
   <div id="handDock">
+  <div id="dockNotice"><div id="toast"></div><div id="hintBar"><div class="hline" id="hintText"></div></div></div>
   <div id="handHead">
     <span id="dockGuide">
       <span class="dockMain"><span id="dockFresh">鮮度 <b id="dockFreshNum">-</b><span class="freshBar" id="dockFreshBarWrap"><i id="dockFreshBar" style="width:100%"></i></span><span id="dockFreshNote"></span></span><span id="dockRep"></span></span>
@@ -412,12 +410,6 @@
 <div class="overlay" id="endModal">
   <div class="sheet" id="endSheet"></div>
 </div>
-
-<!-- 直近ログのトースト -->
-<div id="toast"></div>
-
-<!-- 初回ヒント（長押し・再タップの案内。使い終わったら消える） -->
-<div id="hintBar"><div class="hline" id="hintText"></div></div>
 
 <!-- 詳細ポップアップ（カード長押し／部位タップ） -->
 <div class="overlay" id="detailModal">
@@ -4677,16 +4669,17 @@ function log(msg, cls){
   logEl.scrollTop = logEl.scrollHeight;
   toastLog(msg, cls);
 }
-// 直近ログのトースト：ドックの上に最大2行、タップは素通し（pointer-events:none）。
+// 直近ログのトースト：ドック通知帯に最新1行、タップは素通し（pointer-events:none）。
 // 残し方：bad（事故・品質低下・期限到来など）7秒、good（完了・達成）4.5秒、通常2.8秒。
+// bad表示中は通常ログ（sys等）で上書きしない。
 function toastLog(msg, cls){
   const box = document.getElementById("toast");
   if (!box || !document.body || !document.body.classList.contains("playing")) return;
+  if (cls !== "bad" && cls !== "good" && box.querySelector(".tline.bad")) return;
   const line = document.createElement("div");
   line.className = "tline" + (cls ? " " + cls : "");
   line.textContent = msg;
-  box.appendChild(line);
-  while (box.children.length > 2) box.firstChild.remove();
+  box.replaceChildren(line);
   const ms = cls === "bad" ? 7000 : cls === "good" ? 4500 : 2800;
   setTimeout(() => {
     line.classList.add("fade");
@@ -7105,7 +7098,7 @@ function renderTitle(activeTab){
       <div class="parade">${parade}</div>
       ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">build 2026-12-15a（解体台・警告格付け・新ドット7体）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <p class="rankline">build 2026-12-15b（ヒント帯の重なり修正）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
