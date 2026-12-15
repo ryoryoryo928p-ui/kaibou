@@ -495,19 +495,19 @@ const REWARD_POOL = ["鱗剥ぎ","毒腺摘出","心臓摘出","叩き割る","�
 // 店の格で解禁される上位カード（格が上がる楽しみ）
 Object.assign(CARDS, {
   "氷水":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, drawExtra:1, desc:"冷やす＋1枚引く" },
-  "蘇生薬":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, desc:"鮮度+3" },
+  "蘇生薬":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, exhaust:true, desc:"鮮度+3・廃棄" },
   "親方の包丁":{ proc:3, cut:true,  bold:false, cat:"careful", freshCost:1, qPlus:1, desc:"品質+1・事故なし" },
   "全身観察": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:1, desc:"ランダム3部位観察・消える" },
   "深呼吸": { proc:0, cut:false, bold:false, cat:"breathe", freshCost:0, desc:"鮮度+1・使い切り" },
   "応急処置": { proc:0, cut:false, bold:false, cat:"firstaid", freshCost:0, desc:"負傷手札を全回復" },
-  "集中": { proc:0, cut:false, bold:false, cat:"focus", freshCost:1, desc:"手札を2枚引く" },
+  "集中": { proc:0, cut:false, bold:false, cat:"focus", freshCost:1, exhaust:true, desc:"手札を2枚引く・廃棄" },
   "氷水+":     { proc:0, cut:false, bold:false, cat:"cool",    freshCost:0, drawExtra:2, desc:"冷やす＋2枚引く" },
-  "蘇生薬+":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, reviveN:5, desc:"鮮度+5" },
+  "蘇生薬+":   { proc:0, cut:false, bold:false, cat:"revive",  freshCost:0, reviveN:5, exhaust:true, desc:"鮮度+5・廃棄" },
   "親方の包丁+":{ proc:4, cut:true, bold:false, cat:"careful", freshCost:1, qPlus:1, desc:"品質+1・事故なし" },
   "全身観察+": { proc:0, cut:false, bold:false, cat:"observeAll", freshCost:0, desc:"ランダム5部位観察・消える" },
   "深呼吸+": { proc:0, cut:false, bold:false, cat:"breathe", freshCost:0, breathePlus:true, desc:"鮮度+2・もう1枚・使い切り" },
   "応急処置+": { proc:0, cut:false, bold:false, cat:"firstaid", freshCost:0, aidPlus:true, desc:"負傷回復＋鮮度+1" },
-  "集中+": { proc:0, cut:false, bold:false, cat:"focus", freshCost:0, desc:"手札を2枚引く" },
+  "集中+": { proc:0, cut:false, bold:false, cat:"focus", freshCost:0, exhaust:true, desc:"手札を2枚引く・廃棄" },
 });
 const RANK_CARDS = [
   { name:"駆虫薬", minRank:1 }, { name:"塩漬け", minRank:1 }, { name:"氷水", minRank:1 },
@@ -4541,6 +4541,7 @@ function continueRun(){
   R = d.R; S = d.S;
   R.items = R.items || {}; // 旧セーブ互換
   S.reshuffles = S.reshuffles || 0; // 旧セーブ互換（無ければ0＝次の混ぜ直しが無料）
+  S.exhausted = S.exhausted || []; // 旧セーブ互換（廃棄導入前）
   for (const c of S.hand || []) c.dealAt = 0; // 再開時は配札アニメを再生しない
   for (const id in S.blocks) if (S.blocks[id].observedToday === undefined) S.blocks[id].observedToday = false; // 旧セーブ互換
   // 旧セーブ互換：小さく開いた後に保存された旧データにも、取得済みの肉へ一度だけ品質+1を適用する
@@ -4561,6 +4562,7 @@ function continueRun(){
   document.getElementById("routeModal").classList.remove("show");
   logEl.innerHTML = d.log || "";
   log("セーブデータから再開した。", "sys");
+  if ((S.hand || []).length > HAND_MAX) log(`手札が上限（${HAND_MAX}枚）を超えている。減るまでカードは引けない。`, "bad"); // 旧セーブ互換
   render();
   if (S.phase === "route") renderRoute();
   if (S.phase === "end") renderEnd();
@@ -4701,6 +4703,7 @@ function hasChallenge(id){ return !!(R && R.challenges && R.challenges.includes(
 function challengeMult(ids){ return (ids || []).reduce((m, id) => m * (CHALLENGES.find(c => c.id === id) || { mult:1 }).mult, 1); }
 function shopPrice(base){ return Math.round(base * (hasChallenge("priceUp") ? 1.5 : 1) * (R && R.bossRush ? 0.5 : 1)); }
 function handSize(){ return hasChallenge("hand4") ? 4 : (hasReno("workbench") ? 6 : 5) + (R && R.tools.includes("bigtable") ? 1 : 0); }
+const HAND_MAX = 8; // 手札上限（集中等のドローで無限に増えないように。2026-12-15）
 function hasReno(id){ if (typeof S !== "undefined" && S && S.mon && S.mon.angel) return false; return (loadMeta().reno || []).includes(id); }
 function buyReno(id){
   const meta = loadMeta();
@@ -4886,6 +4889,7 @@ function showCardDetail(name){
   if (def.cut) traits.push("切る系");
   if (def.bold) traits.push("大胆・代用系");
   if (def.freshCost === 0) traits.push("鮮度消費なし");
+  if (def.exhaust) traits.push("使用後廃棄（次の日はデッキに戻る）");
   if (name.endsWith("+")) traits.push("進化カード");
   showDetail(name,
     `<p class="drow">処理 <b>${def.proc}</b> ／ 鮮度 <b>-${def.freshCost === undefined ? 1 : def.freshCost}</b>${traits.length ? " ／ " + traits.join("・") : ""}</p>` +
@@ -5377,7 +5381,7 @@ function startDay(){
     heartDeadlines,
     stomachUsed:false, bonusGold:0,
     deck: shuffle(R.deckNames.map(n => ({ name:n, injured:0, injuredAt:-1 }))),
-    hand: [], discard: [],
+    hand: [], discard: [], exhausted: [], // 廃棄（蘇生薬・集中。その日は戻らない）
     selected: (mon.route ? mon.route.block : mon.blocks[0].id),
     phase:"play",
     settlement:null, shop:null,
@@ -5436,8 +5440,16 @@ function startDay(){
 
 // ---------- ドロー（山札切れ→混ぜ直し。その日1回目は無料、2回目以降は鮮度-1） ----------
 function drawCard(silent){
+  if (S.hand.length >= HAND_MAX){ // 手札上限8：引けない（山札も減らない）
+    if (!silent && !S.handFullWarned){
+      S.handFullWarned = true;
+      log(`手札がいっぱいだ（上限${HAND_MAX}枚）。これ以上は引けない。`, "bad");
+    }
+    return false;
+  }
+  S.handFullWarned = false;
   if (S.deck.length === 0){
-    if (S.discard.length === 0) return;
+    if (S.discard.length === 0) return false;
     S.deck = shuffle(S.discard); S.discard = [];
     S.reshuffles = (S.reshuffles || 0) + 1; // 旧セーブ（カウンタなし）は0扱い＝次の混ぜ直しが無料
     if (S.reshuffles === 1){
@@ -5451,6 +5463,7 @@ function drawCard(silent){
   drawn.dealSeq = (S.dealSeq = (S.dealSeq || 0) + 1);
   drawn.dealAt = Date.now();
   S.hand.push(drawn);
+  return true;
   if (typeof setTimeout !== "undefined" && typeof document !== "undefined"){
     const nowMs = Date.now();
     if (!S.dealSeAt || nowMs - S.dealSeAt > 400) S.dealSeCount = 0;
@@ -5844,7 +5857,8 @@ function playCard(handIdx){
   if (b.done && def.proc > 0){ log("そのブロックは解剖済み。別のブロックを選んで。", "sys"); return; }
 
   S.hand.splice(handIdx, 1);
-  S.discard.push(card);
+  if (def.exhaust){ (S.exhausted = S.exhausted || []).push(card); } // 廃棄：その日は山札・捨て札に戻らない
+  else S.discard.push(card);
   se(def.proc > 0 ? "cut" : "tap");
   if (def.bold) S.boldPlays = (S.boldPlays || 0) + 1; // 実績「豪快な手さばき」用
   const isAction = def.freshCost > 0;
@@ -5979,14 +5993,14 @@ function playCard(handIdx){
     drawCard(); afterPlay(); return;
   }
   if (def.cat === "focus"){
-    log("集中した（手札を2枚引く）。", "sys");
+    log("集中した（手札を2枚引く。「集中」は廃棄され、今日は戻らない）。", "sys");
     if (isAction) endAction();
     drawCard(); drawCard(); drawCard();
     afterPlay(); return;
   }
   if (def.cat === "revive"){
     S.freshness += (def.reviveN || 3);
-    log(`蘇生薬で鮮度が戻った（鮮度${S.freshness}）。`, "good");
+    log(`蘇生薬で鮮度が戻った（鮮度${S.freshness}。「蘇生薬」は廃棄され、今日は戻らない）。`, "good");
     drawCard(); afterPlay(); return;
   }
   if (def.cat === "observeAll"){
@@ -7248,7 +7262,7 @@ function renderTitle(activeTab){
       <div class="parade">${parade}</div>
       ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">build 2026-12-15n（全種新ドット完成）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <p class="rankline">build 2026-12-15o（蘇生薬・集中は廃棄、手札上限8）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
@@ -7287,7 +7301,7 @@ function renderTitle(activeTab){
     </div>
     <div id="paneHow" style="display:none">
       <p><b>目的</b>：7日間、毎日1体の怪物を解剖して部位を売る。評判が0になると店は潰れる。7日目のボスを捌けばクリア。</p>
-      <p><b>手番</b>：手札のカードを選んで、部位（ブロック）に使う。カードを使うたびに鮮度が減り（多くは-1）、山札から1枚引く。鮮度が尽きる前に必要な素材を取り切る。山札が切れると捨て札を混ぜ直す（その日1回目は鮮度消費なし、2回目以降は鮮度-1）。</p>
+      <p><b>手番</b>：手札のカードを選んで、部位（ブロック）に使う。カードを使うたびに鮮度が減り（多くは-1）、山札から1枚引く。鮮度が尽きる前に必要な素材を取り切る。山札が切れると捨て札を混ぜ直す（その日1回目は鮮度消費なし、2回目以降は鮮度-1）。手札は最大8枚。「蘇生薬」「集中」は使うと廃棄され、その日は戻らない（次の日はデッキに戻る）。</p>
       <p><b>品質</b>：素材の品質は S＞A＞B＞C で、値段は ×1.5／×1.0／×0.7／×0.4。丁寧に切ると上がり、乱暴な手技・血まみれ・鮮度が残り少ない状態で取ると下がる。</p>
       <p><b>注文</b>：毎朝2件の注文が来る。素材が揃い、品質条件を満たせば達成。2件は両立しないことが多い——胴の「開き方」が排他ルートになっていて、片方を選ぶともう片方の素材は取れない。どちらに絞るかがこのゲームの芯。A注文は名士・ギルドの<b>納品・評判払い</b>（達成で評判+2。ただし素材は納品されて売上に入らない。未達なら素材は市場で売れる）、B注文は素材を買い取る<b>金担当</b>（ボーナスが大きく、素材も売れる）。評判は放っておくと毎日-1下がる（維持費）ので、Aで評判を貯めて（実質+1）、Bで金に替える循環が基本。評判の上限は8。両方達成できればさらに評判+1、両方落とすと評判-2（その日は維持費が免除される）。</p>
       <p><b>観察</b>：『観察』カードで部位を調べると、ギミックと対処法が分かる。初見の怪物ほど観察が効く。危ないギミックは初遭遇時に警告ポップが出る（1回だけ）。部位カードにはギミックが短いタグで出る。選択中の部位をもう一度タップすると、ギミックと対処法の全文が見られる。カードは長押しで効果の詳細が出る（タップで使用）。</p>
@@ -7599,7 +7613,7 @@ function render(){
     <div class="hudRow">
       <span class="cell">評判 ${repStars} <b>${R.rep}</b></span>
       <span class="cell" title="所持金"><b>${R.money}G</b></span>
-      <span class="cell" title="山札/捨て札（混ぜ直し）">山 <b>${S.deck.length}</b>/捨 <b>${S.discard.length}</b>・混ぜ直し${(S.reshuffles || 0) === 0 ? "無料" : "鮮度-1"}</span>
+      <span class="cell" title="山札/捨て札（混ぜ直し）">山 <b>${S.deck.length}</b>/捨 <b>${S.discard.length}</b>${(S.exhausted || []).length ? `/廃 <b>${S.exhausted.length}</b>` : ""}・混ぜ直し${(S.reshuffles || 0) === 0 ? "無料" : "鮮度-1"}</span>
     </div>`;
   let alertsHtml = "";
   if (mon.poison){
