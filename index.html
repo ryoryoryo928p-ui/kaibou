@@ -522,7 +522,7 @@ Object.assign(CARDS, {
   "標本瓶":   { proc:0, cut:false, bold:false, cat:"specimen", freshCost:1, desc:"素材売却額+30%" },
 });
 const UNLOCK_POOL = ["血止め","二枚刃","標本瓶"];
-// カード進化（夜ショップで1晩1枚・1200G。進化先はカードごとに固定、再進化は不可）
+// カード進化（夜ショップで1晩3枚まで・1200Gから倍額。進化先はカードごとに固定、再進化は不可）
 Object.assign(CARDS, {
   "骨切り+":     { proc:4, cut:true,  bold:true,  cat:"bone",     freshCost:1, desc:"血抜き前は噴く" },
   "丁寧に切る+": { proc:1, cut:true,  bold:false, cat:"careful",  freshCost:1, qPlus:2, desc:"品質+2・事故なし" },
@@ -4919,6 +4919,7 @@ function showBlockDetail(key){
 // 上部の帯に出し、手札・鮮度を隠さない。モーダルより下(z-index:9)。
 // フェーズ遷移（日開始・精算・タイトル）でキューを掃除し、詳細表示中は退避する。
 let warnQueue = [], warnBusy = false, warnTimer = null, warnCurrent = null, warnSuspended = false;
+let _arrivalWarnHeld = false; // 搬入バナー表示中は警告を退避している（バナーを閉じたら再開）
 const WARN_MS = { danger: 4600, caution: 3800, info: 3400 };
 function popupWarn(title, body, level){
   se("warn");
@@ -4944,14 +4945,13 @@ function dismissWarn(){
 }
 // フェーズ遷移で残りを掃除する（精算・ショップの上に警告が残らないように）
 function clearWarns(){
-  warnQueue = []; warnBusy = false; warnCurrent = null; warnSuspended = false;
+  warnQueue = []; warnBusy = false; warnCurrent = null; warnSuspended = false; _arrivalWarnHeld = false;
   if (warnTimer){ clearTimeout(warnTimer); warnTimer = null; }
   const el = document.getElementById("warnPop");
   if (el) el.classList.remove("show");
 }
 // 詳細モーダル表示中は退避し、閉じたら残りを表示する
 function suspendWarns(){
-  if (!warnBusy && !warnQueue.length) return;
   warnSuspended = true;
   if (warnTimer){ clearTimeout(warnTimer); warnTimer = null; }
   document.getElementById("warnPop").classList.remove("show");
@@ -4959,6 +4959,7 @@ function suspendWarns(){
   warnCurrent = null; warnBusy = false;
 }
 function resumeWarns(){
+  if (_arrivalWarnHeld) return; // 搬入バナー表示中は警告を出さない
   if (!warnSuspended) return;
   warnSuspended = false;
   if (!warnBusy && warnQueue.length) nextWarn();
@@ -7262,7 +7263,7 @@ function renderTitle(activeTab){
       <div class="parade">${parade}</div>
       ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">build 2026-12-15o（蘇生薬・集中は廃棄、手札上限8）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <p class="rankline">build 2026-12-15p（説明まわり修正）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
@@ -7301,12 +7302,13 @@ function renderTitle(activeTab){
     </div>
     <div id="paneHow" style="display:none">
       <p><b>目的</b>：7日間、毎日1体の怪物を解剖して部位を売る。評判が0になると店は潰れる。7日目のボスを捌けばクリア。</p>
-      <p><b>手番</b>：手札のカードを選んで、部位（ブロック）に使う。カードを使うたびに鮮度が減り（多くは-1）、山札から1枚引く。鮮度が尽きる前に必要な素材を取り切る。山札が切れると捨て札を混ぜ直す（その日1回目は鮮度消費なし、2回目以降は鮮度-1）。手札は最大8枚。「蘇生薬」「集中」は使うと廃棄され、その日は戻らない（次の日はデッキに戻る）。</p>
-      <p><b>品質</b>：素材の品質は S＞A＞B＞C で、値段は ×1.5／×1.0／×0.7／×0.4。丁寧に切ると上がり、乱暴な手技・血まみれ・鮮度が残り少ない状態で取ると下がる。</p>
-      <p><b>注文</b>：毎朝2件の注文が来る。素材が揃い、品質条件を満たせば達成。2件は両立しないことが多い——胴の「開き方」が排他ルートになっていて、片方を選ぶともう片方の素材は取れない。どちらに絞るかがこのゲームの芯。A注文は名士・ギルドの<b>納品・評判払い</b>（達成で評判+2。ただし素材は納品されて売上に入らない。未達なら素材は市場で売れる）、B注文は素材を買い取る<b>金担当</b>（ボーナスが大きく、素材も売れる）。評判は放っておくと毎日-1下がる（維持費）ので、Aで評判を貯めて（実質+1）、Bで金に替える循環が基本。評判の上限は8。両方達成できればさらに評判+1、両方落とすと評判-2（その日は維持費が免除される）。</p>
-      <p><b>観察</b>：『観察』カードで部位を調べると、ギミックと対処法が分かる。初見の怪物ほど観察が効く。危ないギミックは初遭遇時に警告ポップが出る（1回だけ）。部位カードにはギミックが短いタグで出る。選択中の部位をもう一度タップすると、ギミックと対処法の全文が見られる。カードは長押しで効果の詳細が出る（タップで使用）。</p>
+      <p><b>手番</b>：手札のカードを選んで、部位（ブロック）に使う。カードを使うたびに鮮度が減り（多くは-1）、山札から1枚引く。鮮度が尽きる前に必要な素材を取り切る。山札が切れると捨て札を混ぜ直す（その日1回目は鮮度消費なし、2回目以降は鮮度-1）。手札は最大8枚。「蘇生薬」「集中」は使うと廃棄され、その日は戻らない（次の日はデッキに戻る）。手札が噛み合わない時は「様子見」ボタンで、鮮度-1と引き換えに手札1枚を山札に戻して引き直せる（手詰まり回避）。</p>
+      <p><b>品質</b>：素材の品質は S＞A＞B＞C で、値段は ×1.5／×1.0／×0.7／×0.4。基本はBから始まり、手技の加減で上下する。丁寧に切ると上がり、乱暴な手技・血まみれ・鮮度が残り少ない状態で取ると下がる。</p>
+      <p><b>注文</b>：毎朝、A・Bの主注文2件と小口注文1件が来る。素材が揃い、品質条件を満たせば達成。2件は両立しないことが多い——胴の「開き方」が排他ルートになっていて、片方を選ぶともう片方の素材は取れない。どちらに絞るかがこのゲームの芯。A注文は名士・ギルドの<b>納品・評判払い</b>（達成で評判+2。ただし素材は納品されて売上に入らない。未達なら素材は市場で売れる）、B注文は素材を買い取る<b>金担当</b>（ボーナスが大きく、素材も売れる）。評判は放っておくと毎日-1下がる（維持費）ので、Aで評判を貯めて（実質+1）、Bで金に替える循環が基本。評判の上限は8。両方達成できればさらに評判+1、両方落とすと評判-2（その日は維持費が免除される）。小口注文は常連客の注文で、主注文に含まれない素材1つを指定される。品質B以上で取れればボーナス+800G、逃すと評判-1（素材自体は普通に売れる）。</p>
+      <p><b>個体差</b>：その日の怪物には個体差が付くことがある（最終日のボスには付かない）。搬入時とログで分かる。毒袋が大きい＝毒袋の膨張が2手ごと／心臓が強い＝心臓の鼓動期限+2手／老個体＝素材価格×0.8・品質は最大A／肥えた個体＝肉の価格×1.5・肉のある部位はゲージ+2／傷だらけ＝鮮度-2で開始・素材価格×1.2／歴戦個体＝手足など1部位が欠損・残りの素材価格×1.2。</p>
+ <p><b>観察</b>：『観察』カードで部位を調べると、ギミックと対処法が分かる。初見の怪物ほど観察が効く。危ないギミックは初遭遇時に警告ポップが出る（1回だけ）。部位カードにはギミックが短いタグで出る。選択中の部位をもう一度タップすると、ギミックと対処法の全文が見られる。カードは長押しで効果の詳細が出る（タップで使用）。</p>
       <p><b>解剖準備</b>：1日1回、最初の行動前だけ、手札を無料で引き直せる。</p>
-      <p><b>夜のお店</b>：稼いだ金でカードの追加・除去・進化（1晩1枚、進化先はカードごとに固定）、永久の道具、使い切りの持ち込みアイテムが買える。</p>
+      <p><b>夜のお店</b>：稼いだ金でカードの追加・除去・進化（1晩3枚まで。1枚目1,200G、2枚目から倍額。進化先はカードごとに固定）、永久の道具、使い切りの持ち込みアイテムが買える。ただし7日目を終えたら家賃を払う（店の格で変わり、駆け出し4,000G／一人前7,000G／熟練12,000G／名店19,000G／伝説30,000G）。払えないと所持金が尽きて評判-3になるので、夜の買い物では家賃分を残すこと。</p>
       <p><b>解剖図</b>：同じ種を3回（ボスは4回）解剖すると、その種の解剖図が完成する。持っている種は全ブロックのギミック・対処法が最初から分かる。悪魔だけは図が存在しない。観察した部位は次から観察しなくても分かる（部位ごとに記憶される）。ただし噛みつきの回避だけは、その日にその部位を観察しないと効かない（解剖図・記憶だけでは噛まれる。丁寧に切る／革手袋は従来通り）。</p>
       <p><b>日替わりイベント</b>：2日目以降、朝にその日の出来事が起きることがある（鮮度や価格の変動、カードの進化・紛失、お邪魔カードの混入など）。</p>
       <p><b>引き継ぎ</b>：ランをまたいで残るのは図鑑・解剖図・称号だけ。強さは引き継がない。</p>
@@ -7671,11 +7673,13 @@ function render(){
   if (arrEl){
     const arrKey = R.day + ":" + mon.key;
     const showArr = S.actions === 0 && S.phase === "play" && _arrivalDismissed !== arrKey;
+    if (showArr && !_arrivalWarnHeld){ _arrivalWarnHeld = true; suspendWarns(); }
+    else if (!showArr && _arrivalWarnHeld){ _arrivalWarnHeld = false; resumeWarns(); }
     arrEl.className = showArr ? (isBossKey(mon.key) ? "show boss" : "show") : "";
     if (showArr) setInner(arrEl,
       `<span class="arrArt">${monsterImgVar(mon.key, isBossKey(mon.key) ? 160 : 96, S.variant && S.variant.id)}</span>` +
       `<span><span class="arrName">${R.day+1}日目 ${mon.name} 搬入</span><br>` +
-      `<span class="arrSub">${S.variant ? "個体差【" + S.variant.label + "】" : "個体差なし"}` +
+      `<span class="arrSub">${S.variant ? "個体差【" + S.variant.label + "】" + variantDesc(S.variant) : "個体差なし"}` +
       `${S.event ? "／今日の出来事【" + S.event.name + "】" : ""}<br>注文を確認して解剖開始（タップで閉じる）</span></span>`);
   }
 
@@ -7977,6 +7981,7 @@ document.getElementById("menuBtn").addEventListener("click", () => { if (S) save
   if (arrEl) arrEl.addEventListener("click", () => {
     if (S) _arrivalDismissed = R.day + ":" + S.mon.key;
     arrEl.className = "";
+    if (_arrivalWarnHeld){ _arrivalWarnHeld = false; resumeWarns(); }
   }); }
 document.getElementById("dbgFresh").addEventListener("click", () => { if (S && S.phase === "play"){ S.freshness += 5; log("【DEBUG】鮮度+5", "sys"); render(); } });
 document.getElementById("dbgMoney").addEventListener("click", () => { if (R){ R.money += 10000; log("【DEBUG】金+10000", "sys"); if (S) render(); } });
