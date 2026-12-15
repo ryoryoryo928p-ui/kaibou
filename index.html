@@ -93,20 +93,53 @@
   .order.ok{box-shadow:0 3px 7px rgba(0,0,0,.5), inset 0 0 0 2px rgba(46,107,46,.45);
     padding-bottom:30px;}
   .order.ng{opacity:.8;}
-  #board{display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:5px; margin-bottom:6px;}
-  .block{background:var(--panel); border:2px solid var(--line); border-radius:10px;
-    padding:6px 7px; cursor:pointer; min-height:82px; position:relative;}
-  .block.sel{border-color:var(--acc);}
-  .block.done{opacity:.55; border-color:var(--good);}
-  .block .bname{font-weight:bold; font-size:14px;}
-  .block .gauge{height:8px; background:#111; border-radius:4px; overflow:hidden; margin:4px 0;}
-  .block .gauge i{display:block; height:100%; background:var(--acc); transition:width .2s;}
+  /* 注文達成の判子：押される動きは達成した瞬間の1回だけ（.fresh、2026-12-15 バッチB） */
+  @keyframes stampIn{
+    0%{transform:rotate(-11deg) scale(1.7); opacity:0;}
+    60%{transform:rotate(-11deg) scale(.94); opacity:.95;}
+    100%{transform:rotate(-11deg) scale(1); opacity:.88;}
+  }
+  .order .stamp.fresh{animation:stampIn .24s ease-out both;}
+  @keyframes paperSink{0%{margin-top:0;}45%{margin-top:2px;}100%{margin-top:0;}}
+  .order.justStamped{animation:paperSink .24s ease-out both;}
+  @media (prefers-reduced-motion: reduce){
+    .order .stamp.fresh,.order.justStamped{animation:none;}
+  }
+  /* 盤面＝解体台（木の台面）、部位＝台の上のトレー（2026-12-15 バッチA） */
+  #board{display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:5px; margin-bottom:6px;
+    background:linear-gradient(180deg,#2b2115,#211810); border:1px solid #4a3820;
+    border-radius:10px; padding:6px;
+    box-shadow:inset 0 1px 0 rgba(216,162,74,.12), inset 0 0 24px rgba(0,0,0,.45);}
+  .block{background:linear-gradient(180deg,#2e2a24,#252019); border:2px solid #4c4436;
+    border-radius:8px; padding:6px 7px; cursor:pointer; min-height:82px; position:relative;
+    box-shadow:inset 0 1px 0 rgba(240,217,168,.08), 0 2px 5px rgba(0,0,0,.4);}
+  .block.tint-shell{background:linear-gradient(180deg,#2c2f26,#22241c);}
+  .block.tint-head{background:linear-gradient(180deg,#33261f,#271c16);}
+  .block.tint-wing{background:linear-gradient(180deg,#26303a,#1d242c);}
+  .block.tint-tail{background:linear-gradient(180deg,#2a2e22,#20231a);}
+  .block.sel{border-color:var(--acc); box-shadow:0 0 0 1px var(--acc), 0 2px 7px rgba(0,0,0,.5);}
+  .block.done{opacity:.6; border-color:#4a6b4a;}
+  .block .bname{font-weight:bold; font-size:14px; color:#f0e2c4;}
+  .block .gauge{height:8px; border-radius:3px; overflow:hidden; margin:4px 0;
+    background:repeating-linear-gradient(90deg,#14100a 0 7px,#241b10 7px 8px);
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.8);}
+  .block .gauge i{display:block; height:100%; transition:width .2s;
+    background:repeating-linear-gradient(90deg,#d8a24a 0 7px,#b9852f 7px 8px);}
   .block .gnum{font-size:11px; color:var(--sub);}
   .block .mats{font-size:11px; margin-top:2px;}
-  .mat{display:inline-block; background:var(--panel2); border-radius:4px; padding:0 4px; margin:1px 1px 0 0;}
-  .mat.got{background:#2e4a2e;}
+  .mat{display:inline-block; background:rgba(20,16,10,.55); border:1px solid #55452a;
+    border-radius:4px; padding:0 4px; margin:1px 1px 0 0; max-width:100%; overflow-wrap:anywhere;}
+  .mat.got{background:#2e4a2e; border-color:#4a7a4a;}
   .mat.lost{text-decoration:line-through; opacity:.55;}
-  .mat.cont{background:#463058;}
+  .mat.cont{background:#463058; border-color:#7a5aa8;}
+  .mat .otag{display:inline-block; font-size:9px; font-weight:bold; line-height:1.3;
+    border-radius:3px; padding:0 3px; margin-left:3px; vertical-align:1px;}
+  .mat .otagA{background:#2c5f8a; color:#eaf2fa;}
+  .mat .otagB{background:#b07d1e; color:#fff6dd;}
+  .mat .otagS{background:#4a6b4a; color:#eaf5ea;}
+  .gtag.unknown{color:var(--sub); border-style:dashed; background:rgba(0,0,0,.25);}
+  .badge.doneTag{transform:rotate(-3deg); border:1.5px solid #4a7a4a; font-weight:bold;
+    background:rgba(46,107,46,.18);}
   .block .gim{font-size:11px; color:var(--warn); margin-top:3px; line-height:1.5;}
   .block .gim.vague{color:var(--sub);}
   /* 部位ギミックは短いタグ列で表示し、詳細は部位タップのポップアップへ（2026-12-14） */
@@ -133,9 +166,10 @@
   #dockGuide{font-size:11px; color:var(--sub); flex:1 1 auto; min-width:0;
     display:flex; flex-direction:column; justify-content:center; line-height:1.35;}
   #dockGuide .dockMain,#dockGuide .dockSub{display:flex; align-items:center; gap:5px;
-    min-width:0; white-space:nowrap; overflow:hidden;}
-  #dockGuide .dockSub{overflow-x:auto; scrollbar-width:none;}
-  #dockGuide .dockSub::-webkit-scrollbar{display:none;}
+    min-width:0; white-space:nowrap;}
+  /* 期限チップは切らずに折り返す（2026-12-15 バッチA） */
+  #dockGuide .dockSub{flex-wrap:wrap; row-gap:2px;}
+  .dockAlerts{flex-wrap:wrap;}
   #dockGuide b{color:var(--acc);}
   #dockFresh{white-space:nowrap; color:var(--sub);}
   #dockFresh b{font-size:14px; color:var(--good);}
@@ -145,22 +179,30 @@
   #dockRep{white-space:nowrap;}
   #dockRep .repStars{letter-spacing:0; font-size:10px;}
   #dockTarget{white-space:nowrap; flex:0 0 auto;}
-  #passBtn,#prepBtn,#apprenticeBtn{flex:0 0 auto; white-space:nowrap;
-    background:var(--panel2); color:var(--txt); border:1px solid var(--line);
-    border-radius:7px; padding:4px 7px; font-size:11px; cursor:pointer;}
+  #passBtn,#prepBtn,#apprenticeBtn{flex:0 0 auto; white-space:nowrap; min-height:36px;
+    background:linear-gradient(180deg,#3a2f1e,#2c2114); color:#f0d9a8; border:1px solid #6b4f2a;
+    border-radius:7px; padding:4px 8px; font-size:11.5px; cursor:pointer; font-family:inherit;}
   #passBtn:disabled,#prepBtn:disabled,#apprenticeBtn:disabled{opacity:.45; cursor:default;}
   /* 手札は1行に収める（6〜7枚でも折り返さない。説明文は短文＋4行まで、全文は長押し） */
   #hand{display:flex; gap:4px; flex-wrap:nowrap;}
-  .card{flex:1 1 0; min-width:0; background:var(--panel); border:2px solid var(--line); border-radius:10px;
-    padding:5px 3px; cursor:pointer; text-align:center; min-height:88px; position:relative;
+  /* 手札＝道具札（木札寄り。色・フォント明示でボタン既定色に依存しない。2026-12-15 バッチA） */
+  .card{flex:1 1 0; min-width:0; color:var(--txt); font-family:inherit;
+    background:linear-gradient(180deg,#33291a,#261c10); border:2px solid #6b4f2a; border-radius:8px;
+    padding:5px 3px; cursor:pointer; text-align:center; min-height:86px; position:relative;
+    box-shadow:inset 0 1px 0 rgba(240,217,168,.14), 0 2px 5px rgba(0,0,0,.4);
     -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
   .card:active{border-color:var(--acc);}
-  .card .cname{font-weight:bold; font-size:12.5px; line-height:1.25;}
-  .card .cart{background:var(--panel2); border:1px solid var(--line); border-radius:6px;
-    margin:3px 0 1px; padding:2px 0 0; line-height:0;}
+  .card .cname{font-weight:bold; font-size:12.5px; line-height:1.25; color:#f0d9a8;}
+  .card .cart{background:rgba(16,12,7,.6); border:1px solid #4a3820; border-radius:6px;
+    margin:3px 0 1px; padding:2px 0; line-height:0;}
   .card .cart svg{max-width:100%; height:auto;}
-  .card.evolved{border-color:#c9a227; box-shadow:inset 0 0 0 1px #c9a227;}
-  .card .cproc{color:var(--acc); font-size:12px; margin:2px 0;}
+  .card.evolved{border-color:#a8842c; background:linear-gradient(180deg,#3d2f16,#2c2110);
+    box-shadow:inset 0 0 0 1px rgba(216,162,74,.55), 0 2px 5px rgba(0,0,0,.4);}
+  .card.evolved .cname{color:#ffd97a;}
+  .card .cproc{margin:2px 0; display:flex; flex-wrap:wrap; gap:2px; justify-content:center;}
+  .card .pchip{font-size:11px; font-weight:bold; color:#191407; background:var(--acc);
+    border-radius:4px; padding:0 4px; line-height:1.5; white-space:nowrap;}
+  .card .pchip.fresh{background:#3a4a3a; color:#cfe8cf;}
   .card .cdesc{font-size:10px; color:var(--sub); line-height:1.3;
     display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden;}
   .card.injured{opacity:.55; border-color:var(--bad);}
@@ -169,13 +211,14 @@
   #itemsRow{display:flex; gap:5px; margin-top:4px; align-items:center;}
   #items{display:flex; flex:1 1 auto; min-width:0; flex-wrap:wrap; gap:4px; align-items:center;}
   #items .ilabel{font-size:10.5px; color:var(--sub); line-height:1.3;}
-  #items button{background:var(--panel2); color:var(--txt); border:1px solid var(--acc);
-    border-radius:8px; padding:4px 9px; font-size:12px; cursor:pointer;}
+  #items button{background:linear-gradient(180deg,#3a2f1e,#2c2114); color:#f0d9a8; font-family:inherit;
+    border:1px solid #6b4f2a; border-radius:8px; padding:4px 9px; font-size:12px; cursor:pointer; min-height:34px;}
   #items button:disabled{opacity:.45; border-color:var(--line); cursor:default;}
   #dockBtns{display:flex; flex:0 0 auto; gap:4px; margin-left:auto;}
-  #menuBtn,#bgmBtn{width:38px; min-height:30px; background:var(--panel2);
-    color:#f0d9a8; border:1px solid var(--line); border-radius:8px; padding:3px 0;
-    font-size:14px; cursor:pointer;}
+  #menuBtn,#bgmBtn{min-width:44px; min-height:36px; font-family:inherit;
+    background:linear-gradient(180deg,#3a2f1e,#2c2114);
+    color:#f0d9a8; border:1px solid #6b4f2a; border-radius:8px; padding:3px 8px;
+    font-size:13px; cursor:pointer;}
   #log{background:#101214; border:1px solid var(--line); border-radius:8px;
     padding:6px 8px; height:118px; overflow-y:auto; font-size:12px; margin-top:8px;}
   #log div{margin:1px 0;}
@@ -208,7 +251,20 @@
     box-shadow:inset 0 0 0 2px #1d150c, 0 6px 18px rgba(0,0,0,.45);}
   .signboard h2{margin:0; font-size:38px; letter-spacing:.18em; color:#f0d9a8;
     text-shadow:0 2px 0 #1d150c, 0 0 18px rgba(216,162,74,.35);}
-  .signboard .parade{display:flex; justify-content:center; gap:6px; margin:10px 0 4px; flex-wrap:wrap;}
+  .signboard .parade{display:flex; justify-content:center; gap:2px; margin:10px 0 4px; flex-wrap:nowrap;}
+  /* 新ドット絵（32x32・正面両目。2026-12-15 バッチE第1段階） */
+  .monsprite{image-rendering:pixelated; vertical-align:-6px; margin-right:4px;}
+  .parade .monsprite{margin-right:0;}
+  /* 搬入バナー：日の開始だけ解体台の上に怪物を見せる（タップで閉じる） */
+  #arrival{display:none; margin-bottom:7px; cursor:pointer;
+    background:linear-gradient(180deg,#2b2115,#211810); border:1px solid #4a3820; border-radius:10px;
+    padding:8px 10px; box-shadow:inset 0 0 24px rgba(0,0,0,.45);}
+  #arrival.show{display:flex; gap:10px; align-items:center;}
+  #arrival .arrArt{flex:0 0 auto; line-height:0; background:rgba(16,12,7,.55);
+    border:1px solid #4a3820; border-radius:8px; padding:4px;}
+  #arrival .arrArt .monsprite,#arrival .arrArt svg{margin-right:0; vertical-align:middle;}
+  #arrival .arrName{font-size:17px; font-weight:bold; color:#f0d9a8;}
+  #arrival .arrSub{font-size:11.5px; color:var(--sub); line-height:1.5;}
   .signboard .oyakata{color:#d8c9a3; font-size:13px; margin:6px 0 2px;}
   .signboard .rankline{color:#b7a67f; font-size:12px; margin:2px 0 0;}
   /* 直近ログのトースト：ドックの上にふわっと出す。タップは素通し（2026-12-14） */
@@ -218,7 +274,8 @@
   body.playing #toast{display:block;}
   #toast .tline{background:rgba(16,18,20,.92); border:1px solid var(--line);
     border-radius:8px; padding:4px 8px; margin-top:4px; font-size:12px; line-height:1.4;
-    box-shadow:0 4px 14px rgba(0,0,0,.45); opacity:1; transition:opacity .4s;}
+    box-shadow:0 4px 14px rgba(0,0,0,.45); opacity:1; transition:opacity .4s;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   #toast .tline.bad{color:#f0a49a; border-color:#7a3a32;}
   #toast .tline.good{color:#a8dba8; border-color:#3a5a3a;}
   #toast .tline.sys{color:var(--sub);}
@@ -239,14 +296,18 @@
   #detailModal .dtitle{font-size:17px; font-weight:bold; margin:0 0 6px;}
   #detailModal .drow{font-size:13px; line-height:1.65; margin:4px 0;}
   #detailModal .drow b{color:var(--acc);}
-  /* 警告ポップ（浮かび上がって数秒で消える。タップでも消える） */
-  #warnPop{position:fixed; left:50%; bottom:18%; width:min(92vw,440px); z-index:80;
-    transform:translate(-50%,14px) scale(.97); opacity:0; pointer-events:none;
-    background:#2b1616; border:2px solid #e5534b; border-radius:12px; padding:12px 16px;
-    box-shadow:0 10px 32px rgba(0,0,0,.55); transition:transform .3s ease, opacity .3s ease;}
-  #warnPop.show{opacity:1; pointer-events:auto; cursor:pointer;
-    animation:warnFloat 2.6s ease-in-out .3s infinite alternate;}
-  @keyframes warnFloat{from{transform:translate(-50%,0)}to{transform:translate(-50%,-6px)}}
+  /* 警告ポップ 3格（2026-12-15 バッチB）：画面上部の帯。手札・鮮度を隠さず、
+     モーダル(.overlay z-index:10／詳細30)より下に置く。タップで閉じる */
+  #warnPop{position:fixed; left:50%; top:calc(8px + env(safe-area-inset-top));
+    width:min(92vw,420px); z-index:9;
+    transform:translate(-50%,-10px); opacity:0; pointer-events:none;
+    border:2px solid; border-radius:10px; padding:8px 12px;
+    box-shadow:0 8px 24px rgba(0,0,0,.55); transition:transform .22s ease, opacity .22s ease;}
+  #warnPop.show{opacity:1; pointer-events:auto; cursor:pointer; transform:translate(-50%,0);}
+  #warnPop.lv-danger{background:#2b1616; border-color:#e5534b;}
+  #warnPop.lv-caution{background:#2c2114; border-color:#a8842c;}
+  #warnPop.lv-info{background:linear-gradient(180deg,#e6dfc9,#d8cda9); border-color:#7a6a45; color:#3a2f1d;}
+  @media (prefers-reduced-motion: reduce){ #warnPop{transition:none;} }
   /* 配札アニメ（控えめ）：新しく引いたカードだけ山札側から滑って表に返る。
      transform/opacityのみ。全体0.5秒以内に収まるよう遅延はJS側で調整する */
   @keyframes dealIn{
@@ -272,8 +333,11 @@
   .floatmats{position:absolute;left:50%;top:6px;transform:translateX(-50%);white-space:nowrap;
     font-weight:bold;color:#ffe27a;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5;
     animation:floatUp 1.15s ease-out both}
-  #warnTitle{font-size:17px; font-weight:bold; color:#ff9d97; margin-bottom:4px;}
-  #warnBody{font-size:13.5px; line-height:1.65; color:var(--txt);}
+  #warnTitle{font-size:15px; font-weight:bold; color:#ff9d97; margin-bottom:2px;}
+  #warnPop.lv-caution #warnTitle{color:#f0d9a8;}
+  #warnPop.lv-info #warnTitle{color:#5d4c30;}
+  #warnBody{font-size:12.5px; line-height:1.55; color:var(--txt);}
+  #warnPop.lv-info #warnBody{color:#3a2f1d;}
   .bigbtn{display:block; width:100%; background:var(--acc); color:#191407; font-weight:bold;
     border:none; border-radius:10px; padding:12px; font-size:15px; margin-top:10px; cursor:pointer;}
   .subbtn{display:block; width:100%; background:var(--panel2); color:var(--sub);
@@ -309,6 +373,7 @@
     <select id="dbgRankSel"></select>
     <button id="dbgRankBtn">格変更</button>
   </div>
+  <div id="arrival" title="タップで閉じる"></div>
   <div id="orders"></div>
   <div id="board"></div>
   <div id="handDock">
@@ -325,7 +390,7 @@
   <div id="itemsRow">
     <div id="items"></div>
     <div id="dockBtns">
-      <button id="menuBtn" title="メニュー（セーブしてタイトルへ）" aria-label="メニュー">⏸</button>
+      <button id="menuBtn" title="メニュー（セーブしてタイトルへ）" aria-label="メニュー">戻る</button>
       <button id="bgmBtn" title="音量（ミュート切替）" aria-label="音量ミュート切替">🔊</button>
     </div>
   </div>
@@ -4172,6 +4237,24 @@ function spriteSvg(key, size){
   return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" style="vertical-align:-6px;margin-right:4px">${rects}</svg>`;
 }
 
+
+// 新ドット絵 第1段階（タイトル7体。正面・両目・怖い寄り32x32、まろ承認 2026-12-15）
+// 他種は既存16x16絵にフォールバックする
+const NEW_SPRITES = {
+  lizard:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADI0lEQVR4nKVWT0gUURj/rUhEB8thDkNohITI0oT4B+zSQSHBDZLq0GUxF6GCTh4iqMPgSTx0WqQi1j+nDgmGq5BgxxBMWXZiEYk9mMQcxCUPHTo4Habv7Xtv3puZ1R8s+73vfe/7/eZ733szQAMwLNP/8O6Fb1imrxrrfFFojiIj+8g7TMkJ48a6PPJ8U5S62akJYfx19b1yzMfJMao8sQKSPl0ckqzTVkD1dITZqQlkp0cEX3Z6RPDROlVFEgmQIROeBqqKRAp4uVJk5E/te8KcPL7593LIl50eQcZ5BUDfB6FTIKskEcWlHWzYLRgAsHn1ljLZ+aWZYI17rH6iJAIA/b4NUWK3CKwUced+D3AuEJcUhmX6/HFslif58YbdAgC4NLkIAOgdHxWSlfZ+KUlqWx52cp1svPn/3851wy2UBBHCxWBYpm/nutl4AX+Y3VPYAwCWeMg9RpttAQAOXI+JleMAYAwXBIFuocQupcSnQAYRynajiBQgK9fNJY1rWIAuwVl8BMMyfcMy/cgeAIDMvoPVK06cTiUOXI/Z1C9A0ANA0JShCtAkkfP/NM/HxPmj8gPSFlBnUhA9+Wkr0GZb7CeTU6VD72egfh/I23EWyE9OuZU3oeoD5NPkG2bfff2E2e3zVfx81BEbBwCt/RZqWx5a++v9wATo3t1M+WTd1z5fRb68jmc3bjNSsvk4t1Bitx8Q3JCA2JApnpxXxgdSgur3TUaU6+gUYgvVPWbny+vouD4AoF5q3Ylo0pHzi/heWDs5Rr68Hool39pJ/U1I6zL7Dh5frG8NLyZlWKavIleBSkj4eK0PAPDgx7dQLJ+TyN/+FnuituXpv4pV+LzwHAAwPDYTG/Mwv8h8MjGPhgTsViroSqcZCSPFYCgmKRoS0JVOY7dSYbYsTuVPJEA+m3EieELZnxTUT5HHUIYz2BdLtFupwPkSbkoV+ZF3mGJXcdLT4AwGna/bgjhyXsSRd5hS9sD23HLIR9+DROBI813pNIbHZlgVo3LwECoABNuwPbfMgnmblMeBF9E7PqrNIVSAXkBRBPxCXQzl0G2nnOMfPhGA3oe72ykAAAAASUVORK5CYII=",
+  slime:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACkElEQVR4nO1XP2gTURz+LhTpUKgcQW7IIKGDSDg6dOjgIEcIIXQQzHhTyVCKg4IcQTpJC4eLDiIZQrsEXEJxCCUcQTo4OEgHKSVICUVEbiihg4O4xCH9ne+9e+/dHZy4+EHg3uO93/f9/rzfewH+4x/DyNugaRVn9D0NLxPtF/IWAABvPp6mXpurANZ72fivCwD+eJ82CgtZjKfxKCsSBYikKs+21yuZck/QVimRi4bvmiYA4Gw61RrfXq8A0J8GZQ2oyLOA9upSJxVAG46/fI+8JYzDH9w3/ZJEqBALDUv+4v1nAIDn2Dg8+6o1RDgPr7jx0VYdgDoN3CSRNzpDeI4dCRh/+BSt2WhWY0Z+jscAgNHpNwDAnXtrqUXEUtDoDLHXWMXyYgGeY6N0FaJaKaFaKSHwWxj0R9x6dhz4LQR+ixPsOTYanaHMebkAFpvP92NzMhGeW4fn1rm5FetmFEXPsZUciX1ANJwFRE6ppBSzqcjUCWXYaFZRa3djc8A8CkROaTjaqsO0ijMSESlhCxAA9hqrAICHz7oI/FZkvNbuSgtRBfFUkAhgHglDRs4KODi54HKeRB68fseNy8370nUkwhDJ2YJZXizg4ORCS6gj33+ygs2X51oRhmkVZ6znrABV8+n5rwAAbvsxN761dJsjJ+hExIqQigaYF5GMXEeswqR/LBVhrD3taO/4NAVHoaeQs94D8wgAwC9rKbY38RgO+qNUIohUDH0SUj3JxM4novboQWxOJJd5P+ntpH8TDvojrRD3bZiZHLg+hmV3N62ORNwQ3gY68ml4aUR9IE8ROrDkwHUrVomY9HZyEUakBPYyit0FIsrubmQgqxiWWPUiWtAtEEWJnuhAYpP+H/4G9pgqC3cHQdAAAAAASUVORK5CYII=",
+  crab:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC5ElEQVR4nMVXQWvUUBD+siyLiEh5hGUppYdSpIjHHkoOPRRZPMjSk4cFS05BigheQvEHFAmCUvZQegoKRTwV8SQi0kMQLD0VWRa9lhBC6EGklIV4qJN9eZmXbNsVP1jYmZc33zfz5g0J8J9hAIBomWnZQ0kYG/9cwCOzyT6wHUcAgGDHzXwLHXdiggzKXidgbdOG5Xion418+747MRFGWfZrmzaWbQ/Dxrk9joj+ey87znFE1sdRWT8Dhg2wQlTyZdvL2VUiauMIIFIdsUw+GHzNfMu2l6sIK0BXfgB4/czHvu8W/MMGX95hA5i7s5SrVhVKK7AdR7AcLwu477u528BBrZTleBAtM9Vdda0Aun7AaA4sdFwj+fQZQHF2WI4HFVSFHetWtkf+ARW3QBZBQoIn91IAuP/uICdOtMz0w4NFiLsrOTFErsIJBkjC2Cg9Ak5Y/yhC/yjCi9uzmY+y6R9FCF69za2VQbTMtAYUM1VFkBDuHMnHkeqyl9cqRzFhvnmtdF3Fzanq551gUD2IVpamL0TM4ST5XSAGkO+BsmMAgL3g+Mp+Jxhk5MB55Q3ZUI9hEtkTqAqygCSMjZwA+k8NdRieToR81ZrOHYMsIjdORctMiXx2TkyEnKDrg6wJq96KZHgff2T/D85+YbFxI7Pd9jy7Z0pcL4gAlFHcFU0chqdXyl7XlDLYWwAAu0k0dhAObnseqxbfuBRTPn/gbwW48u8Fx6yQmU5bK2Cm02bXKc6X/gm6oomuGE3WGpHLC1QJebNMvtVbx1ZvHcDoZZVsVaS8X45LXIZomSkZ9JBsy3j83NbkXkRvw2f9avyarExWyNm9DR/ffn7XktKaSs7FJV/hw0Q9Bu5YxkFZVeVYdd0mzqaXjzcvbXZmPHzqZwlxpGR3RRO7STQaxVV9QIov8onGxZSTIrumPqDrg8t8H3Jdr9o1ObiqknAZcjWmKqpQgSSMDXXTRRtPJ4Kglj8JY+MPPzqV078lqJoAAAAASUVORK5CYII=",
+  bird:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADR0lEQVR4nK1XP2gaURz+lAwho0hwOESOUjJIyFBEShHJ0Ek6hOAooTg5FelQJHTIIB1K6OQkDtJJpNORodMRSpBQOoQMIcghchQRuaFDcIodLr+X33v3Ts+0Hwjn7/35vvf7fu+9O+ABiVRy8e7kbJFIJbU/3ob/iBgXAACVWhcA0G1VxDNHt1URz95kFgt0eKoAEqEj1YGE/KuIOCcHANvqRRpIQtexRLUVUCyo1LqRBQBAsVRGt1URWYgihlvsTWaxDXVgsVSGbfVwfjpC5vAa6XRJigEQcS5eJeAguzg5YUMdyMmd6wHMbB629TjZ/U4bQB7jsQWgjEqtKxWsLoM6UZS1jUALg5nNR4qp1hVLZfFsWz3RRpZxCO9eFhsi6DpXkgWGuStiAKQ49QeA8djCqJ9FoZ4RY+yzY8RvqgAg4hd2U58Bb3iLxLPnMMxdFOpAOp0RJBQD5LhY6dkxzKyFzOE1Rn2gUPcFmVnfv1E/K/VPpJILbzKLxaHAG94KQpWEYmoc0FtDhaqS82xL22fHOBQNn4s/AhMSmu7bQMx1rgIWUJwvgEA2CAuIfOo52E6YfqfhH72CzWCIJi/UZSJdtjgCu2A7YWLqOXhvv9JmQbf6qGSRBHARy3BhNwHIfjaMTmh/LpzGhgpYBT6BSlKcf9EPUmyjbRjTFSBh6jnoHvwWk0dB3f0u8+Zd7eqlc0BHDvhWVL7hoSj9M2IVNvMu5gMjEjnwkIEwAQS+M6KIaBgdzAcGTo3XErFKDkSsASJfB8fzDDC8xY3bX9pvaQ2ouIvPpf/f2o+XzkH18TLaut+UskbgYkQRAvqTcJUATq6K2Lr3S14ngoSQgDhXc+P2Q1O2ipziRB4V4jLyJrMYFxKGMHIddAeaOnfwNtSI4Ku/HJyHEi5r03FoBehE+K9fPnL5gpbocnCOXL4QiK861kO3oTeZxRKp5EJnh04EkX/tvMFBtRe5FiJ9VNAuSadL+FBNaVcK+Fn41J6IjPFdNfUceHe/ACgnYSSZEUSo5BwkhG+/tQVwEQDQOqlKbbWPbfHMSfgZoxOwNpzOvvi02ssdLfZyRwuKOZ197ZeR+jnG8aT3ASrQ8djCz+YuXjSuVvYPa/sL1cHlsnN1EgIAAAAASUVORK5CYII=",
+  boar:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADAklEQVR4nOVWQUgbQRR9EQ89BVlC8SBSgkgJoYgHEREpOZRCIEcJkl5CaMGTCC0ieCqItCA5BVqCF0sIwdMSoXgIRYJIDxKWRUqRIMWDlLBITj0U7CH945/ZmUlS2lMfLNn9/89/7/8/O1ngf0eEPzjjsVu6D647ETXY5O+3zoYR1bCdXRJJeWKdX2cfFiEBlEwVwgk5mSpEJ9oG7Qi2s0uYdCbwLbgSvs3qMQBgObsKAKhVS8JHNrIPMwbtnEkAhxuMAQB8ryVs5+cnAIBEYiFkM4lQO2TcaFyEG4wJ4uSjGRFbq5ak6rk9kVgQYlTQCDerxxhVncF1J+KMx25bSGISN9j+dCkqU8l05ATeHS56Br4gBzQdAO66wBf7XktKZAOPXXs2i8LLvVDngF6x2reAUH6bH5oc6I2JRlbcP5OeCbRHQgKo+uXsKor7ZwOTDgJVREgAb70ueBjs5Ofgey1xUQf56wuwPUDkhfkpdB88CQkYZv460Pro5RHKpxcAemOQBBTmp8SCk+59I4lNjO+10PaaOP/yGYmHcwCAWnEd7kFdiiufXtxtQn445Lc2APRa2PaaqNd20faaaHvNvuTcT+Q2OOOxW7EHePUkQk20EP0uJcg4N6ELAHKL0yJGVz3nCx1EBPegjlpxHctru1LS6OURHs+aq8s4N4Bz59eRcxjPgfzWBtyDOnKL01JFNnIOXRzvrFHA3usdAMDGi1f4ehUYk1bcBipuQ/KrNh6vI9cKMEElV+91tng61bdjYg+UTy+wNOEIx867NwB6naD79mEDwyKeTiGeToln6urx798RwP4dR+T/AqGDCIDUBVUA7wC1eSWTMtri6RTahw28dz9KOal6SYBNBAn5kxHYyAHLF5FOBAA8zzz9a+RaAVxEMhaV7fdGRaIPqytG4lypElrrd7ohcsDyPaAmAIDgx08Ave7kSpWByXm+gT5KdQmkGNYJE5EJfqcrdcH4X2CDjngQch20JyHNy+YLrjsRfvVbZ/KHBNiSmTZSv3W2tb8AIzqejyXHFb8AAAAASUVORK5CYII=",
+  cocoon:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADMklEQVR4nK1XQUgbQRR9kdJTaEpYJEgPIRQPMgQRKdJTEPHYQw7Bg4gUKR6ClRyKhyISPIRSQg17WKRICVKWPeTgoYcSgpRSpIQgsoQiIh5KEQlSQTx4SQ/pX2dmZ3ez6oMl7Mz/8978/+dnNgIfxBNat17TnfepbB4AcH7aifj5hcFAkAGRAgCJiSe07n0JCNwJkakioULY6PRl7CWCf5eF9StkgAjoURnRYjwBSw667Oo1PXSanBpYW6g6jnfNcRgRQhFmJ94IQmhcTsFyoYjnEwyWVbuziAgZEfGBbSPNGNY+zikXJNIfezYA4EN5FQDwIvtWsN+prQPopY0lB/Ftr62sCZcAEgFAEPJqZhIAkMtlhQWWC0Ucn1wrd7dTWw/sHQ9Ug2nGHCFrC1X8ufzkIiZ4kQO9qLDkIOyTM0+bmyKUQk5CDmwbQ9F5fP/yCJZVw9HhL+EBALPShFlpuvxTyYfIL+Y8yQGuD8hp4EF1kXj6EwDQ2m8DALbNlkPMMjHYuxeYWRp3+V/hr2cKAlsxcJOS1n4brf02xkZHMDY64syzTAy5yddgmRgAdUS8ToOrBqgAZWjJpkDKw969gNXYgL17AbPSRLG4CquxAbPSxMzSOIxSHosrutLXFYE0Y8KjJZtIM+ZJTiHnw281NpS2KihPAY+h6HzgInzer6Of0aLoR4HqVgGdM+9TIAhQnQSjlMfp0TOlc3Wr4Bqbe1kW3sulWU9yQYCqSqlwqPp59E5CG9tmy1eU3+4FAUGgo0egmpiezgjjfASoD8i+oQSQs1yEumEBgNNoCivbwny5NAvdsJxjC7OhXN/30hBPaF2j5L796Ibl2+F40bph4eryMY47h848n+5AAUCvEPuFs+P/ePf+qzBPQkhEX3dC+ie8LTbNBlLasEsE0Gcrvg/wpClt2BHkKYC/mtXrv29NzPsedw4dIfSrTAERk8qpqSf3Qi7j/LQTESLA75rP2abHEQoCL5xfj8gBKQLxhNaVDXnlYYuRF64qQlcE+Ek+X6Q2TCTIlnzlIiR49n/eWZ4LioRMzvumtGFhY6G/cnmBshA+Qn5/bvz8rT+zgz7j+sU/S0GbsDdKrxgAAAAASUVORK5CYII=",
+  skeleton:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACv0lEQVR4nK1XMWvbQBT+ZPoLjAdthQwZSgjGNEWEDl1asCl0KaV0CkrJUDyW4KmIksl06GA6hERkNCVDCiWGZCklBNMYE4zpYEKgmzG2foLcwXnnd+e7kxT8gZHu3dP7vnv33kl2kBF5tzBN8omGYydtvNSOnHjw56fRb/XJy0xCEh3SEnN8qdexf/w7lRCrACJPS0zkH3d3xZgyYhKRWya5DvS8qXaMAu5Drq4+TZwHOqNO7aPSG3H/t/tdGyxsdgDUETY7Wp+8W5iqW2HMAFfNyXVjbgubHfhvHy/4mLJgFBBNRogmIynQr8GtRKjzKb6r3WVC9okmo2wCVBA5F6Hz+RrsWH3uLeDZ6op0XRa0vUlF2G6FAICnz6sLPhfnDTF3cd6w+gCAV/YX5qPh2NFmQK1UHkglT/LpXl1K9nYrFAvLu4Wp8SRUs6CDTQARlzY2xerVWF7Zt3TBXRZ0qVPJVeLu1SVKG5sL5OHhEQCIa7sV6g8iLsJ0hPIVEykwW3EWWAWoIOU2XPcGAAB/e0uyk0BeE17ZT/865vsXHh7B394yXjkBAHz7/F7YKEM0Z80AT79X9q0FqUJXOx8+HQA4EONoOHYSu6ARzANVg5kAblOh+uRyOUa+2OLWg4gHieNYS0gpVfudk9sEGNtQXQEPBgC1vRPU9k6ksYk8jmNj1qzvAjWIiUxnJ39T5owCKP1ZyW0igHltqBBdwCuetw0FqbzeEdf1YsUooHd9Ku5Pj/clct2HqcPJG4GvLRzaPxLBMfzXBwC4D9ckexpyAMglkXOsFyvW1Zt8rP8L8m5hyiuUtxzft9t+WyIhnP2oAwBevJp9DfMtWFnzEgWIJff6NwDmZ7mqnoIRCf1UWxZyIUBXodymE2FDWnJAU4S9/o34X8cD5N3ClG/DskRIBHxCfZCLNPU0zROqQZgo4D9p0KMsTlApoAAAAABJRU5ErkJggg=="
+};
+function monsterImg(key, size){
+  if (NEW_SPRITES[key])
+    return `<img class="monsprite" src="${NEW_SPRITES[key]}" width="${size}" height="${size}" alt="">`;
+  return spriteSvg(key, size);
+}
+
 // イロチ別種：既存モンスターの体型を使い回し、ギミックを1つ変える
 function makeVariant(baseKey, key, name, tier, suffix, tweak){
   const base = MONSTERS.find(m => m.key === baseKey);
@@ -4635,6 +4718,7 @@ function escHtml(t){
   return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 function showDetail(title, rowsHtml){
+  suspendWarns();
   const sheet = document.getElementById("detailSheet");
   sheet.innerHTML = `<p class="dtitle">${escHtml(title)}</p>${rowsHtml}` +
     `<button class="bigbtn" id="detailClose">閉じる</button>`;
@@ -4643,6 +4727,7 @@ function showDetail(title, rowsHtml){
 }
 function hideDetail(){
   document.getElementById("detailModal").classList.remove("show");
+  resumeWarns();
 }
 document.getElementById("detailModal").addEventListener("click", e => {
   if (e.target.id === "detailModal") hideDetail();
@@ -4683,42 +4768,68 @@ function showBlockDetail(key){
   showDetail(b.def.label, body);
   markHintDone("block");
 }
-// ---------- 警告ポップ（浮かび上がる・自動で消える・初回のみ） ----------
-let warnQueue = [], warnBusy = false, warnTimer = null;
-function popupWarn(title, body){
+// ---------- 警告ポップ 3格（危険／注意／案内。2026-12-15 バッチB） ----------
+// 上部の帯に出し、手札・鮮度を隠さない。モーダルより下(z-index:9)。
+// フェーズ遷移（日開始・精算・タイトル）でキューを掃除し、詳細表示中は退避する。
+let warnQueue = [], warnBusy = false, warnTimer = null, warnCurrent = null, warnSuspended = false;
+const WARN_MS = { danger: 4600, caution: 3800, info: 3400 };
+function popupWarn(title, body, level){
   se("warn");
-  warnQueue.push({ title, body });
-  if (!warnBusy) nextWarn();
+  warnQueue.push({ title, body, level: level || "caution" });
+  if (!warnBusy && !warnSuspended) nextWarn();
 }
 function nextWarn(){
   const el = document.getElementById("warnPop");
   const w = warnQueue.shift();
-  if (!w){ warnBusy = false; el.classList.remove("show"); return; }
-  warnBusy = true;
+  if (!w){ warnBusy = false; warnCurrent = null; el.classList.remove("show"); return; }
+  warnBusy = true; warnCurrent = w;
+  el.className = "lv-" + w.level;
   document.getElementById("warnTitle").textContent = w.title;
-  document.getElementById("warnBody").innerHTML = w.body + `<div style="text-align:right;font-size:11px;opacity:.7;margin-top:6px">タップで閉じる</div>`;
+  document.getElementById("warnBody").innerHTML = w.body + `<div style="text-align:right;font-size:11px;opacity:.7;margin-top:4px">タップで閉じる</div>`;
   el.classList.add("show");
-  warnTimer = setTimeout(dismissWarn, 3600);
+  warnTimer = setTimeout(dismissWarn, WARN_MS[w.level] || 3800);
 }
 function dismissWarn(){
   if (warnTimer){ clearTimeout(warnTimer); warnTimer = null; }
   document.getElementById("warnPop").classList.remove("show");
-  warnTimer = setTimeout(nextWarn, 380);
+  warnCurrent = null;
+  warnTimer = setTimeout(nextWarn, 300);
+}
+// フェーズ遷移で残りを掃除する（精算・ショップの上に警告が残らないように）
+function clearWarns(){
+  warnQueue = []; warnBusy = false; warnCurrent = null; warnSuspended = false;
+  if (warnTimer){ clearTimeout(warnTimer); warnTimer = null; }
+  const el = document.getElementById("warnPop");
+  if (el) el.classList.remove("show");
+}
+// 詳細モーダル表示中は退避し、閉じたら残りを表示する
+function suspendWarns(){
+  if (!warnBusy && !warnQueue.length) return;
+  warnSuspended = true;
+  if (warnTimer){ clearTimeout(warnTimer); warnTimer = null; }
+  document.getElementById("warnPop").classList.remove("show");
+  if (warnCurrent) warnQueue.unshift(warnCurrent);
+  warnCurrent = null; warnBusy = false;
+}
+function resumeWarns(){
+  if (!warnSuspended) return;
+  warnSuspended = false;
+  if (!warnBusy && warnQueue.length) nextWarn();
 }
 document.getElementById("warnPop").addEventListener("click", dismissWarn);
 // 初回だけ出す警告（表示済みキーはメタに残す）
-function firstWarn(key, title, body){
+function firstWarn(key, title, body, level){
   const m = loadMeta();
   if (!Array.isArray(m.warns)) m.warns = [];
   if (m.warns.includes(key)) return;
   m.warns.push(key); saveMeta(m);
-  popupWarn(title, body);
+  popupWarn(title, body, level);
 }
 // 種ごとの初遭遇警告（その種のギミックをまとめて1枚）
 function maybeSpeciesWarn(mon){
   // 警告は「危険がある」まで。対処法と正確な数値は観察（と解剖図）の領分
   if (mon.randomGimmicks){ // 悪魔：配置の中身は警告で明かさない
-    firstWarn("sp:" + mon.key, "⚠ " + mon.name, mon.warn);
+    firstWarn("sp:" + mon.key, "⚠ " + mon.name, mon.warn, "caution");
     return;
   }
   const L = [];
@@ -4746,7 +4857,7 @@ function maybeSpeciesWarn(mon){
   if (mon.blocks.some(d => d.armor)) L.push("全身が層に覆われていて、すぐには中身に届かない");
   if (mon.treasure) L.push("どこかに高価なものが隠れている");
   if (mon.warn) L.push(mon.warn);
-  if (L.length) firstWarn("sp:" + mon.key, "⚠ " + mon.name, L.join("<br>"));
+  if (L.length) firstWarn("sp:" + mon.key, "⚠ " + mon.name, L.join("<br>"), "caution");
 }
 
 function blockRt(def){
@@ -4975,6 +5086,7 @@ function assignDemonGimmicks(base){
   return mon;
 }
 function startDay(){
+  clearWarns(); // 前日の警告を翌日に持ち越さない（バッチB）
   let mon = lineupMonster(R.day);
   playBgm(R.day === 6 ? "boss" : (mon.key === "goldslime" || mon.key === "mimic") ? "rare" : "play");
   if (mon.randomGimmicks) mon = assignDemonGimmicks(mon); // 悪魔：その日のギミック配置を抽選
@@ -5157,7 +5269,7 @@ function startDay(){
   log(`■ ${R.day+1}日目：${mon.name}が運び込まれた。鮮度${S.freshness}。`, "sys");
   if (dayEvent){
     log(`今日の出来事【${dayEvent.name}】${dayEvent.desc}${dayEvent.note ? "：" + dayEvent.note : ""}`, "sys");
-    popupWarn("📅 今日の出来事【" + dayEvent.name + "】", dayEvent.desc + (dayEvent.note ? "<br>" + dayEvent.note : ""));
+    popupWarn("📅 今日の出来事【" + dayEvent.name + "】", dayEvent.desc + (dayEvent.note ? "<br>" + dayEvent.note : ""), "info");
   }
   if (variant) log(`個体差【${variant.label}】${variantDesc(variant)}`, "bad");
   if (hasChart) log(`解剖図（${mon.name}）を持っている：全ブロックのギミック・対処法が最初から分かる。`, "good");
@@ -5174,7 +5286,7 @@ function startDay(){
     if (line) log(line, "sys");
   }
   if (R.day === 0) firstWarn("g:start", "はじめての解剖",
-    "① まず『観察』で部位のギミックと対処法を確かめる<br>② 『血抜き』してから骨を切ると血が噴かない<br>③ 全部の素材は取り切れない。注文に必要なものを優先");
+    "① まず『観察』で部位のギミックと対処法を確かめる<br>② 『血抜き』してから骨を切ると血が噴かない<br>③ 全部の素材は取り切れない。注文に必要なものを優先", "info");
   maybeSpeciesWarn(mon);
   render();
 }
@@ -6300,7 +6412,7 @@ function endAction(){
       }
       log("古像が目覚めた！！ まだ解剖できていない部位は全て失われた。", "bad");
     } else if (S.actions === mon.wake.at - 3){
-      firstWarn("ev:wake", "⚠ 目覚めが近い", "あと3手で目覚める。未完了の部位の素材は全て失われる。");
+      firstWarn("ev:wake", "⚠ 目覚めが近い", "あと3手で目覚める。未完了の部位の素材は全て失われる。", "danger");
     }
   }
   // 自然解凍（氷漬けの亡骸）：3アクションごとに全ブロックの凍結-1
@@ -6322,7 +6434,7 @@ function endAction(){
         log("毒袋が破裂した！ 毒腺は失われ、中身が汚染した（評判-1）", "bad");
       } else { log(`毒袋が膨らんだ（${S.poison}/${mon.poison.max}）`, "bad");
         firstWarn("ev:poison", "⚠ 毒袋が膨らんだ",
-          `あと${mon.poison.max - S.poison}回膨らむと破裂する。破裂すると毒腺が失われ、評判も下がる。`); }
+          `あと${mon.poison.max - S.poison}回膨らむと破裂する。破裂すると毒腺が失われ、評判も下がる。`, "danger"); }
     }
   }
   // 寄生の移動／帯電の拡散：4アクションごと（冷やし・氷結の静止があれば1回止まる）
@@ -6910,6 +7022,7 @@ function se(name){
   } catch(e){}
 }
 function renderTitle(activeTab){
+  clearWarns();
   if (document.body && document.body.classList) document.body.classList.remove("playing");
   playBgm("title");
   const z = loadZukan();
@@ -6930,7 +7043,7 @@ function renderTitle(activeTab){
         const obsMem = ((loadMeta().observed || {})[n] || []).length;
         const prog = chartsOwned.includes(n) ? ' <span class="badge good">図あり</span>'
           : (m && !m.randomGimmicks) ? ` <span class="badge">図まであと${Math.max(0, chartNeed(m) - z[n].count)}回</span> <span class="badge">観察済み ${obsMem}/${m.blocks.length}部位</span>` : "";
-        return `<p class="notgot">${m ? spriteSvg(m.key, 24) : "📖"} <b>${n}</b>（解剖 ${z[n].count} 回）${prog}<br>${z[n].hint}</p>`;
+        return `<p class="notgot">${m ? monsterImg(m.key, 32) : "📖"} <b>${n}</b>（解剖 ${z[n].count} 回）${prog}<br>${z[n].hint}</p>`;
       }).join("")
     : `<p class="notgot">この格の怪物はまだ解剖していない。</p>`);
   const sv = loadSave();
@@ -6985,14 +7098,14 @@ function renderTitle(activeTab){
       <button class="subbtn" id="exportBtn">コードを書き出す</button>
       <button class="subbtn" id="importBtn">コードを読み込む（上書き）</button>`;
   const parade = ["lizard","slime","crab","bird","boar","cocoon","skeleton"]
-    .map(k => spriteSvg(k, 40)).join("");
+    .map(k => monsterImg(k, 44)).join("");
   document.getElementById("titleSheet").innerHTML = `
     <div class="signboard">
       <h2 id="titleLogo">怪物解体屋${DEBUG ? ' <span class="badge bad">DEBUG</span>' : ""}</h2>
       <div class="parade">${parade}</div>
       ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">build 2026-12-14h（初回ヒント）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <p class="rankline">build 2026-12-15a（解体台・警告格付け・新ドット7体）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
@@ -7145,11 +7258,11 @@ function renderTitle(activeTab){
 
 // ---------- 描画：ルート分岐 ----------
 function renderRoute(){
-  firstWarn("g:route", "⚠ 開き方は排他",
-    "片方を選ぶと、もう片方側の素材は取れなくなる。2つの注文と見比べて選べ。");
+  clearWarns(); // モーダルの上に警告を残さない。排他の注意はシート内に書く（バッチB）
   const mon = S.mon;
   const sheet = document.getElementById("routeSheet");
   sheet.innerHTML = `<h2>${S.blocks[mon.route.block].def.label}の開き方を選ぶ（排他・選び直し不可）</h2>` +
+    `<p class="notgot">⚠ 片方を選ぶと、もう片方側の素材は取れなくなる。2つの注文と見比べて選べ。</p>` +
     mon.route.options.map(o =>
       `<button class="choice" data-route="${o.id}"><b>${o.label}</b><br>${o.desc}${o.id === "small" ? " 肉素材の品質+1（取得済みの肉も含む）。" : ""}</button>`).join("");
   document.getElementById("routeModal").classList.add("show");
@@ -7160,6 +7273,7 @@ function renderRoute(){
 
 // ---------- 描画：精算／ショップ／結果 ----------
 function renderEnd(){
+  clearWarns(); // 精算・ショップの上に警告を残さない（バッチB）
   const st = S.settlement;
   playBgm(st.cleared ? "clear" : st.gameOver ? "gameover" : "shop");
   const sheet = document.getElementById("endSheet");
@@ -7273,7 +7387,11 @@ function heartStatusText(){
     // その心臓を含むブロックが完了済みなら表示しない
     let done = false;
     for (const key in S.blocks) if (S.blocks[key].obtained[name]) done = true;
-    if (!done) parts.push(`${name}鼓動 残${Math.max(0, dl - S.actions)}`);
+    if (!done){
+      // ドックで切れないよう短縮（例: ケルベロスの心臓→ケルベ 鼓動 残3）
+      const short = name.replace(/心臓/g, "").replace(/[（）()・の]/g, "").slice(0, 4);
+      parts.push(`${short ? short + " " : ""}鼓動 残${Math.max(0, dl - S.actions)}`);
+    }
   }
   return parts.join("／");
 }
@@ -7300,6 +7418,8 @@ function reducedMotion(){
   return typeof window !== "undefined" && !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
 let _lastPopEvent = "";
+const _stampShown = new Set(); // 判子アニメ再生済み（表示専用・非保存）
+let _arrivalDismissed = ""; // 搬入バナーを閉じた日（表示専用・非保存）
 function reconcileChildren(parent, nodes){
   const keep = new Set(nodes);
   for (const child of [...parent.children]) if (!keep.has(child)) child.remove();
@@ -7326,7 +7446,7 @@ function render(){
   const freshPct = Math.max(0, Math.min(100, Math.round(Math.max(0, S.freshness) / Math.max(1, mon.fresh) * 100)));
   let statsHtml = `
     <div class="hudRow">
-      ${spriteSvg(mon.key, 24)}<span class="monName">${R.day+1}日目 ${mon.name}</span>
+      ${monsterImg(mon.key, 32)}<span class="monName">${R.day+1}日目 ${mon.name}</span>
       ${R.expert ? `<span class="tag">熟練ラン</span>` : ""}
       ${S.variant ? `<span class="tag" title="個体差">${S.variant.label}${S.variant.id === "veteran" ? "（" + S.variant.missingLabel + "欠損）" : ""}</span>` : ""}
       ${S.event ? `<span class="tag" title="今日の出来事">${S.event.name}</span>` : ""}
@@ -7389,8 +7509,26 @@ function render(){
   if (dockRep) setInner(dockRep, `${repStars} <b>${R.rep}</b>`);
   const dockAlerts = document.getElementById("dockAlerts");
   if (dockAlerts) setInner(dockAlerts, alertsHtml);
+  // 搬入バナー：日の開始（未行動）だけ、解体台の上に怪物96pxを見せる
+  const arrEl = document.getElementById("arrival");
+  if (arrEl){
+    const arrKey = R.day + ":" + mon.key;
+    const showArr = S.actions === 0 && S.phase === "play" && _arrivalDismissed !== arrKey;
+    arrEl.className = showArr ? "show" : "";
+    if (showArr) setInner(arrEl,
+      `<span class="arrArt">${monsterImg(mon.key, 96)}</span>` +
+      `<span><span class="arrName">${R.day+1}日目 ${mon.name} 搬入</span><br>` +
+      `<span class="arrSub">${S.variant ? "個体差【" + S.variant.label + "】" : "個体差なし"}` +
+      `${S.event ? "／今日の出来事【" + S.event.name + "】" : ""}<br>注文を確認して解剖開始（タップで閉じる）</span></span>`);
+  }
 
   // 注文＝掲示板の依頼書（素材ごとの状態つき。判定は精算と同一の orderCheck を使うので表示と結果がズレない）
+  // 判子アニメは達成した瞬間の1回だけ（日・種・注文ごとに記録。セーブ形式には含めない）
+  const stampFresh = id => {
+    const k = R.day + ":" + mon.key + ":" + id;
+    if (_stampShown.has(k)) return false;
+    _stampShown.add(k); return true;
+  };
   const orderPaper = o => {
     const kind = o.id === "A" ? "納品" : "買取";
     const kindTitle = o.id === "A" ? "納品・評判払い（素材は売上に入らない）" : "買取（素材も売れる）";
@@ -7412,8 +7550,9 @@ function render(){
     if (oe.minQ) conds.push(`${oe.minQ !== o.minQ ? "熟練条件：" : ""}品質${oe.minQ}以上`);
     if (routeHint) conds.push(routeHint);
     const exNote = conds.length ? `<div class="mstat">${conds.join("／")}</div>` : "";
-    const stamp = chk.ok ? `<span class="stamp">${o.id === "A" ? "納品済" : "買取済"}</span>` : "";
-    return `<div class="order ${paperCls} ${chk.ok ? "ok" : ""}">
+    const fresh = chk.ok && stampFresh(o.id);
+    const stamp = chk.ok ? `<span class="stamp${fresh ? " fresh" : ""}">${o.id === "A" ? "納品済" : "買取済"}</span>` : "";
+    return `<div class="order ${paperCls} ${chk.ok ? "ok" : ""}${fresh ? " justStamped" : ""}">
       <div class="ohead"><span class="oid ab">${o.id}</span>${clientIcon(o.client, 20)}<span class="oclient">${o.client}</span><span class="okind ${kindCls}" title="${kindTitle}">${kind}</span></div>
       <div class="oreward"><span>評判 <b>${oe.rep ? "+" + oe.rep : "±0"}</b></span><span>ボーナス <b>${oe.bonus || 0}G</b></span></div>
       ${exNote}<ul class="ocheck">${checks}</ul>${stamp}</div>`;
@@ -7426,12 +7565,13 @@ function render(){
     const state = f.st === "got" ? (okSmall ? `✓ ${S.smallMat}<span class="qBadge">${f.o.q}</span>` : `✗ ${S.smallMat} 品質${f.o.q}（B以上）`)
       : f.st === "lost" ? `✗ ${S.smallMat} ${f.reason}` : `☐ ${S.smallMat}`;
     const cls = state.startsWith("✓") ? "got" : state.startsWith("✗") ? "ng" : "";
-    return `<div class="order memo ${okSmall ? "ok" : ""}">
+    const freshS = okSmall && stampFresh("small");
+    return `<div class="order memo ${okSmall ? "ok" : ""}${freshS ? " justStamped" : ""}">
       <div class="ohead"><span class="oid">小口</span><span class="oclient">常連客</span></div>
       <div class="oreward">ボーナス <b>800G</b></div>
       <div class="otext">未達で評判-1</div>
       <ul class="ocheck"><li class="${cls}">${state}</li></ul>
-      ${okSmall ? `<span class="stamp">達成</span>` : ""}</div>`;
+      ${okSmall ? `<span class="stamp${freshS ? " fresh" : ""}">達成</span>` : ""}</div>`;
   })();
   setInner(document.getElementById("orders"), mon.orders.map(orderPaper).join("") + smallMemo);
 
@@ -7462,20 +7602,32 @@ function render(){
       _blockNodes.set(def.id, rec);
     }
     const div = rec.node;
-    div.className = "block" + (S.selected === def.id ? " sel" : "") + (b.done ? " done" : "")
+    const tint = (def.tags && (def.tags.shell || def.tags.plate)) ? " tint-shell"
+      : /頭|首|顔/.test(def.label) ? " tint-head"
+      : /翼|羽/.test(def.label) ? " tint-wing"
+      : /尾|しっぽ/.test(def.label) ? " tint-tail" : "";
+    div.className = "block" + tint + (S.selected === def.id ? " sel" : "") + (b.done ? " done" : "")
       + (div.classList.contains("pop") ? " pop" : "");
     div.style.gridColumn = def.pos[0];
     div.style.gridRow = def.pos[1];
     // 墨袋（魔蛸）：情報が隠れている部位は中身もギミックも見えない（観察した部位だけ判明）
     const inkHidden = S.infoHidden && mon.inkHide && def.id !== mon.inkHide && !b.inkSeen;
+    // 注文対象素材に A／B／小 の札（隠し注文の種では付けない）
+    const otagOf = name => {
+      if (mon.hiddenOrders) return "";
+      if (mon.orders[0] && effOrder(mon.orders[0]).mats.includes(name)) return `<span class="otag otagA">A</span>`;
+      if (mon.orders[1] && effOrder(mon.orders[1]).mats.includes(name)) return `<span class="otag otagB">B</span>`;
+      if (S.smallMat === name) return `<span class="otag otagS">小</span>`;
+      return "";
+    };
     const mats = inkHidden
       ? def.mats.map(() => `<span class="mat">？？？</span>`).join("")
       : def.mats.concat(mon.vampire && S.vampRevealed && def.id === S.vampHeartBlock
           ? [{ name: mon.vampire.heartName }] : [])
         .concat(b.sandPoisonNeutralized ? (b.extraMats || []).filter(m => m.sandGland) : []).map(m => {
-        if (b.obtained[m.name]) return `<span class="mat ${b.obtained[m.name].cont ? "cont" : "got"}">${m.name}${b.obtained[m.name].cont ? "・汚染" : "(" + b.obtained[m.name].q + ")"}</span>`;
-        if (b.lost[m.name]) return `<span class="mat lost">${m.name}</span>`;
-        return `<span class="mat">${m.name}</span>`;
+        if (b.obtained[m.name]) return `<span class="mat ${b.obtained[m.name].cont ? "cont" : "got"}">${m.name}${b.obtained[m.name].cont ? "・汚染" : "(" + b.obtained[m.name].q + ")"}${otagOf(m.name)}</span>`;
+        if (b.lost[m.name]) return `<span class="mat lost">${m.name}${otagOf(m.name)}</span>`;
+        return `<span class="mat">${m.name}${otagOf(m.name)}</span>`;
       }).join("");
     const badges = [];
     if (b.armor > 0 && !b.done) badges.push(`<span class="badge">鎧 ${b.armor}</span>`);
@@ -7515,7 +7667,7 @@ function render(){
         ? `<span class="badge good">噛みつき見切り済み</span>`
         : `<span class="badge bad">噛みつき注意：今日の観察で回避</span>`);
     }
-    if (b.done) badges.push(`<span class="badge good">解剖済</span>`);
+    if (b.done) badges.push(`<span class="badge good doneTag">解剖済</span>`);
     setInner(rec.parts.icon, partIcon(def.label, mon.key));
     setText(rec.parts.name, def.label);
     setText(rec.parts.gnum, `${b.gauge}/${b.maxGauge}`);
@@ -7523,11 +7675,11 @@ function render(){
     setInner(rec.parts.mats, mats);
     rec.parts.gim.className = "gim " + (b.observed ? "" : "vague");
     if (b.done) setInner(rec.parts.gim, "");
-    else if (inkHidden) setText(rec.parts.gim, "墨で様子が分からない");
+    else if (inkHidden) setInner(rec.parts.gim, `<span class="gtag unknown">？ 墨で不明</span>`);
     else if (b.observed || b.gimRevealed)
       setInner(rec.parts.gim, gimTags(b).map(t =>
         `<span class="gtag${t.cls ? " " + t.cls : ""}">${escHtml(t.t)}</span>`).join(""));
-    else setText(rec.parts.gim, "未観察：様子が分からない");
+    else setInner(rec.parts.gim, `<span class="gtag unknown">？ 未観察</span>`);
     rec.parts.counter.style.display = "none"; // 対処の全文は部位タップの詳細ポップアップで表示
     setInner(rec.parts.badges, badges.join(""));
     // 完了ポップ＋素材フロートは、その完了イベントで1回だけ再生する
@@ -7615,8 +7767,9 @@ function render(){
     const hallucinating = (S.mon.spores && S.actions < (S.hallucinateUntil || 0)) || (S.mon.pollen && !S.blocks[S.mon.pollen.block].done && !S.blocks[S.mon.pollen.block].cooledBlock) || (S.mon.song && !S.blocks[S.mon.song.block].done); // 幻覚胞子・花粉：手札が見分けられない
     setText(rec.parts.name, hallucinating ? "？？？" : c.name);
     rec.parts.art.style.display = hallucinating ? "none" : "";
-    if (!hallucinating) setInner(rec.parts.art, cardIcon(c.name, 42));
-    setText(rec.parts.proc, hallucinating ? "？？？" : `処理${proc} / 鮮度-${def.freshCost === undefined ? 1 : def.freshCost}`);
+    if (!hallucinating) setInner(rec.parts.art, cardIcon(c.name, 32));
+    setInner(rec.parts.proc, hallucinating ? `<span class="pchip">？？？</span>`
+      : `<span class="pchip">処理${proc}</span><span class="pchip fresh">鮮度-${def.freshCost === undefined ? 1 : def.freshCost}</span>`);
     setText(rec.parts.desc, hallucinating ? "幻覚で見分けがつかない" : def.desc);
     rec.parts.inj.style.display = c.injured > 0 ? "" : "none";
     if (c.injured > 0) setText(rec.parts.inj, hallucinating ? "？？？" : (c.injured >= 100 ? "感電・使用不可" : "負傷 あと" + c.injured));
@@ -7663,6 +7816,11 @@ function render(){
 
 // ---------- 開始 ----------
 document.getElementById("menuBtn").addEventListener("click", () => { if (S) saveGame(); renderTitle(); });
+{ const arrEl = document.getElementById("arrival");
+  if (arrEl) arrEl.addEventListener("click", () => {
+    if (S) _arrivalDismissed = R.day + ":" + S.mon.key;
+    arrEl.className = "";
+  }); }
 document.getElementById("dbgFresh").addEventListener("click", () => { if (S && S.phase === "play"){ S.freshness += 5; log("【DEBUG】鮮度+5", "sys"); render(); } });
 document.getElementById("dbgMoney").addEventListener("click", () => { if (R){ R.money += 10000; log("【DEBUG】金+10000", "sys"); if (S) render(); } });
 document.getElementById("dbgRep").addEventListener("click", () => { if (R){ R.rep = Math.min(REP_MAX, R.rep + 3); log("【DEBUG】評判+3", "sys"); if (S) render(); } });
