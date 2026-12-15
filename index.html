@@ -275,6 +275,17 @@
   #arrival .arrArt .monsprite,#arrival .arrArt svg{margin-right:0; vertical-align:middle;}
   #arrival .arrName{font-size:17px; font-weight:bold; color:#f0d9a8;}
   #arrival .arrSub{font-size:11.5px; color:var(--sub); line-height:1.5;}
+  /* ボス搬入（2026-12-15）: 160px＋暗背景＋赤いオーラ＋名前大。絵は32x32のまま拡大 */
+  #arrival.boss{background:radial-gradient(ellipse at 28% 50%, rgba(165,32,28,.55), rgba(18,7,7,.96) 72%);
+    border-color:#8a2f26; box-shadow:0 0 26px rgba(205,42,30,.45), inset 0 0 34px rgba(0,0,0,.7);}
+  #arrival.boss .arrArt{background:radial-gradient(circle, rgba(190,40,32,.5), rgba(10,4,4,.85) 72%);
+    border-color:#a03a2c; box-shadow:0 0 22px rgba(220,50,36,.65), inset 0 0 18px rgba(0,0,0,.6);
+    animation:bossAura 1.6s ease-in-out infinite;}
+  @keyframes bossAura{0%,100%{box-shadow:0 0 14px rgba(220,50,36,.45), inset 0 0 18px rgba(0,0,0,.6);}
+    50%{box-shadow:0 0 30px rgba(230,60,40,.8), inset 0 0 18px rgba(0,0,0,.6);}}
+  @media (prefers-reduced-motion: reduce){ #arrival.boss .arrArt{animation:none;} }
+  #arrival.boss .arrName{font-size:24px; color:#ffc4b3; text-shadow:0 0 12px rgba(230,60,40,.8);}
+  #arrival.boss .arrSub{color:#d8a294;}
   .signboard .oyakata{color:#d8c9a3; font-size:13px; margin:6px 0 2px;}
   .signboard .rankline{color:#b7a67f; font-size:12px; margin:2px 0 0;}
   /* 通知帯：ドック内に高さを確保した1行。ヒントとトーストをここに収め、
@@ -4409,6 +4420,8 @@ const BOSS_POOL = [
   { key:"demon", minRank:4 }, { key:"arachne", minRank:3 }, { key:"angel", minRank:4 }, { key:"troll", minRank:0 }, { key:"ooumihebi", minRank:1 }, { key:"lich", minRank:2 }, { key:"kyubi", minRank:3 },
 ];
 const OLD_LINEUP = ["lizard","crab","bird","catfish","tree","boar","dragon"]; // 旧セーブ（固定編成時代）の互換用
+// ボス表示の格上げ（2026-12-15）: BOSS_POOL 14種（ボスラッシュ・悪魔固定含む）が対象
+function isBossKey(key){ return BOSS_POOL.some(b => b.key === key); }
 // 通常プールは店の格で段階的に広がる（最初から全部は出ない）
 // 通常プールは各モンスター定義の tier（店の格）から導出する。移動・追加はモンスター側の数値を変えるだけ
 // tier: 0=駆け出し 1=一人前 2=熟練 3=名店（名店は通常枠を追加予定。tierを持たない種は通常プール外）
@@ -7211,7 +7224,7 @@ function renderTitle(activeTab){
       <div class="parade">${parade}</div>
       ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">build 2026-12-15j（個体差6種の見た目差分）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <p class="rankline">build 2026-12-15k（ボス搬入160px・赤オーラ）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
@@ -7552,7 +7565,7 @@ function render(){
   const freshPct = Math.max(0, Math.min(100, Math.round(Math.max(0, S.freshness) / Math.max(1, mon.fresh) * 100)));
   let statsHtml = `
     <div class="hudRow">
-      ${monsterImgVar(mon.key, 32, S.variant && S.variant.id)}<span class="monName">${R.day+1}日目 ${mon.name}</span>
+      ${monsterImgVar(mon.key, isBossKey(mon.key) ? 40 : 32, S.variant && S.variant.id)}<span class="monName">${R.day+1}日目 ${mon.name}</span>
       ${R.expert ? `<span class="tag">熟練ラン</span>` : ""}
       ${S.variant ? `<span class="tag" title="個体差">${S.variant.label}${S.variant.id === "veteran" ? "（" + S.variant.missingLabel + "欠損）" : ""}</span>` : ""}
       ${S.event ? `<span class="tag" title="今日の出来事">${S.event.name}</span>` : ""}
@@ -7620,9 +7633,9 @@ function render(){
   if (arrEl){
     const arrKey = R.day + ":" + mon.key;
     const showArr = S.actions === 0 && S.phase === "play" && _arrivalDismissed !== arrKey;
-    arrEl.className = showArr ? "show" : "";
+    arrEl.className = showArr ? (isBossKey(mon.key) ? "show boss" : "show") : "";
     if (showArr) setInner(arrEl,
-      `<span class="arrArt">${monsterImgVar(mon.key, 96, S.variant && S.variant.id)}</span>` +
+      `<span class="arrArt">${monsterImgVar(mon.key, isBossKey(mon.key) ? 160 : 96, S.variant && S.variant.id)}</span>` +
       `<span><span class="arrName">${R.day+1}日目 ${mon.name} 搬入</span><br>` +
       `<span class="arrSub">${S.variant ? "個体差【" + S.variant.label + "】" : "個体差なし"}` +
       `${S.event ? "／今日の出来事【" + S.event.name + "】" : ""}<br>注文を確認して解剖開始（タップで閉じる）</span></span>`);
