@@ -247,9 +247,7 @@
   .tabs button.on{background:var(--acc); color:#191407; font-weight:bold; border-color:var(--acc);}
   /* 精算・夜ショップ＝帳簿の紙（2026-12-16 バッチC）。紙色は依頼書(#e6dfc9系)より一段落とす。
      シート内スクロールにして、ショップの上部バー/次へボタンをsticky固定する */
-  #endSheet{background:
-      repeating-linear-gradient(180deg, transparent 0 27px, rgba(122,106,69,.16) 27px 28px),
-      linear-gradient(180deg,#d8cbae,#c7b58d);
+  #endSheet{background:linear-gradient(180deg,#d8cbae,#c7b58d);
     color:#3a2f1d; border:1px solid #7a6a45;
     box-shadow:0 10px 30px rgba(0,0,0,.55), inset 0 0 24px rgba(122,106,69,.25);
     max-height:calc(100vh - 28px); max-height:calc(100dvh - 28px);
@@ -377,6 +375,120 @@
   #arrival.boss .arrSub{color:#d8a294;}
   .signboard .oyakata{color:#d8c9a3; font-size:13px; margin:6px 0 2px;}
   .signboard .rankline{color:#b7a67f; font-size:12px; margin:2px 0 0;}
+  /* タイトル・モーダル整理（2026-12-16 バッチD） */
+  .signboard .rankTags{display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin:8px 0 0;}
+  .rtag{font-size:12px; color:#f0d9a8; background:rgba(16,12,7,.5);
+    border:1px solid #6b4f2a; border-radius:6px; padding:3px 9px; white-space:nowrap;}
+  .rtag b{color:#ffd97a;}
+  .signboard .buildLine{font-size:10.5px; color:#8a7a58; margin:6px 0 0;}
+  #titleSheet .tabs{gap:5px;}
+  #titleSheet .tabs button{background:linear-gradient(180deg,#4a3820,#33281a);
+    color:#d8c9a3; border:1px solid #6b4f2a; border-radius:6px;
+    padding:9px 2px; font-size:14px; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(240,217,168,.18);}
+  #titleSheet .tabs button.on{background:linear-gradient(180deg,#e8b45c,#c9971c);
+    color:#2b1f0a; border-color:#8a5f10;}
+  .fold{margin:10px 0; border:1px solid #6b4f2a; border-radius:10px;
+    background:rgba(38,28,16,.45);}
+  .fold>summary{cursor:pointer; list-style:none; padding:11px 12px;
+    font-weight:bold; font-size:14px; color:#f0d9a8;
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .fold>summary::-webkit-details-marker{display:none;}
+  .fold>summary::after{content:"開く"; margin-left:auto; font-size:11.5px;
+    color:#d8c9a3; border:1px solid #6b4f2a; border-radius:5px; padding:1px 8px;
+    background:linear-gradient(180deg,#4a3820,#33281a);}
+  .fold[open]>summary::after{content:"閉じる";}
+  .foldBody{padding:0 10px 10px;}
+  .affordTag{font-size:11px; font-weight:bold; color:#2b1f0a;
+    background:linear-gradient(180deg,#e8b45c,#c9971c); border:1px solid #8a5f10;
+    border-radius:5px; padding:1px 7px; white-space:nowrap;}
+  .volRow{display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13px;}
+  .volRow label{flex:0 0 42px; color:#d8c9a3;}
+  .volRow input[type=range]{flex:1 1 auto; min-width:0; accent-color:#c9971c;}
+  #transferCode{width:100%; box-sizing:border-box; font-size:11px; padding:8px;
+    background:#e6dfc9; color:#3a2f1d; border:1px solid #7a6a45; border-radius:8px;}
+  .dhead{display:flex; gap:10px; align-items:center; margin-bottom:6px;}
+  .dicon{flex:0 0 auto; width:52px; height:52px; display:flex;
+    align-items:center; justify-content:center; line-height:0;
+    background:rgba(38,28,16,.85); border:1px solid #6b4f2a; border-radius:8px;}
+  .dicon svg{margin-right:0;}
+  #detailModal .dhead .dtitle{margin:0;}
+  .tchips{display:flex; flex-wrap:wrap; gap:4px; margin-top:5px;}
+  .tchip{font-size:11px; color:#f0d9a8; background:rgba(38,28,16,.7);
+    border:1px solid #6b4f2a; border-radius:5px; padding:1px 7px; white-space:nowrap;}
+  .tchip b{color:#ffd97a;}
+  #detailClose{display:block; margin:14px auto 2px; min-width:150px; min-height:42px;
+    font-family:inherit; font-size:14px; font-weight:bold; cursor:pointer;
+    color:#f0d9a8; background:linear-gradient(180deg,#4a3820,#33281a);
+    border:1px solid #6b4f2a; border-radius:8px; padding:8px 18px;
+    box-shadow:inset 0 1px 0 rgba(240,217,168,.18);}
+  .routeOpt .rlabel{font-size:15px;}
+  .routeOpt .rdesc{display:block; font-size:12.5px; color:var(--sub);
+    line-height:1.55; margin:3px 0 7px;}
+  .chipRow{display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin:5px 0;}
+  .chipRow .clab{font-size:11px; font-weight:bold; color:var(--sub); flex:0 0 54px;}
+  .mchip{font-size:12px; border:1px solid; border-radius:5px; padding:1px 6px;
+    background:rgba(255,252,240,.05); white-space:nowrap;}
+  .mchip.get{border-color:#4a6b4a; color:#cfe8cf;}
+  .mchip.lost{border-color:#7a3a32; color:#d8a49a; text-decoration:line-through;}
+  .mchip.cap{border-color:#a8842c; color:#f0d9a8;}
+  .mtag.tagS{background:#4a6b4a; color:#eaf5ea;}
+  .notGotFold{margin:6px 0;}
+  .notGotFold summary{cursor:pointer; font-size:12.5px; color:#5d4c30; padding:4px 0;}
+  .notGotFold .notgot{margin:2px 0 4px;}
+  .choiceRow{display:flex; gap:10px; align-items:flex-start;}
+  .choiceRow .cicon{flex:0 0 auto; line-height:0; margin-top:2px;}
+  .choiceRow .cicon svg{margin-right:0;}
+  .choiceRow .cbody{flex:1 1 auto; min-width:0;}
+  .choiceRow .cdesc{display:block; font-size:12.5px; line-height:1.55;
+    color:#d8c9a3; margin-top:2px;}
+  /* 夜ショップ進化/削除＝手札と同じ道具札のグリッド＋確認プレビュー */
+  .shopCards{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:6px 0;}
+  .shopCards .card{flex:none; width:100%; min-height:118px; padding:6px 4px;}
+  .shopCards .cname{padding:0 22px;}
+  .shopCards .ccount{position:absolute; top:3px; right:3px; z-index:1;
+    font-size:10.5px; font-weight:bold; color:#2b1f0a;
+    background:linear-gradient(180deg,#e8b45c,#c9971c); border:1px solid #8a5f10;
+    border-radius:8px; padding:0 6px; line-height:1.5;}
+  .shopCards .cto{display:block; font-size:10.5px; font-weight:bold;
+    color:#ffd97a; margin-top:3px; line-height:1.3;}
+  .evoCmp{display:flex; gap:6px; align-items:stretch; margin:8px 0;}
+  .evoCmp .card{flex:1 1 0; cursor:default; min-height:132px;}
+  .evoCmp .evoArrow{flex:0 0 auto; align-self:center; font-size:20px;
+    font-weight:bold; color:var(--acc);}
+  .card .pchip.chg{outline:2px solid #ffd97a; outline-offset:1px;}
+  .card .cdesc.chgDesc{color:#ffd97a; font-weight:bold;}
+  .prevCard{display:flex; justify-content:center; margin:8px 0;}
+  .prevCard .card{flex:0 0 46%; cursor:default; min-height:132px;}
+  .prevBtns{display:flex; gap:8px; margin-top:12px;}
+  .prevBtns button{flex:1 1 0; min-height:46px; font-family:inherit;
+    font-size:14px; font-weight:bold; border-radius:8px; cursor:pointer; padding:8px 6px;}
+  .prevBtns .prevOk{background:var(--acc); color:#191407; border:1px solid #8a5f10;}
+  .prevBtns .prevOk:disabled{opacity:.45; cursor:default;}
+  .prevBtns .prevCancel{color:#f0d9a8; background:linear-gradient(180deg,#4a3820,#33281a);
+    border:1px solid #6b4f2a;}
+  .prevReason{font-size:12.5px; color:#f0a49a; margin:8px 0 0; text-align:center;}
+  /* 実績タブ＝紙カード（帳簿の紙色）。達成は判子、未達成は進捗バー */
+  .rankCard,.achCard{position:relative; border-radius:8px; padding:10px 12px; margin:8px 0;
+    color:#33270f; background:linear-gradient(180deg,#e3d3ac,#d3bf92);
+    border:1px solid #a68d57; box-shadow:0 2px 5px rgba(0,0,0,.35);}
+  .achCard{padding:9px 12px;}
+  .achCard.locked{background:linear-gradient(180deg,#cdbb93,#bfa97c); color:#4d3d1e;}
+  .rankCard .rankName{font-size:20px; font-weight:bold;}
+  .rankCard .rankSub,.achCard .achDesc{font-size:12.5px; color:#5d4a24; line-height:1.5;}
+  .achCard .achName{font-size:15px; font-weight:bold; padding-right:52px;}
+  .achCard .achReward{font-size:12.5px; font-weight:bold; color:#7a5205; margin-top:3px;}
+  .progRow{display:flex; align-items:center; gap:8px; margin-top:6px;}
+  .progBar{flex:1 1 auto; height:9px; border-radius:5px; overflow:hidden;
+    background:rgba(90,70,35,.28); border:1px solid rgba(90,70,35,.5);}
+  .progFill{height:100%; background:linear-gradient(180deg,#e8b45c,#c9971c);}
+  .achCard.locked .progFill{background:linear-gradient(180deg,#b08d3e,#8f6f27);}
+  .progNum{flex:0 0 auto; font-size:12px; font-weight:bold;
+    font-variant-numeric:tabular-nums; color:#4d3d1e;}
+  .achStamp{position:absolute; top:8px; right:10px; transform:rotate(-8deg);
+    font-size:13px; font-weight:bold; letter-spacing:2px; color:#8a5f10;
+    border:2px solid #8a5f10; border-radius:4px; padding:1px 6px 1px 8px;
+    background:rgba(255,244,214,.35);}
   /* 通知帯：ドック内に高さを確保した1行。ヒントとトーストをここに収め、
      ログ本文に重ねない（2026-12-15 実機指摘で固定オーバーレイから移設）。
      トースト表示中はヒントの上に重なる（帯の中だけ）。タップは素通し */
@@ -4900,6 +5012,7 @@ let selDeck = "standard"; // タイトル画面での初期デッキ選択（解
 let selExpert = false;
 let selBossRush = false;
 let setupMode = false;
+let renoFoldOpen = false, okuFoldOpen = false; // タイトル折りたたみの開閉（表示のみ）
 let zukanFilter = "all";
 let shopTab = "add"; // 夜ショップのタブ // 解剖図鑑の格フィルタ // 開店する→ラン設定（デッキ/熟練/チャレンジ）→開始    // タイトル画面での熟練ラントグル（解禁後のみ有効）
 const logEl = document.getElementById("log");
@@ -4952,11 +5065,14 @@ function markHintDone(kind){
 function escHtml(t){
   return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-function showDetail(title, rowsHtml){
+function showDetail(title, rowsHtml, iconHtml, chips){
   suspendWarns();
   const sheet = document.getElementById("detailSheet");
-  sheet.innerHTML = `<p class="dtitle">${escHtml(title)}</p>${rowsHtml}` +
-    `<button class="bigbtn" id="detailClose">閉じる</button>`;
+  const chipsHtml = (chips && chips.length)
+    ? `<div class="tchips">${chips.map(c => `<span class="tchip">${c}</span>`).join("")}</div>` : "";
+  sheet.innerHTML = `<div class="dhead">${iconHtml ? `<span class="dicon">${iconHtml}</span>` : ""}` +
+    `<div><p class="dtitle">${escHtml(title)}</p>${chipsHtml}</div></div>${rowsHtml}` +
+    `<button id="detailClose">閉じる</button>`;
   document.getElementById("detailModal").classList.add("show");
   document.getElementById("detailClose").addEventListener("click", hideDetail);
 }
@@ -4981,8 +5097,9 @@ function showCardDetail(name){
   if (def.exhaust) traits.push("使用後廃棄（次の日はデッキに戻る）");
   if (name.endsWith("+")) traits.push("進化カード");
   showDetail(name,
-    `<p class="drow">処理 <b>${def.proc}</b> ／ 鮮度 <b>-${def.freshCost === undefined ? 1 : def.freshCost}</b>${traits.length ? " ／ " + traits.join("・") : ""}</p>` +
-    `<p class="drow">${escHtml(def.desc)}</p>`);
+    `<p class="drow">${escHtml(def.desc)}</p>`,
+    cardIcon(name, 40),
+    [`処理 <b>${def.proc}</b>`, `鮮度 <b>-${def.freshCost === undefined ? 1 : def.freshCost}</b>`].concat(traits));
   markHintDone("card");
 }
 // 部位詳細（選択中の部位をもう一度タップ）：ギミック・対処の全文。未観察は見せない
@@ -4996,13 +5113,15 @@ function showBlockDetail(key){
     : `<p class="drow">素材と基準価格（品質A時）</p><ul class="matPrices">` + b.def.mats.map(m =>
         `<li><span>${escHtml(m.name)}${b.obtained[m.name] ? `（${b.obtained[m.name].q}${b.obtained[m.name].cont ? "・汚染" : ""}）` : b.lost[m.name] ? "（取れなかった）" : ""}</span><span class="mp">基準価格 ${m.price.toLocaleString()}G</span></li>`).join("") +
       `</ul><p class="drow notgot">最終価格は品質・注文プレミアム等で変わる。</p>`;
-  let body = `<p class="drow">解剖 <b>${b.gauge}/${b.maxGauge}</b>${b.done ? "（解剖済）" : ""}</p>` + matsHtml;
+  let body = matsHtml;
   if (inkHidden) body += `<p class="drow">墨で様子が分からない。</p>`;
   else if (b.observed || b.gimRevealed){
     body += `<p class="drow"><b>ギミック</b>：${escHtml(gimDisplayText(b) || "目立ったギミックはない")}</p>`;
     if (b.def.counter) body += `<p class="drow"><b>対処</b>：${escHtml(b.def.counter)}</p>`;
   } else body += `<p class="drow">未観察：様子が分からない。『観察』で調べると分かる。</p>`;
-  showDetail(b.def.label, body);
+  showDetail(b.def.label, body, partIcon(b.def.label, S.mon.key),
+    [`解剖 <b>${b.gauge}/${b.maxGauge}</b>`,
+     b.done ? "解剖済" : inkHidden ? "墨で不明" : (b.observed || b.gimRevealed) ? "観察済み" : "未観察"]);
   markHintDone("block");
 }
 // ---------- 警告ポップ 3格（危険／注意／案内。2026-12-15 バッチB） ----------
@@ -7023,7 +7142,7 @@ function finishDay(){
       const need = chartNeed(m);
       if (z[m.name] && z[m.name].count >= need){
         meta.charts.push(m.name);
-        chartNews.push(`📖 ${m.name}の解剖図が完成した！（次から全ブロックのギミック・対処法が最初から分かる）`);
+        chartNews.push(`${m.name}の解剖図が完成した！（次から全ブロックのギミック・対処法が最初から分かる）`);
       }
     }
     if (chartNews.length) saveMeta(meta);
@@ -7127,6 +7246,56 @@ function shopEvolve(name){
   S.shop.evolved = S.shop.evolveCount >= 3;
   se("evolve"); log(`夜：カード「${name}」が「${to}」に進化した（${price}G）。`, "good");
   renderEnd();
+}
+// 夜ショップ進化/削除：手札と同じ道具札の面（絵・名前・処理/鮮度・説明）
+function shopCardFace(name, chg){
+  const def = CARDS[name];
+  if (!def) return "";
+  const fresh = def.freshCost === undefined ? 1 : def.freshCost;
+  return `<div class="cname">${escHtml(name)}</div>` +
+    `<div class="cart">${cardIcon(name, 42)}</div>` +
+    `<div class="cproc"><span class="pchip${chg && chg.proc ? " chg" : ""}">処理${def.proc}</span>` +
+    `<span class="pchip fresh${chg && chg.fresh ? " chg" : ""}">鮮度-${fresh}</span></div>` +
+    `<div class="cdesc${chg && chg.desc ? " chgDesc" : ""}">${escHtml(def.desc)}</div>`;
+}
+function shopCardBtn(name, count, attr, toName){
+  return `<button class="card${name.endsWith("+") ? " evolved" : ""}" ${attr}="${escHtml(name)}">` +
+    `<span class="ccount">×${count}</span>${shopCardFace(name)}` +
+    (toName ? `<span class="cto">→ ${escHtml(toName)}</span>` : "") + `</button>`;
+}
+// 進化/削除の確認プレビュー（確認するまで金もデッキも変わらない）
+function showShopPreview(kind, name){
+  const isEvo = kind === "evolve";
+  const to = isEvo ? EVOLVE[name] : null;
+  if (isEvo && (!to || !CARDS[to])) return;
+  const price = isEvo ? evolvePrice() : shopPrice(SHOP.removePrice);
+  const afford = R.money >= price;
+  suspendWarns();
+  const sheet = document.getElementById("detailSheet");
+  let body;
+  if (isEvo){
+    const a = CARDS[name], b = CARDS[to];
+    const chg = { proc: a.proc !== b.proc,
+      fresh: (a.freshCost === undefined ? 1 : a.freshCost) !== (b.freshCost === undefined ? 1 : b.freshCost),
+      desc: a.desc !== b.desc };
+    body = `<div class="evoCmp"><div class="card${name.endsWith("+") ? " evolved" : ""}">${shopCardFace(name, chg)}</div>` +
+      `<span class="evoArrow">→</span>` +
+      `<div class="card evolved">${shopCardFace(to, chg)}</div></div>` +
+      `<p class="drow notgot">黄色く光っている所が変わる。今夜の進化は${(S.shop.evolveCount || 0) + 1}枚目（1晩3枚まで・2枚目から倍額）。</p>`;
+  } else {
+    body = `<div class="prevCard"><div class="card${name.endsWith("+") ? " evolved" : ""}">${shopCardFace(name)}</div></div>` +
+      `<p class="drow notgot">このカードをデッキから1枚外す。</p>`;
+  }
+  sheet.innerHTML = `<p class="dtitle">${isEvo ? "進化の確認" : "削除の確認"}</p>${body}` +
+    (afford ? "" : `<p class="prevReason">所持金が足りない（あと${(price - R.money).toLocaleString()}G）</p>`) +
+    `<div class="prevBtns"><button class="prevCancel" id="prevCancel">やめる</button>` +
+    `<button class="prevOk" id="prevOk" ${afford ? "" : "disabled"}>${price.toLocaleString()}Gで${isEvo ? "進化させる" : "外す"}</button></div>`;
+  document.getElementById("detailModal").classList.add("show");
+  document.getElementById("prevCancel").addEventListener("click", hideDetail);
+  document.getElementById("prevOk").addEventListener("click", () => {
+    hideDetail();
+    if (isEvo) shopEvolve(name); else shopRemove(name);
+  });
 }
 function proceedNext(){
   document.getElementById("endModal").classList.remove("show");
@@ -7291,7 +7460,7 @@ function renderTitle(activeTab){
         const obsMem = ((loadMeta().observed || {})[n] || []).length;
         const prog = chartsOwned.includes(n) ? ' <span class="badge good">図あり</span>'
           : (m && !m.randomGimmicks) ? ` <span class="badge">図まであと${Math.max(0, chartNeed(m) - z[n].count)}回</span> <span class="badge">観察済み ${obsMem}/${m.blocks.length}部位</span>` : "";
-        return `<p class="notgot">${m ? monsterImg(m.key, 32) : "📖"} <b>${n}</b>（解剖 ${z[n].count} 回）${prog}<br>${z[n].hint}</p>`;
+        return `<p class="notgot">${m ? monsterImg(m.key, 32) : ""} <b>${n}</b>（解剖 ${z[n].count} 回）${prog}<br>${z[n].hint}</p>`;
       }).join("")
     : `<p class="notgot">この格の怪物はまだ解剖していない。</p>`);
   const sv = loadSave();
@@ -7310,21 +7479,47 @@ function renderTitle(activeTab){
       return `<button class="choice" data-deck="${k}" ${selDeck === k ? 'style="border-color:var(--acc)"' : ""}><b>${d.name}</b>${selDeck === k ? "（選択中）" : ""}<br><span class="notgot">${comp}</span></button>`;
     }).join("");
   const rankIdx = rankOf(meta.totalScore || 0);
-  const achHtml = `<p>店の格：<b>${RANKS[rankIdx].name}</b>（累計スコア ${(meta.totalScore || 0).toLocaleString()}）` +
-    (rankIdx < RANKS.length - 1 ? `<br><span class="notgot">次の格「${RANKS[rankIdx + 1].name}」まであと ${(RANKS[rankIdx + 1].at - (meta.totalScore || 0)).toLocaleString()}。格が上がると格の高い依頼（怪物）が来るようになる</span>` : `<br><span class="notgot">最高の格。どんな依頼でも任せてもらえる</span>`) + `</p>` +
+  const totalScore = meta.totalScore || 0;
+  const nextRank = RANKS[rankIdx + 1];
+  const rankPct = nextRank
+    ? Math.max(0, Math.min(100, Math.round((totalScore - RANKS[rankIdx].at) / (nextRank.at - RANKS[rankIdx].at) * 100)))
+    : 100;
+  const rankCond = rankIdx === 2 ? `条件：ボス5種の解剖（現在 ${((meta.stats && meta.stats.bossTypes) || []).length}/5種）`
+    : rankIdx === 3 ? `条件：実績20個の達成（現在 ${(meta.ach || []).length}/20個）` : "";
+  const achGotCount = ACHIEVEMENTS.filter(a => (meta.ach || []).includes(a.id)).length;
+  const achHtml = `<div class="rankCard"><div class="rankName">店の格「${RANKS[rankIdx].name}」</div>` +
+    `<div class="rankSub">累計スコア ${totalScore.toLocaleString()}` +
+    (nextRank ? `／次の格「${nextRank.name}」まであと ${Math.max(0, nextRank.at - totalScore).toLocaleString()}` : "／最高の格。どんな依頼でも任せてもらえる") +
+    (rankCond ? `<br>${rankCond}` : "") +
+    (nextRank ? `<br>格が上がると格の高い依頼（怪物）が来るようになる` : "") + `</div>` +
+    `<div class="progRow"><div class="progBar"><div class="progFill" style="width:${rankPct}%"></div></div>` +
+    `<span class="progNum">${nextRank ? `${totalScore.toLocaleString()} / ${nextRank.at.toLocaleString()}` : "MAX"}</span></div></div>` +
+    `<p class="sumline">実績 ${achGotCount}/${ACHIEVEMENTS.length} 達成</p>` +
     ACHIEVEMENTS.map(a => {
       const got = (meta.ach || []).includes(a.id);
       const [cur, tgt] = a.prog(meta.stats, meta);
-      return `<p class="${got ? "" : "notgot"}">${got ? "🏆" : "・"} <b>${a.name}</b>：${a.desc}（${Math.min(cur, tgt).toLocaleString()}/${tgt.toLocaleString()}）${a.reward ? `<br>報酬：${a.reward}` : ""}</p>`;
+      const shown = Math.min(cur, tgt);
+      const pct = tgt > 0 ? Math.max(0, Math.min(100, Math.round(shown / tgt * 100))) : 0;
+      return `<div class="achCard${got ? "" : " locked"}">${got ? '<span class="achStamp">達成</span>' : ""}` +
+        `<div class="achName">${a.name}</div><div class="achDesc">${a.desc}</div>` +
+        `<div class="progRow"><div class="progBar"><div class="progFill" style="width:${pct}%"></div></div>` +
+        `<span class="progNum">${shown.toLocaleString()} / ${tgt.toLocaleString()}</span></div>` +
+        (a.reward ? `<div class="achReward">報酬：${a.reward}</div>` : "") + `</div>`;
     }).join("") +
+    `<p class="sumline">格ごとの依頼</p>` +
     POOL_TIERS.map((t, i) => `<p class="${rankIdx >= i ? "" : "notgot"}">格「${RANKS[i].name}」からの依頼：${t.length ? t.map(k => MONSTER_BY_KEY[k].name).join("・") : "（通常枠は追加予定）"}${i === 1 ? "／ボスに一つ目巨人" : i === 2 ? "／ボスにサンダーバード" : i === 3 ? "／ボスに赤龍" : i === 4 ? "／ボスに悪魔" : ""}</p>`).join("");
-  const renoHtml = `<p style="margin-top:14px">🏠 <b>店の改装</b>（貯金 <b>${(meta.savings || 0).toLocaleString()}G</b>）<br><span class="notgot">ラン終了時に、そのランの売上の2割が貯金に入る。改装は永久で、強さではなく選択肢が広がる</span></p>` +
+  const affordReno = RENOVATIONS.filter(r => !(meta.reno || []).includes(r.id)
+    && (meta.savings || 0) >= r.price).length;
+  const renoHtml = `<details class="fold" id="renoFold"${renoFoldOpen ? " open" : ""}>` +
+    `<summary>店の改装（貯金 ${(meta.savings || 0).toLocaleString()}G）` +
+    (affordReno ? `<span class="affordTag">買える改装 ${affordReno}件</span>` : "") + `</summary>` +
+    `<div class="foldBody"><p class="notgot">ラン終了時に、そのランの売上の2割が貯金に入る。改装は永久で、強さではなく選択肢が広がる</p>` +
     RENOVATIONS.map(r => {
       if ((meta.reno || []).includes(r.id))
-        return `<p>🏠 <b>${r.name}</b>：改装済み<br><span class="notgot">${r.desc}</span></p>`;
+        return `<p><b>${r.name}</b><span class="mtag tagS">改装済み</span><br><span class="notgot">${r.desc}</span></p>`;
       const afford = (meta.savings || 0) >= r.price;
       return `<button class="choice" data-reno="${r.id}" ${afford ? "" : "disabled"}><b>${r.name}</b> ${r.price.toLocaleString()}G<br><span class="notgot">${r.desc}</span></button>`;
-    }).join("");
+    }).join("") + `</div></details>`;
   const expertHtml = unlocked
     ? `<button class="choice" id="expertBtn" ${selExpert ? 'style="border-color:var(--bad)"' : ""}><b>熟練ラン：${selExpert ? "ON" : "OFF"}</b><br><span class="notgot">鮮度-1／注文の品質条件+1段階／売却価格×1.3／スコア×2</span></button>`
     : `<p class="notgot">熟練ランはクリアで解禁</p>`;
@@ -7332,7 +7527,7 @@ function renderTitle(activeTab){
     ? `<button class="choice" id="bossRushBtn" ${selBossRush ? 'style="border-color:var(--bad)"' : ""}><b>ボスラッシュ：${selBossRush ? "ON" : "OFF"}</b><br><span class="notgot">7日間すべてボス／夜ショップ半額／スコア×2</span></button>`
     : `<p class="notgot">ボスラッシュは伝説の格でクリアすると解禁</p>`;
   const challengeHtml = unlocked
-    ? `<p style="margin-top:10px">⚔️ <b>チャレンジラン</b>（最大3つ・スコア倍率は掛け算${selChallenges.length ? `／現在 ×${challengeMult(selChallenges).toFixed(2)}` : ""}）</p><div class="decklist">` +
+    ? `<p style="margin-top:10px"><b>チャレンジラン</b>（最大3つ・スコア倍率は掛け算${selChallenges.length ? `／現在 ×${challengeMult(selChallenges).toFixed(2)}` : ""}）</p><div class="decklist">` +
       CHALLENGES.map(c => `<button data-challenge="${c.id}" ${selChallenges.includes(c.id) ? 'style="border-color:var(--bad)"' : ""}>${selChallenges.includes(c.id) ? "✓ " : ""}${c.name} ×${c.mult}</button>`).join("") + `</div>`
     : `<p class="notgot">チャレンジランはクリアで解禁</p>`;
   const testHtml = DEBUG ? `
@@ -7342,7 +7537,7 @@ function renderTitle(activeTab){
       <button class="subbtn" id="exitDbgBtn">デバッグを抜ける</button>` : "";
   const transferHtml = `
       <p style="margin-top:14px"><b>セーブ引き継ぎ</b><br><span class="notgot">別の端末・URLへ記録を移す用。ここで書き出してコピーし、移行先で貼って読み込む（移行先の今の記録は上書きされる）</span></p>
-      <textarea id="transferCode" rows="4" style="width:100%; font-size:11px;" placeholder="引き継ぎコード"></textarea>
+      <textarea id="transferCode" rows="4" placeholder="引き継ぎコード"></textarea>
       <button class="subbtn" id="exportBtn">コードを書き出す</button>
       <button class="subbtn" id="importBtn">コードを読み込む（上書き）</button>`;
   const parade = ["lizard","slime","crab","bird","boar","cocoon","skeleton"]
@@ -7351,18 +7546,25 @@ function renderTitle(activeTab){
     <div class="signboard">
       <h2 id="titleLogo">怪物解体屋${DEBUG ? ' <span class="badge bad">DEBUG</span>' : ""}</h2>
       <div class="parade">${parade}</div>
-      ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">build 2026-12-16a（精算・夜ショップ帳簿化）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <div class="rankTags">
+        <span class="rtag">称号 <b>${titleFor(meta.clears)}</b></span>
+        <span class="rtag">店の格 <b>${RANKS[rankIdx].name}</b></span>
+        <span class="rtag">クリア <b>${meta.clears}回</b></span>
+        <span class="rtag">ベスト <b>${meta.bestScore.toLocaleString()}</b>${unlocked ? `／熟練 ${meta.bestScoreExpert.toLocaleString()}` : ""}</span>
+        ${(meta.reno || []).length ? `<span class="rtag">改装 <b>${(meta.reno || []).length}件</b></span>` : ""}
+        ${(meta.ach || []).includes("zukan34") ? `<span class="rtag">図鑑コンプリート</span>` : ""}
+      </div>
+      <p class="buildLine">build 2026-12-16b（タイトル・モーダル整理）</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
     評判が0になると店は潰れる。怪物は毎回抽選で変わり、7日目には巨大なボスが来る。</p>
     <div class="tabs">
       <button id="tabShop" class="${activeTab === "tabAch" || activeTab === "tabZukan" ? "" : "on"}">お店</button>
-      <button id="tabZukan" class="${activeTab === "tabZukan" ? "on" : ""}">解剖図鑑（${names.length}）</button>
+      <button id="tabZukan" class="${activeTab === "tabZukan" ? "on" : ""}">図鑑</button>
       <button id="tabHow">遊び方</button>
-      <button id="tabAch" class="${activeTab === "tabAch" ? "on" : ""}">実績・店の格</button>
+      <button id="tabAch" class="${activeTab === "tabAch" ? "on" : ""}">実績</button>
     </div>
     <div id="paneShop" style="display:${activeTab === "tabAch" || activeTab === "tabZukan" ? "none" : ""}">
       ${setupMode ? `
@@ -7378,13 +7580,19 @@ function renderTitle(activeTab){
       ${sv ? `<button class="bigbtn" id="contBtn">つづきから（${sv.R.day+1}日目／評判${sv.R.rep}／${sv.R.money}G${sv.R.expert ? "／熟練ラン" : ""}）</button>` : ""}
       <button class="bigbtn" id="startBtn">1日目を始める（7日間ラン）</button>
       ${renoHtml}
-      <p class="notgot">🔊 音量　BGM <input type="range" id="bgmVol" min="0" max="100" value="${Math.round(bgmVol * 100)}" style="vertical-align:middle; width:110px;">　SE <input type="range" id="seVol" min="0" max="100" value="${Math.round(seVol * 100)}" style="vertical-align:middle; width:110px;"></p>
+      <details class="fold" id="okuFold"${okuFoldOpen ? " open" : ""}>
+        <summary>店の奥（音量・セーブ引き継ぎ）</summary>
+        <div class="foldBody">
+          <div class="volRow"><label for="bgmVol">BGM</label><input type="range" id="bgmVol" min="0" max="100" value="${Math.round(bgmVol * 100)}"></div>
+          <div class="volRow"><label for="seVol">SE</label><input type="range" id="seVol" min="0" max="100" value="${Math.round(seVol * 100)}"></div>
+          ${transferHtml}
+        </div>
+      </details>
       ${testHtml}
-      ${transferHtml}
       `}
     </div>
     <div id="paneZukan" style="display:${activeTab === "tabZukan" ? "" : "none"}">
-      <p class="notgot">解剖した種：${zukanCount()} / 66${zukanCount() >= 34 ? "　🏅 コンプリート！" : ""}</p>
+      <p class="notgot">解剖した種：${zukanCount()} / 66（記録 ${names.length}件）${zukanCount() >= 34 ? '<span class="mtag tagB">コンプリート</span>' : ""}</p>
       ${zHtml}
     </div>
     <div id="paneAch" style="display:${activeTab === "tabAch" ? "" : "none"}">
@@ -7402,7 +7610,7 @@ function renderTitle(activeTab){
       <p><b>解剖図</b>：同じ種を3回（ボスは4回）解剖すると、その種の解剖図が完成する。持っている種は全ブロックのギミック・対処法が最初から分かる。悪魔だけは図が存在しない。観察した部位は次から観察しなくても分かる（部位ごとに記憶される）。ただし噛みつきの回避だけは、その日にその部位を観察しないと効かない（解剖図・記憶だけでは噛まれる。丁寧に切る／革手袋は従来通り）。</p>
       <p><b>日替わりイベント</b>：2日目以降、朝にその日の出来事が起きることがある（鮮度や価格の変動、カードの進化・紛失、お邪魔カードの混入など）。</p>
       <p><b>引き継ぎ</b>：ランをまたいで残るのは図鑑・解剖図・称号だけ。強さは引き継がない。</p>
-      <p><b>店の格と実績</b>：スコアは全ラン累計で「店の格」に積み上がる。格が上がると、格がないと任せてもらえない怪物が依頼に来るようになる（最初は素直な顔ぶれだけ）。最終日に稼いだ分も格に効くから、ボス相手でも金を取りに行く意味がある。実績を達成すると上位デッキや新しい怪物が解禁される（タイトルの「実績・店の格」タブで進捗が見られる）。ラン終了時に売上の2割が「店の貯金」に入り、改装（選択肢が広がる永久要素）に使える。</p>
+      <p><b>店の格と実績</b>：スコアは全ラン累計で「店の格」に積み上がる。格が上がると、格がないと任せてもらえない怪物が依頼に来るようになる（最初は素直な顔ぶれだけ）。最終日に稼いだ分も格に効くから、ボス相手でも金を取りに行く意味がある。実績を達成すると上位デッキや新しい怪物が解禁される（タイトルの「実績」タブで進捗が見られる）。ラン終了時に売上の2割が「店の貯金」に入り、改装（選択肢が広がる永久要素）に使える。</p>
       <p><b>クレジット</b><br>
       <span class="notgot">タイトルBGM「想い出の魔法」BGMer（https://bgmer.net）<br>
       解剖中BGM「Liquid Bed 11PM」J4U<br>
@@ -7413,6 +7621,9 @@ function renderTitle(activeTab){
       配布元：創作堂さくら紅葉（https://yukizakura.net/）</span></p>
     </div>`;
   document.getElementById("titleModal").classList.add("show");
+  const rf = document.getElementById("renoFold"), of2 = document.getElementById("okuFold");
+  if (rf) rf.addEventListener("toggle", () => { renoFoldOpen = rf.open; });
+  if (of2) of2.addEventListener("toggle", () => { okuFoldOpen = of2.open; });
   const bv = document.getElementById("bgmVol"), sv2 = document.getElementById("seVol");
   if (bv) bv.addEventListener("input", () => { bgmVol = bv.value / 100; applyBgmVol(); saveVol(); });
   if (sv2) sv2.addEventListener("input", () => { seVol = sv2.value / 100; saveVol(); });
@@ -7510,10 +7721,36 @@ function renderRoute(){
   clearWarns(); // モーダルの上に警告を残さない。排他の注意はシート内に書く（バッチB）
   const mon = S.mon;
   const sheet = document.getElementById("routeSheet");
-  sheet.innerHTML = `<h2>${S.blocks[mon.route.block].def.label}の開き方を選ぶ（排他・選び直し不可）</h2>` +
-    `<p class="notgot">⚠ 片方を選ぶと、もう片方側の素材は取れなくなる。2つの注文と見比べて選べ。</p>` +
-    mon.route.options.map(o =>
-      `<button class="choice" data-route="${o.id}"><b>${o.label}</b><br>${o.desc}${o.id === "small" ? " 肉素材の品質+1（取得済みの肉も含む）。" : ""}</button>`).join("");
+  const rb = S.blocks[mon.route.block];
+  // 墨隠し部位では素材名を出さない（盤面・部位詳細と同じ扱い）
+  const inkHidden = S.infoHidden && mon.inkHide && mon.route.block !== mon.inkHide && !rb.inkSeen;
+  // 関係する注文の札（隠し注文の種では付けない。盤面の札と同じ扱い）
+  const otagOf = name => {
+    if (mon.hiddenOrders) return "";
+    if (mon.orders[0] && effOrder(mon.orders[0]).mats.includes(name)) return `<span class="mtag tagA">注文A</span>`;
+    if (mon.orders[1] && effOrder(mon.orders[1]).mats.includes(name)) return `<span class="mtag tagB">注文B</span>`;
+    if (S.smallMat === name) return `<span class="mtag tagS">小口</span>`;
+    return "";
+  };
+  const chip = (name, cls, suffix) => inkHidden
+    ? `<span class="mchip ${cls}">？？？</span>`
+    : `<span class="mchip ${cls}">${escHtml(name)}${suffix || ""}${otagOf(name)}</span>`;
+  const optHtml = o => {
+    const lost = o.lost || [];
+    const get = rb.def.mats.map(m => m.name).filter(n => !lost.includes(n));
+    const caps = Object.keys(o.caps || {});
+    const rows = [
+      `<div class="chipRow"><span class="clab">取れる</span>${get.length ? get.map(n => chip(n, "get")).join("") : `<span class="mchip get">なし</span>`}</div>`,
+      lost.length ? `<div class="chipRow"><span class="clab">失う</span>${lost.map(n => chip(n, "lost")).join("")}</div>` : "",
+      caps.length ? `<div class="chipRow"><span class="clab">品質上限</span>${caps.map(n => chip(n, "cap", `（上限${o.caps[n]}）`)).join("")}</div>` : "",
+      o.qPenalty ? `<div class="chipRow"><span class="clab">波及</span><span class="mchip cap">${escHtml(S.blocks[o.qPenalty.block].def.label)}の品質-${o.qPenalty.amount}</span></div>` : "",
+    ].join("");
+    return `<button class="choice routeOpt" data-route="${o.id}"><b class="rlabel">${o.label}</b>` +
+      `<span class="rdesc">${o.desc}${o.id === "small" ? " 肉素材の品質+1（取得済みの肉も含む）。" : ""}</span>${rows}</button>`;
+  };
+  sheet.innerHTML = `<h2>${rb.def.label}の開き方を選ぶ（排他・選び直し不可）</h2>` +
+    `<p class="notgot">片方を選ぶと、もう片方側の素材は取れなくなる。2つの注文と見比べて選べ。</p>` +
+    mon.route.options.map(optHtml).join("");
   document.getElementById("routeModal").classList.add("show");
   sheet.querySelectorAll("[data-route]").forEach(btn => {
     btn.addEventListener("click", () => chooseRoute(btn.dataset.route));
@@ -7550,7 +7787,9 @@ function renderEnd(){
   const miscHtml = `
     ${st.flavor && st.flavor.length ? `<p class="sumline">${st.flavor.join("<br>")}</p>` : ""}
     ${st.nameTagFound ? `<p class="sumline">名札が見つかり、身元が判明した。遺族から謝礼が届いた（評判+1／+500G）</p>` : ""}
-    <p class="notgot">取れなかった素材：${st.notGot.length ? st.notGot.join("、") : "なし（全部取れた）"}</p>`;
+    ${st.notGot.length
+      ? `<details class="notGotFold"><summary>取れなかった素材 ${st.notGot.length}点（開くと内訳）</summary><p class="notgot">${st.notGot.join("、")}</p></details>`
+      : `<p class="notgot">取れなかった素材：なし（全部取れた）</p>`}`;
   const tableHtml = `<h3 class="ledH">素材明細</h3><table class="settle">${rowsHtml}</table>`;
   const detailsHtml = `<details class="ledDetails"><summary>精算の明細を見る</summary>${summaryHtml}${ordersHtml}${miscHtml}${tableHtml}</details>`;
   let html = (st.gameOver || st.cleared) ? "" : summaryHtml + ordersHtml + miscHtml + tableHtml;
@@ -7578,21 +7817,20 @@ function renderEnd(){
     secAdd += sh.added
       ? `<p class="sumline">カード追加：済み</p>`
       : `<p>カードを1枚追加（${shopPrice(SHOP.addPrice)}G）</p>` + sh.choices.map(n =>
-          `<button class="choice" data-add="${n}" ${R.money < shopPrice(SHOP.addPrice) ? "disabled" : ""}>${cardIcon(n, 30)}<b>${n}</b>（処理${CARDS[n].proc}${CARDS[n].freshCost === 0 ? "・鮮度0" : ""}）— ${CARDS[n].desc}</button>`).join("");
+          `<button class="choice" data-add="${n}" ${R.money < shopPrice(SHOP.addPrice) ? "disabled" : ""}><span class="choiceRow"><span class="cicon">${cardIcon(n, 34)}</span><span class="cbody"><b>${n}</b>（処理${CARDS[n].proc}${CARDS[n].freshCost === 0 ? "・鮮度0" : ""}）<span class="cdesc">${CARDS[n].desc}</span></span></span></button>`).join("");
     if (!sh.removed){
       const counts = {};
       for (const n of R.deckNames) counts[n] = (counts[n] || 0) + 1;
-      secRemove += `<p>カードを1枚外す（${shopPrice(SHOP.removePrice)}G）</p><div class="decklist">` +
-        Object.keys(counts).sort().map(n =>
-          `<button data-remove="${n}" ${R.money < SHOP.removePrice ? "disabled" : ""}>${n}×${counts[n]}</button>`).join("") + `</div>`;
+      secRemove += `<p>カードを1枚外す（${shopPrice(SHOP.removePrice).toLocaleString()}G）</p><div class="shopCards">` +
+        Object.keys(counts).sort().map(n => shopCardBtn(n, counts[n], "data-remove")).join("") + `</div>`;
     } else secRemove += `<p class="sumline">カード削除：済み</p>`;
     if ((sh.evolveCount || (sh.evolved ? 1 : 0)) < 3){
       const evCounts = {};
       for (const n of R.deckNames) if (EVOLVE[n]) evCounts[n] = (evCounts[n] || 0) + 1;
       const evNames = Object.keys(evCounts).sort();
       secEvolve += evNames.length
-        ? `<p>カードを進化させる（${evolvePrice()}G、1晩3枚まで・2枚目から倍額）</p><div class="decklist">` + evNames.map(n =>
-            `<button data-evolve="${n}" ${R.money < evolvePrice() ? "disabled" : ""}>${n}×${evCounts[n]} → ${EVOLVE[n]}（${CARDS[EVOLVE[n]] ? CARDS[EVOLVE[n]].desc : ""}）</button>`).join("") + `</div>`
+        ? `<p>カードを進化させる（${evolvePrice().toLocaleString()}G、1晩3枚まで・2枚目から倍額）</p><div class="shopCards">` +
+          evNames.map(n => shopCardBtn(n, evCounts[n], "data-evolve", EVOLVE[n])).join("") + `</div>`
         : `<p class="notgot">進化できるカードがない</p>`;
     } else secEvolve += `<p class="sumline">カード進化：済み</p>`;
     const toolList = Object.keys(TOOLS).filter(id => !R.tools.includes(id));
@@ -7604,14 +7842,14 @@ function renderEnd(){
       secTool += `<p class="sumline">道具の購入：済み</p>`;
     } else {
       secTool += `<p>道具を買う（残り${tLim - tUsed}枠／所持上限${hasReno("toolshelf") ? 4 : 3}つ・現在${R.tools.length}つ）</p>` + toolList.map(id =>
-        `<button class="choice" data-tool="${id}" ${R.money < shopPrice(TOOLS[id].price) ? "disabled" : ""}>${itemIcon(id, 26)}<b>${TOOLS[id].name}</b> ${shopPrice(TOOLS[id].price)}G — ${TOOLS[id].desc}</button>`).join("");
+        `<button class="choice" data-tool="${id}" ${R.money < shopPrice(TOOLS[id].price) ? "disabled" : ""}><span class="choiceRow"><span class="cicon">${itemIcon(id, 30)}</span><span class="cbody"><b>${TOOLS[id].name}</b> ${shopPrice(TOOLS[id].price).toLocaleString()}G<span class="cdesc">${TOOLS[id].desc}</span></span></span></button>`).join("");
     }
     if (R.tools.length) secTool += `<p class="notgot">所持道具：${R.tools.map(id => TOOLS[id].name).join("、")}</p>`;
     // 持ち込みアイテム棚（消耗品。個数制限なしで何個でも買える）
     if (sh.itemShelf && sh.itemShelf.length){
       secItem += `<p>持ち込みアイテム（消耗品・各1個まで）</p>` + sh.itemShelf.map(id => {
         const it = ITEMS[id];
-        return `<button class="choice" data-buyitem="${id}" ${R.money < shopPrice(it.price) || ((R.items && R.items[id]) || 0) >= 1 ? "disabled" : ""}>${itemIcon(id, 26)}<b>${it.name}</b> ${shopPrice(it.price)}G — ${it.desc}（所持 ${(R.items && R.items[id]) || 0}）</button>`;
+        return `<button class="choice" data-buyitem="${id}" ${R.money < shopPrice(it.price) || ((R.items && R.items[id]) || 0) >= 1 ? "disabled" : ""}><span class="choiceRow"><span class="cicon">${itemIcon(id, 30)}</span><span class="cbody"><b>${it.name}</b> ${shopPrice(it.price).toLocaleString()}G（所持 ${(R.items && R.items[id]) || 0}）<span class="cdesc">${it.desc}</span></span></span></button>`;
       }).join("");
     }
     const rerollCost = (sh.rerolls || 0) === 0 ? 0 : 500 + ((sh.rerolls || 0) - 1) * 100;
@@ -7631,8 +7869,8 @@ function renderEnd(){
   const rb = document.getElementById("rerollBtn"); if (rb) rb.addEventListener("click", shopReroll);
   sheet.querySelectorAll("[data-shoptab]").forEach(b => b.addEventListener("click", () => { shopTab = b.dataset.shoptab; renderEnd(); }));
   sheet.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => shopAdd(b.dataset.add)));
-  sheet.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => shopRemove(b.dataset.remove)));
-  sheet.querySelectorAll("[data-evolve]").forEach(b => b.addEventListener("click", () => shopEvolve(b.dataset.evolve)));
+  sheet.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => showShopPreview("remove", b.dataset.remove)));
+  sheet.querySelectorAll("[data-evolve]").forEach(b => b.addEventListener("click", () => showShopPreview("evolve", b.dataset.evolve)));
   sheet.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => {
     const t = TOOLS[b.dataset.tool];
     if (confirm(`「${t.name}」を ${shopPrice(t.price)}G で買う？`)) shopTool(b.dataset.tool);
