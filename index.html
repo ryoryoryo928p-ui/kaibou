@@ -223,11 +223,35 @@
     padding:6px 8px; height:118px; overflow-y:auto; font-size:12px; margin-top:8px;}
   #log div{margin:1px 0;}
   #log .bad{color:var(--bad);} #log .good{color:var(--good);} #log .sys{color:var(--sub);}
-  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.72); display:none;
-    align-items:flex-start; justify-content:center; padding:14px; z-index:10; overflow-y:auto;}
-  .overlay.show{display:flex;}
+  /* 手触り（2026-12-16d）：押した瞬間に沈む。transform/opacity中心でレイアウト不変 */
+  button,summary{transition:transform .08s ease-out, box-shadow .08s ease-out, filter .08s ease-out;}
+  button:not(:disabled):active,summary:active{transform:translateY(1px) scale(.985);
+    filter:brightness(1.1);}
+  button:disabled:active{transform:none; filter:none;}
+  .card:not(:disabled):active,.card.pressing{transform:translateY(1px) scale(.97);
+    border-color:var(--acc); box-shadow:inset 0 1px 0 rgba(240,217,168,.1), 0 1px 2px rgba(0,0,0,.45);}
+  /* モーダル開閉：行きと帰りは同じ経路。閉じ途中でも再び開ける（入力ロックなし） */
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.72); display:flex;
+    align-items:flex-start; justify-content:center; padding:14px; z-index:10; overflow-y:auto;
+    opacity:0; visibility:hidden; pointer-events:none;
+    transition:opacity .18s ease-out, visibility 0s linear .18s;}
+  .overlay.show{opacity:1; visibility:visible; pointer-events:auto;
+    transition:opacity .18s ease-out;}
   .sheet{background:var(--panel); border:1px solid var(--line); border-radius:12px;
-    padding:14px; max-width:520px; width:100%; margin:auto;}
+    padding:14px; max-width:520px; width:100%; margin:auto;
+    transform:translateY(8px) scale(.97); opacity:.6;
+    transition:transform .18s ease-out, opacity .18s ease-out;}
+  .overlay.show .sheet{transform:none; opacity:1;}
+  /* 折りたたみ中身：高さは動かさず短いフェードだけ（スクロール跳ね防止） */
+  details[open]>.foldBody,details[open]>.notgot{animation:foldIn .16s ease-out;}
+  @keyframes foldIn{from{opacity:0; transform:translateY(-2px);} to{opacity:1; transform:none;}}
+  @media (prefers-reduced-motion: reduce){
+    button,summary,.overlay,.sheet{transition:none;}
+    button:not(:disabled):active,summary:active,
+    .card:not(:disabled):active,.card.pressing{transform:none;}
+    .sheet{transform:none; opacity:1;}
+    details[open]>.foldBody,details[open]>.notgot{animation:none;}
+  }
   .sheet h2{font-size:15px; margin:10px 0 8px;}
   .sheet h2:first-child{margin-top:0;}
   .choice{display:block; width:100%; text-align:left; background:var(--panel2);
@@ -5065,6 +5089,22 @@ function markHintDone(kind){
 function escHtml(t){
   return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+let _lastPointer = null; // モーダルを開く起点（押した要素の方向から開くため）
+if (document.addEventListener) document.addEventListener("pointerdown", e => {
+  _lastPointer = { x: e.clientX, y: e.clientY };
+}, true);
+function openDetailModal(){
+  const modal = document.getElementById("detailModal");
+  modal.classList.add("show");
+  const sheet = document.getElementById("detailSheet");
+  if (_lastPointer && sheet.getBoundingClientRect){
+    const r = sheet.getBoundingClientRect();
+    if (r.width && r.height)
+      sheet.style.transformOrigin =
+        Math.min(r.width, Math.max(0, _lastPointer.x - r.left)) + "px " +
+        Math.min(r.height, Math.max(0, _lastPointer.y - r.top)) + "px";
+  }
+}
 function showDetail(title, rowsHtml, iconHtml, chips){
   suspendWarns();
   const sheet = document.getElementById("detailSheet");
@@ -5073,7 +5113,7 @@ function showDetail(title, rowsHtml, iconHtml, chips){
   sheet.innerHTML = `<div class="dhead">${iconHtml ? `<span class="dicon">${iconHtml}</span>` : ""}` +
     `<div><p class="dtitle">${escHtml(title)}</p>${chipsHtml}</div></div>${rowsHtml}` +
     `<button id="detailClose">閉じる</button>`;
-  document.getElementById("detailModal").classList.add("show");
+  openDetailModal();
   document.getElementById("detailClose").addEventListener("click", hideDetail);
 }
 function hideDetail(){
@@ -7290,7 +7330,7 @@ function showShopPreview(kind, name){
     (afford ? "" : `<p class="prevReason">所持金が足りない（あと${(price - R.money).toLocaleString()}G）</p>`) +
     `<div class="prevBtns"><button class="prevCancel" id="prevCancel">やめる</button>` +
     `<button class="prevOk" id="prevOk" ${afford ? "" : "disabled"}>${price.toLocaleString()}Gで${isEvo ? "進化させる" : "外す"}</button></div>`;
-  document.getElementById("detailModal").classList.add("show");
+  openDetailModal();
   document.getElementById("prevCancel").addEventListener("click", hideDetail);
   document.getElementById("prevOk").addEventListener("click", () => {
     hideDetail();
@@ -7338,7 +7378,15 @@ function applyBgmVol(){
   if (bgmGain) bgmGain.gain.value = v;
   else if (bgmAudio) bgmAudio.volume = Math.min(1, v);
 }
-let bgmHiddenPaused = false; // バックグラウンドで止めた分（復帰で続きから）
+let bgmHiddenPaused = false; // 再開待ち（バックグラウンド停止・割り込み・再生失敗）
+function wakeAudioCtx(){
+  // iOSの音声割り込みでは "interrupted" になる。suspended以外も起こし直す
+  if (!seCtx || seCtx.state === "running" || !seCtx.resume) return;
+  try {
+    const p = seCtx.resume();
+    if (p && p.catch) p.catch(() => {});
+  } catch(e){}
+}
 function pauseBgmForBackground(){
   if (bgmAudio && !bgmAudio.paused && !bgmAudio.ended){
     bgmHiddenPaused = true;
@@ -7347,10 +7395,20 @@ function pauseBgmForBackground(){
 }
 function resumeBgm(){
   if (document.hidden) return; // 隠れている間は絶対に鳴らさない
-  if (seCtx && seCtx.state === "suspended") seCtx.resume();
-  if (bgmMuted || !bgmAudio || !bgmAudio.paused || bgmAudio.ended || !bgmScene) return;
-  bgmHiddenPaused = false;
-  bgmAudio.play().catch(() => {});
+  wakeAudioCtx();
+  if (bgmMuted || !bgmAudio || bgmAudio.ended || !bgmScene) return;
+  if (!bgmAudio.paused){
+    // 要素は再生中表示でも context が止まっていると無音（他アプリの割り込み）。
+    // 一度止めて鳴らし直す（再生位置は pause では戻らない）
+    if (!seCtx || seCtx.state === "running") return;
+    bgmAudio.pause();
+  }
+  bgmHiddenPaused = true; // 再生が成功するまで再開待ちを保持する
+  let p;
+  try { p = bgmAudio.play(); } catch(e){ return; }
+  if (p && p.then) p.then(() => { bgmHiddenPaused = false; },
+                          () => { bgmHiddenPaused = true; });
+  else bgmHiddenPaused = false;
 }
 function playBgm(scene){
   if (bgmScene === scene) return;
@@ -7371,8 +7429,8 @@ function playBgm(scene){
     applyBgmVol();
     bgmAudio.loop = !(scene === "clear" || scene === "gameover"); // ジングルは1回だけ
     if (bgmAudio.src !== src) bgmAudio.src = src;
-    if (!bgmMuted && !document.hidden) bgmAudio.play().catch(() => {});
-    else if (document.hidden) bgmHiddenPaused = true;
+    if (document.hidden) bgmHiddenPaused = true;
+    else if (!bgmMuted) resumeBgm();
   };
   if ((window.BGM_DATA || {})[key]) start();
   else {
@@ -7410,6 +7468,7 @@ function initBgm(){
   });
   window.addEventListener("pagehide", pauseBgmForBackground);
   window.addEventListener("pageshow", resumeBgm); // bfcache復帰
+  window.addEventListener("focus", resumeBgm);
   document.addEventListener("pointerdown", resumeBgm);
 }
 // ---------- SE（WebAudio合成・素材なし。ミュート連動） ----------
@@ -7418,7 +7477,7 @@ function se(name){
   if (bgmMuted || typeof AudioContext === "undefined") return;
   try {
     if (!seCtx) seCtx = new AudioContext();
-    if (seCtx.state === "suspended") seCtx.resume();
+    wakeAudioCtx();
     const t = seCtx.currentTime;
     const tone = (freq, dur, type, vol, delay, slideTo) => {
       const o = seCtx.createOscillator(), g = seCtx.createGain();
@@ -7567,7 +7626,7 @@ function renderTitle(activeTab){
         ${(meta.reno || []).length ? `<span class="rtag">改装 <b>${(meta.reno || []).length}件</b></span>` : ""}
         ${(meta.ach || []).includes("zukan34") ? `<span class="rtag">図鑑コンプリート</span>` : ""}
       </div>
-      <p class="buildLine">build 2026-12-16c（バックグラウンドでBGM停止）</p>
+      <p class="buildLine">build 2026-12-16d（BGM復帰・手触り）</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
@@ -8242,18 +8301,34 @@ function render(){
         const idx = S.hand.indexOf(c);
         if (idx >= 0) playCard(idx);
       });
-      let pressTimer = null;
-      const cancelPress = () => { if (pressTimer){ clearTimeout(pressTimer); pressTimer = null; } };
-      node.addEventListener("pointerdown", () => {
+      let pressTimer = null, pressStart = null;
+      const cancelPress = () => {
+        if (pressTimer){ clearTimeout(pressTimer); pressTimer = null; }
+        pressStart = null;
+        node.classList.remove("pressing");
+      };
+      node.addEventListener("pointerdown", e => {
         cancelPress();
+        if (node.disabled) return;
+        pressStart = { x: e.clientX, y: e.clientY };
+        node.classList.add("pressing"); // 長押し中も沈んだ状態を保つ
         pressTimer = setTimeout(() => {
           pressTimer = null;
+          node.classList.remove("pressing");
           rec.suppressClick = Date.now();
           const hallucinating = (S.mon.spores && S.actions < (S.hallucinateUntil || 0)) ||
             (S.mon.pollen && !S.blocks[S.mon.pollen.block].done && !S.blocks[S.mon.pollen.block].cooledBlock) ||
             (S.mon.song && !S.blocks[S.mon.song.block].done);
           if (!hallucinating) showCardDetail(c.name);
         }, 450);
+      });
+      node.addEventListener("pointermove", e => {
+        // 指をずらしたら長押しも押下反応もキャンセル（戻して離しても誤発火しない）
+        if (!pressStart) return;
+        if (Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 10){
+          cancelPress();
+          rec.suppressClick = Date.now();
+        }
       });
       node.addEventListener("pointerup", cancelPress);
       node.addEventListener("pointerleave", cancelPress);
