@@ -7338,6 +7338,20 @@ function applyBgmVol(){
   if (bgmGain) bgmGain.gain.value = v;
   else if (bgmAudio) bgmAudio.volume = Math.min(1, v);
 }
+let bgmHiddenPaused = false; // バックグラウンドで止めた分（復帰で続きから）
+function pauseBgmForBackground(){
+  if (bgmAudio && !bgmAudio.paused && !bgmAudio.ended){
+    bgmHiddenPaused = true;
+    bgmAudio.pause();
+  }
+}
+function resumeBgm(){
+  if (document.hidden) return; // 隠れている間は絶対に鳴らさない
+  if (seCtx && seCtx.state === "suspended") seCtx.resume();
+  if (bgmMuted || !bgmAudio || !bgmAudio.paused || bgmAudio.ended || !bgmScene) return;
+  bgmHiddenPaused = false;
+  bgmAudio.play().catch(() => {});
+}
 function playBgm(scene){
   if (bgmScene === scene) return;
   bgmScene = scene;
@@ -7357,7 +7371,8 @@ function playBgm(scene){
     applyBgmVol();
     bgmAudio.loop = !(scene === "clear" || scene === "gameover"); // ジングルは1回だけ
     if (bgmAudio.src !== src) bgmAudio.src = src;
-    if (!bgmMuted) bgmAudio.play().catch(() => {});
+    if (!bgmMuted && !document.hidden) bgmAudio.play().catch(() => {});
+    else if (document.hidden) bgmHiddenPaused = true;
   };
   if ((window.BGM_DATA || {})[key]) start();
   else {
@@ -7375,7 +7390,7 @@ function initBgm(){
     bgmMuted = !bgmMuted;
     try { localStorage.setItem("kaibou-bgm-muted", bgmMuted ? "1" : "0"); } catch(e){}
     sync();
-    if (bgmAudio){ if (bgmMuted) bgmAudio.pause(); else bgmAudio.play().catch(() => {}); }
+    if (bgmAudio){ if (bgmMuted) bgmAudio.pause(); else resumeBgm(); }
   });
   // メニュータップ音（手札カードは切る音が別にあるので除く）
   if (document.addEventListener) document.addEventListener("click", e => {
@@ -7386,19 +7401,16 @@ function initBgm(){
   if (!document.addEventListener) return;
   document.addEventListener("pointerdown", function once(){
     document.removeEventListener("pointerdown", once);
-    if (seCtx && seCtx.state === "suspended") seCtx.resume();
-    if (!bgmMuted && bgmAudio && bgmAudio.paused && bgmScene) bgmAudio.play().catch(() => {});
+    resumeBgm();
   });
-  // アプリ切替で止まった音を復帰させる（iOS対策）
+  // アプリ切替・画面ロックでBGMを止め、戻ったら続きから再開する
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) return;
-    if (seCtx && seCtx.state === "suspended") seCtx.resume();
-    if (!bgmMuted && bgmAudio && bgmAudio.paused && bgmScene) bgmAudio.play().catch(() => {});
+    if (document.hidden){ pauseBgmForBackground(); return; }
+    resumeBgm();
   });
-  document.addEventListener("pointerdown", () => {
-    if (seCtx && seCtx.state === "suspended") seCtx.resume();
-    if (!bgmMuted && bgmAudio && bgmAudio.paused && bgmScene) bgmAudio.play().catch(() => {});
-  });
+  window.addEventListener("pagehide", pauseBgmForBackground);
+  window.addEventListener("pageshow", resumeBgm); // bfcache復帰
+  document.addEventListener("pointerdown", resumeBgm);
 }
 // ---------- SE（WebAudio合成・素材なし。ミュート連動） ----------
 let seCtx = null;
@@ -7555,7 +7567,7 @@ function renderTitle(activeTab){
         ${(meta.reno || []).length ? `<span class="rtag">改装 <b>${(meta.reno || []).length}件</b></span>` : ""}
         ${(meta.ach || []).includes("zukan34") ? `<span class="rtag">図鑑コンプリート</span>` : ""}
       </div>
-      <p class="buildLine">build 2026-12-16b（タイトル・モーダル整理）</p>
+      <p class="buildLine">build 2026-12-16c（バックグラウンドでBGM停止）</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
