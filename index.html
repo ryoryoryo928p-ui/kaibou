@@ -245,6 +245,95 @@
   .tabs button{flex:1; background:var(--panel2); color:var(--sub); border:1px solid var(--line);
     border-radius:8px; padding:8px; font-size:14px; cursor:pointer;}
   .tabs button.on{background:var(--acc); color:#191407; font-weight:bold; border-color:var(--acc);}
+  /* 精算・夜ショップ＝帳簿の紙（2026-12-16 バッチC）。紙色は依頼書(#e6dfc9系)より一段落とす。
+     シート内スクロールにして、ショップの上部バー/次へボタンをsticky固定する */
+  #endSheet{background:
+      repeating-linear-gradient(180deg, transparent 0 27px, rgba(122,106,69,.16) 27px 28px),
+      linear-gradient(180deg,#d8cbae,#c7b58d);
+    color:#3a2f1d; border:1px solid #7a6a45;
+    box-shadow:0 10px 30px rgba(0,0,0,.55), inset 0 0 24px rgba(122,106,69,.25);
+    max-height:calc(100vh - 28px); max-height:calc(100dvh - 28px);
+    overflow-y:auto; -webkit-overflow-scrolling:touch;}
+  #endSheet .notgot{color:#6b5636;}
+  #endSheet table.settle td{border-bottom:1px solid rgba(122,106,69,.45);}
+  #endSheet table.settle td.r{font-variant-numeric:tabular-nums; font-weight:bold;}
+  #endSheet .choice{background:linear-gradient(180deg,#33281a,#261c10); border-color:#6b4f2a;}
+  #endSheet .subbtn{background:rgba(58,47,29,.88); color:#f0d9a8; border-color:#6b4f2a;}
+  #endSheet .decklist{color:#5d4c30;}
+  #endSheet .decklist button{background:linear-gradient(180deg,#33281a,#261c10);
+    color:#f0d9a8; border-color:#6b4f2a;}
+  .ledHead{display:flex; gap:10px; align-items:center;}
+  .ledArt{flex:0 0 auto; line-height:0; background:rgba(38,28,16,.85);
+    border:1px solid #6b4f2a; border-radius:8px; padding:4px;}
+  .ledArt .monsprite,.ledArt svg{margin-right:0; vertical-align:middle;}
+  .ledTitle{font-size:16px; font-weight:bold;}
+  .ledSub{font-size:12px; color:#5d4c30;}
+  .ledSum{display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin:10px 0 4px;}
+  .ledCell{background:rgba(255,252,240,.38); border:1px solid rgba(122,106,69,.55);
+    border-radius:6px; padding:5px 8px 6px; min-width:0;}
+  .ledCell .lb{display:block; font-size:10.5px; color:#6b5636; font-weight:bold;}
+  .ledCell .vl{display:block; font-size:17px; font-weight:bold; white-space:nowrap;
+    font-variant-numeric:tabular-nums;}
+  .ledNote{font-size:12px; color:#6b5636; margin:2px 0;}
+  .ordRow{display:flex; justify-content:space-between; align-items:center; gap:8px;
+    padding:6px 2px; border-bottom:1px dashed rgba(122,106,69,.5);}
+  .ordName{font-weight:bold; font-size:13px;}
+  .ordReward{font-size:12px; color:#5d4c30;}
+  .ordFail{font-size:11.5px; color:#a03a2c;}
+  .stamp2{flex:0 0 auto; font-weight:bold; font-size:13px; border:2.5px solid;
+    border-radius:5px; padding:0 6px; transform:rotate(-8deg); opacity:.9;
+    background:rgba(255,252,240,.3); white-space:nowrap;}
+  .stamp2.okA{color:#2c5f8a; border-color:#2c5f8a;}
+  .stamp2.okB{color:#8a5f10; border-color:#8a5f10;}
+  .stamp2.okS{color:#2e6b2e; border-color:#2e6b2e;}
+  .stamp2.ng{color:#a03a2c; border-color:#a03a2c; opacity:.75;}
+  .ledH{font-size:13px; margin:12px 0 4px; color:#5d4c30;
+    border-bottom:2px solid rgba(122,106,69,.6); padding-bottom:2px;}
+  .mtag{display:inline-block; font-size:10px; font-weight:bold; border-radius:3px;
+    padding:0 4px; margin-left:5px; vertical-align:1px; white-space:nowrap;}
+  .mtag.tagA{background:#2c5f8a; color:#eaf2fa;}
+  .mtag.tagB{background:#b07d1e; color:#fff6dd;}
+  .qbadge{display:inline-block; min-width:20px; text-align:center; font-weight:bold;
+    font-size:11.5px; line-height:1.5; border:1.5px solid; border-radius:10px; padding:0 4px;}
+  .qbadge.qS{background:#c9971c; color:#fff8e0; border-color:#8a5f10;}
+  .qbadge.qA{background:#3d7a3d; color:#eef7ee; border-color:#2e6b2e;}
+  .qbadge.qB{background:rgba(255,252,240,.55); color:#3a2f1d; border-color:#7a6a45;}
+  .qbadge.qC{background:#8a8578; color:#f2efe6; border-color:#6e695c;}
+  td.r .deliveredTxt{color:#2c5f8a;}
+  .ledClear{text-align:center; padding:4px 0 2px;}
+  .ledClear .ledArt{display:inline-block; padding:6px;}
+  .ledClear h2{font-size:20px; margin:8px 0 2px;}
+  .ledScore{font-size:15px; margin:2px 0;}
+  .ledScore b{font-size:26px; font-variant-numeric:tabular-nums;}
+  .ledDetails{margin-top:12px; border-top:1px dashed rgba(122,106,69,.6);}
+  .ledDetails summary{cursor:pointer; font-weight:bold; font-size:13px;
+    color:#5d4c30; padding:9px 2px;}
+  .shopBar{position:sticky; top:-14px; z-index:3; margin:16px -14px 10px;
+    padding:9px 14px; display:flex; justify-content:space-between; align-items:center;
+    gap:4px 10px; flex-wrap:wrap; font-weight:bold; font-size:13.5px; color:#f0d9a8;
+    background:linear-gradient(180deg,#33281a,#261c10);
+    border-top:1px solid #6b4f2a; border-bottom:1px solid #6b4f2a;
+    box-shadow:0 4px 10px rgba(0,0,0,.35);}
+  .shopBar .rent{font-size:12px; color:#d8c9a3; font-variant-numeric:tabular-nums;}
+  .shopBar .rent.short{color:#f0a49a;}
+  #endSheet .tabs{gap:5px;}
+  #endSheet .tabs button{background:linear-gradient(180deg,#4a3820,#33281a);
+    color:#d8c9a3; border:1px solid #6b4f2a; border-radius:6px;
+    padding:8px 2px; font-size:13.5px; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(240,217,168,.18);}
+  #endSheet .tabs button.on{background:linear-gradient(180deg,#e8b45c,#c9971c);
+    color:#2b1f0a; border-color:#8a5f10;}
+  .nextWrap{position:sticky; bottom:-14px; z-index:3; margin:12px -14px -14px;
+    padding:10px 14px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(199,181,141,.94),#c7b58d 32%);
+    border-top:1px solid rgba(122,106,69,.6);}
+  .nextWrap .bigbtn{margin-top:0;}
+  /* 部位詳細の素材基準価格（2026-12-16 バッチC） */
+  .matPrices{list-style:none; margin:4px 0; padding:0;}
+  .matPrices li{display:flex; justify-content:space-between; gap:10px;
+    font-size:13px; padding:3px 0; border-bottom:1px solid var(--line);}
+  .matPrices .mp{color:var(--acc); font-weight:bold; white-space:nowrap;
+    font-variant-numeric:tabular-nums;}
   /* タイトル看板 */
   .signboard{background:linear-gradient(180deg,#3a2c1c,#2c2114); border:3px solid #6b4f2a;
     border-radius:14px; padding:18px 12px 12px; text-align:center; margin-bottom:10px;
@@ -4902,11 +4991,12 @@ function showBlockDetail(key){
   const b = S.blocks[key];
   if (!b) return;
   const inkHidden = S.infoHidden && S.mon.inkHide && key !== S.mon.inkHide && !b.inkSeen;
-  const mats = inkHidden ? "？？？" : b.def.mats.map(m =>
-    b.obtained[m.name] ? `${m.name}（${b.obtained[m.name].q}${b.obtained[m.name].cont ? "・汚染" : ""}）`
-    : b.lost[m.name] ? `${m.name}（取れなかった）` : m.name).join("、");
-  let body = `<p class="drow">解剖 <b>${b.gauge}/${b.maxGauge}</b>${b.done ? "（解剖済）" : ""}</p>` +
-    `<p class="drow">素材：${escHtml(mats)}</p>`;
+  // 基準価格は品質A時の値（QMULT A=1.0）。最終価格は品質・注文プレミアム等で変わる
+  const matsHtml = inkHidden ? `<p class="drow">素材：？？？</p>`
+    : `<p class="drow">素材と基準価格（品質A時）</p><ul class="matPrices">` + b.def.mats.map(m =>
+        `<li><span>${escHtml(m.name)}${b.obtained[m.name] ? `（${b.obtained[m.name].q}${b.obtained[m.name].cont ? "・汚染" : ""}）` : b.lost[m.name] ? "（取れなかった）" : ""}</span><span class="mp">基準価格 ${m.price.toLocaleString()}G</span></li>`).join("") +
+      `</ul><p class="drow notgot">最終価格は品質・注文プレミアム等で変わる。</p>`;
+  let body = `<p class="drow">解剖 <b>${b.gauge}/${b.maxGauge}</b>${b.done ? "（解剖済）" : ""}</p>` + matsHtml;
   if (inkHidden) body += `<p class="drow">墨で様子が分からない。</p>`;
   else if (b.observed || b.gimRevealed){
     body += `<p class="drow"><b>ギミック</b>：${escHtml(gimDisplayText(b) || "目立ったギミックはない")}</p>`;
@@ -7263,7 +7353,7 @@ function renderTitle(activeTab){
       <div class="parade">${parade}</div>
       ${(meta.reno || []).length || (meta.ach || []).includes("zukan34") ? `<p class="oyakata">${(meta.ach || []).includes("zukan34") ? "🏅 " : ""}${RENOVATIONS.filter(r => (meta.reno || []).includes(r.id)).map(r => r.icon).join(" ")}</p>` : ""}
       <p class="oyakata">親方「${pickLine(OYAKATA.morning).replace("{mon}", "今日の怪物")}」</p>
-      <p class="rankline">build 2026-12-15p（説明まわり修正）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
+      <p class="rankline">build 2026-12-16a（精算・夜ショップ帳簿化）／称号：<b>${titleFor(meta.clears)}</b>／店の格：<b>${RANKS[rankIdx].name}</b>／クリア ${meta.clears} 回／ベストスコア ${meta.bestScore}${unlocked ? `／熟練ベスト ${meta.bestScoreExpert}` : ""}</p>
     </div>
     ${DEBUG ? "" : `<div id="dbgBox" style="display:none; margin:6px 0;"><input id="dbgCode" placeholder="コード" inputmode="numeric" style="padding:6px; font-size:14px; width:55%;"><button id="dbgGo" style="padding:6px 14px; margin-left:6px;">入る</button></div>`}
     <p>カードで怪物の死体を解剖して部位を売る、7日間のローグライク。<br>
@@ -7437,34 +7527,51 @@ function renderEnd(){
   playBgm(st.cleared ? "clear" : st.gameOver ? "gameover" : "shop");
   const sheet = document.getElementById("endSheet");
   const rowsHtml = st.rows.length
-    ? st.rows.map(r => `<tr><td>${r.mat}${r.delivered ? "（注文A・納品）" : r.order ? "（注文）" : ""}<br><span class="notgot">${r.delivered ? "評判払いのため売上対象外" : (r.note || "")}</span></td><td>${r.q}</td><td class="r">${r.delivered ? "納品" : r.price + "G"}</td></tr>`).join("")
+    ? st.rows.map(r => `<tr><td>${r.mat}${r.delivered ? '<span class="mtag tagA">納品</span>' : r.order ? '<span class="mtag tagB">注文B</span>' : ""}${(r.delivered || r.note) ? `<br><span class="notgot">${r.delivered ? "評判払いのため売上対象外" : r.note}</span>` : ""}</td><td><span class="qbadge q${r.q}">${r.q}</span></td><td class="r">${r.delivered ? '<span class="deliveredTxt">納品</span>' : r.price.toLocaleString() + "G"}</td></tr>`).join("")
     : `<tr><td colspan="3">売れた素材なし</td></tr>`;
   const ordersHtml = st.orderResults.map(r => {
-    if (r.ok) return `注文${r.order.id}（${r.order.client}）：✅達成${r.order.rep ? `（評判+${r.order.rep}）` : ""}${r.order.bonus ? `（ボーナス+${r.order.bonus}G）` : ""}`;
-    return `注文${r.order.id}（${r.order.client}）：❌未達 — ${r.fails.map(f => `${f.mat}：${f.reason}`).join("、")}`;
-  }).join("<br>");
-  let html = `
-    <h2>精算 — ${R.day+1}日目「${S.mon.name}」終了</h2>
-    <table class="settle">${rowsHtml}</table>
-    <p class="sumline">売上 <b>${st.total}G</b>（所持金 ${R.money}G）${st.bonusTotal ? `<br><span class="notgot">うち注文ボーナス +${st.bonusTotal}G</span>` : ""}${st.rows.some(r => r.delivered) ? `<br><span class="notgot">注文Aの素材${st.rows.filter(r => r.delivered).length}点は納品（評判払い・売上対象外）</span>` : ""}</p>
-    <p>${ordersHtml}<br>小口注文（常連客）：${st.smallOk ? "✅達成（ボーナス+800G）" : "❌未達（評判-1）"}<br>
-       評判 ${st.repBefore} → <b>${R.rep}</b>${(st.repNotes && st.repNotes.length) ? `<br><span class="notgot">評判の内訳：${st.repNotes.join("／")}</span>` : ""}</p>
+    const reward = [r.order.rep ? `評判+${r.order.rep}` : "", r.order.bonus ? `ボーナス+${r.order.bonus.toLocaleString()}G` : ""].filter(Boolean).join("／");
+    return `<div class="ordRow"><div><span class="ordName">注文${r.order.id}（${r.order.client}）</span>${reward ? ` <span class="ordReward">${reward}</span>` : ""}${r.ok ? "" : `<div class="ordFail">${r.fails.map(f => `${f.mat}：${f.reason}`).join("、")}</div>`}</div><span class="stamp2 ${r.ok ? "ok" + r.order.id : "ng"}">${r.ok ? "達成" : "未達"}</span></div>`;
+  }).join("") +
+    `<div class="ordRow"><div><span class="ordName">小口注文（常連客）</span> <span class="ordReward">${st.smallOk ? "ボーナス+800G" : "評判-1"}</span></div><span class="stamp2 ${st.smallOk ? "okS" : "ng"}">${st.smallOk ? "達成" : "未達"}</span></div>`;
+  const repDelta = R.rep - st.repBefore;
+  const summaryHtml = `
+    <div class="ledHead"><div class="ledArt">${monsterImg(S.mon.key, 48)}</div>
+      <div><div class="ledTitle">精算 — ${R.day+1}日目 終了</div>
+      <div class="ledSub">「${S.mon.name}」</div></div></div>
+    <div class="ledSum">
+      <div class="ledCell"><span class="lb">売上</span><span class="vl">${st.total.toLocaleString()}G</span></div>
+      <div class="ledCell"><span class="lb">所持金</span><span class="vl">${R.money.toLocaleString()}G</span></div>
+      <div class="ledCell"><span class="lb">評判</span><span class="vl">${st.repBefore} → ${R.rep}${repDelta ? `（${repDelta > 0 ? "+" : ""}${repDelta}）` : ""}</span></div>
+    </div>
+    ${st.bonusTotal ? `<p class="ledNote">うち注文ボーナス +${st.bonusTotal.toLocaleString()}G</p>` : ""}
+    ${st.rows.some(r => r.delivered) ? `<p class="ledNote">注文Aの素材${st.rows.filter(r => r.delivered).length}点は納品（評判払い・売上対象外）</p>` : ""}
+    ${(st.repNotes && st.repNotes.length) ? `<p class="ledNote">評判の内訳：${st.repNotes.join("／")}</p>` : ""}`;
+  const miscHtml = `
     ${st.flavor && st.flavor.length ? `<p class="sumline">${st.flavor.join("<br>")}</p>` : ""}
-    ${st.nameTagFound ? `<p class="sumline">🏷️ 名札が見つかり、身元が判明した。遺族から謝礼が届いた（評判+1／+500G）</p>` : ""}
+    ${st.nameTagFound ? `<p class="sumline">名札が見つかり、身元が判明した。遺族から謝礼が届いた（評判+1／+500G）</p>` : ""}
     <p class="notgot">取れなかった素材：${st.notGot.length ? st.notGot.join("、") : "なし（全部取れた）"}</p>`;
+  const tableHtml = `<h3 class="ledH">素材明細</h3><table class="settle">${rowsHtml}</table>`;
+  const detailsHtml = `<details class="ledDetails"><summary>精算の明細を見る</summary>${summaryHtml}${ordersHtml}${miscHtml}${tableHtml}</details>`;
+  let html = (st.gameOver || st.cleared) ? "" : summaryHtml + ordersHtml + miscHtml + tableHtml;
   if (st.gameOver){
-    html += `<h2>店は潰れた…（評判0）</h2>
-      <p>到達：${R.day+1}日目／総売上 ${R.totalSales}G</p>
+    html += `<div class="ledClear"><div class="ledArt">${monsterImg(S.mon.key, 96)}</div>
+      <h2>店は潰れた…（評判0）</h2>
+      <p class="ledScore">スコア <b>${st.score.toLocaleString()}</b></p>
+      <p>到達：${R.day+1}日目／総売上 ${R.totalSales.toLocaleString()}G</p>
       ${st.unlockNews && st.unlockNews.length ? `<p class="sumline">${st.unlockNews.join("<br>")}</p>` : ""}
-      <button class="bigbtn" id="titleBtn">タイトルに戻る</button>`;
+      </div>
+      <button class="bigbtn" id="titleBtn">タイトルに戻る</button>${detailsHtml}`;
   } else if (st.cleared){
-    html += `<h2>🎉 7日間を生き残った！ ラン・クリア</h2>
+    html += `<div class="ledClear"><div class="ledArt">${monsterImg(S.mon.key, 96)}</div>
+      <h2>7日間を生き残った！ ラン・クリア</h2>
       ${st.expert ? `<p><span class="badge bad">熟練ラン</span> <b>熟練クリア！</b></p>` : ""}
-      <p class="sumline">スコア <b>${st.score}</b>${st.expert ? "（熟練ボーナス×2込み）" : ""}<br>
-      <span class="notgot">内訳：総売上 ${R.totalSales}G ＋ 評判 ${R.rep}×500 ＋ 残り鮮度 ${Math.max(0,S.freshness)}×100</span></p>
+      <p class="ledScore">スコア <b>${st.score.toLocaleString()}</b>${st.expert ? "（熟練ボーナス×2込み）" : ""}<br>
+      <span class="notgot">内訳：総売上 ${R.totalSales.toLocaleString()}G ＋ 評判 ${R.rep}×500 ＋ 残り鮮度 ${Math.max(0,S.freshness)}×100</span></p>
       <p>称号：<b>${st.titleNow}</b>（通算クリア ${st.clearsNow} 回）</p>
-      ${st.unlockNews && st.unlockNews.length ? `<p class="sumline">🎁 クリア報酬<br>${st.unlockNews.join("<br>")}</p>` : ""}
-      <button class="bigbtn" id="titleBtn">タイトルに戻る</button>`;
+      ${st.unlockNews && st.unlockNews.length ? `<p class="sumline">クリア報酬<br>${st.unlockNews.join("<br>")}</p>` : ""}
+      </div>
+      <button class="bigbtn" id="titleBtn">タイトルに戻る</button>${detailsHtml}`;
   } else {
     const sh = S.shop;
     let secAdd = "", secRemove = "", secEvolve = "", secTool = "", secItem = "";
@@ -7511,13 +7618,13 @@ function renderEnd(){
     const rerollBtn = `<button class="subbtn" id="rerollBtn" ${R.money < rerollCost ? "disabled" : ""}>品揃えを振り直す（${rerollCost === 0 ? "無料" : rerollCost + "G"}）</button>`;
     secAdd += rerollBtn;
     secItem += rerollBtn;
-    const shopTabs = [["add", "カード追加" + (sh.added ? "・済" : "")], ["remove", "削除" + (sh.removed ? "・済" : "")],
-      ["evolve", "進化" + (sh.evolved ? "・済" : "")], ["tool", "道具"], ["item", "持ち込み"]];
+    const shopTabs = [["add", "追加" + (sh.added ? "済" : "")], ["remove", "削除" + (sh.removed ? "済" : "")],
+      ["evolve", "進化" + (sh.evolved ? "済" : "")], ["tool", "道具"], ["item", "持込"]];
     const rentNow = rentForRank(rankOf(loadMeta().totalScore || 0));
-    html += `<h2>夜のショップ（所持金 ${R.money}G／家賃 ${rentNow}G${R.money < rentNow ? `・あと${rentNow - R.money}G` : "・確保済み"}）</h2>
+    html += `<div class="shopBar"><span>夜のショップ　所持金 ${R.money.toLocaleString()}G</span><span class="rent${R.money < rentNow ? " short" : ""}">家賃 ${rentNow.toLocaleString()}G${R.money < rentNow ? `・あと${(rentNow - R.money).toLocaleString()}G` : "・確保済み"}</span></div>
       <div class="tabs">${shopTabs.map(([k, label]) => `<button data-shoptab="${k}" class="${shopTab === k ? "on" : ""}">${label}</button>`).join("")}</div>
       ${shopTab === "add" ? secAdd : shopTab === "remove" ? secRemove : shopTab === "evolve" ? secEvolve : shopTab === "tool" ? secTool : secItem}
-      <button class="bigbtn" id="nextBtn">${R.day+2}日目へ進む</button>`;
+      <div class="nextWrap"><button class="bigbtn" id="nextBtn">${R.day+2}日目へ進む</button></div>`;
   }
   sheet.innerHTML = html;
   document.getElementById("endModal").classList.add("show");
